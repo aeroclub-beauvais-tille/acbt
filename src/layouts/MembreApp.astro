@@ -34,6 +34,23 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ACBT Membres" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script is:inline>
+      /* Flèche retour (‹ en haut des pages) : revient à la page d'où l'on vient (ex. Admin),
+         comme le bouton retour du téléphone. Le lien de la flèche ne sert que si la page a été
+         ouverte directement (lien partagé, notification, appli relancée). */
+      document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a.retour');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        try {
+          var r = document.referrer ? new URL(document.referrer) : null;
+          if (r && r.origin === location.origin && r.pathname.indexOf('/membre/') >= 0
+            && !/\/membre\/(connexion|mot-de-passe)\//.test(r.pathname) && history.length > 1) {
+            e.preventDefault();
+            history.back();
+          }
+        } catch (err) {}
+      });
+    </script>
     <slot name="head" />
   </head>
   <body>

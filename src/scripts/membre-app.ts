@@ -311,7 +311,10 @@ export function onglets() {
   if (!barre) return;
   const boutons = [...barre.querySelectorAll<HTMLButtonElement>('[data-onglet]')];
   const sections = new Map(boutons.map((b) => [b.dataset.onglet!, document.getElementById(b.dataset.onglet!)]));
-  const montrer = (id: string, defiler = true) => {
+  let courant = '';
+  // pousser : le changement d'onglet entre dans l'historique, la flèche ou le bouton retour du
+  // téléphone ramènent donc à l'onglet d'avant (et non toujours au premier).
+  const montrer = (id: string, defiler = true, pousser = defiler) => {
     const admin = document.documentElement.classList.contains('est-admin');
     if (!sections.has(id) || (!admin && boutons.find((b) => b.dataset.onglet === id)?.hasAttribute('data-admin'))) id = boutons[0].dataset.onglet!;
     boutons.forEach((b) => {
@@ -323,10 +326,16 @@ export function onglets() {
     // À l'ouverture, on ne touche pas l'adresse : un « #accueil » posé avant la fin du chargement
     // faisait descendre la page jusqu'à la section (l'appli s'ouvrait au milieu, sous le 1er MAA).
     if (defiler) {
-      try { history.replaceState(null, '', '#' + id); } catch { /* navigation privée */ }
+      try {
+        if (pousser && courant && courant !== id) history.pushState(null, '', '#' + id);
+        else if (pousser || location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+      } catch { /* navigation privée */ }
       scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
+    courant = id;
   };
+  // Retour arrière (flèche du téléphone, du navigateur) entre deux onglets
+  addEventListener('popstate', () => montrer(location.hash.replace('#', '') || boutons[0].dataset.onglet!, true, false));
   boutons.forEach((b) => b.addEventListener('click', () => montrer(b.dataset.onglet!)));
   document.querySelectorAll<HTMLElement>('[data-vers]').forEach((a) =>
     a.addEventListener('click', (e) => { e.preventDefault(); montrer(a.dataset.vers!); }));
