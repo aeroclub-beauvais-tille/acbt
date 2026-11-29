@@ -183,15 +183,22 @@ const outilsAdmin = [
            à gauche vent et pistes puis vents en altitude, à droite METAR, TAF et METAR voisins (une colonne sur téléphone). -->
       <div class="soleil" id="soleil" aria-label="Soleil à LFOB, heures locales">
           <div class="sol-frise" aria-hidden="true">
-            <span class="a" data-soleil-a></span><span class="j" data-soleil-j></span>
+            <span class="c c1" data-soleil-c1></span><span class="c c2" data-soleil-c2></span>
+            <span class="j" data-soleil-j></span><span class="a" data-soleil-a></span>
             <span class="now" data-soleil-now><em data-soleil-h></em></span>
           </div>
-          <div class="sol-graduations" aria-hidden="true"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>24h</span></div>
+          <div class="sol-graduations" aria-hidden="true">
+            <span style="left:0%">00h</span><span style="left:8.333%">02h</span><span style="left:16.667%">04h</span><span style="left:25%">06h</span>
+            <span style="left:33.333%">08h</span><span style="left:41.667%">10h</span><span style="left:50%">12h</span><span style="left:58.333%">14h</span>
+            <span style="left:66.667%">16h</span><span style="left:75%">18h</span><span style="left:83.333%">20h</span><span style="left:91.667%">22h</span><span style="left:100%">24h</span>
+          </div>
           <div class="sol-cases">
+            <div class="civ"><small>Aube civile</small><b><span data-soleil="aubeCivile">--:--</span></b></div>
             <div class="aero"><small>Jour aéro.</small><b><span data-soleil="jourAero">--:--</span></b></div>
             <div><small>Lever</small><b><span data-soleil="lever">--:--</span></b></div>
             <div><small>Coucher</small><b><span data-soleil="coucher">--:--</span></b></div>
             <div class="aero"><small>Nuit aéro.</small><b><span data-soleil="nuitAero">--:--</span></b></div>
+            <div class="civ"><small>Crépusc. civil</small><b><span data-soleil="crepuscule">--:--</span></b></div>
           </div>
       </div>
 
@@ -775,19 +782,33 @@ const outilsAdmin = [
   .nl :global(.actif) { display: inline-block; font-size: .62rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 1px 6px; margin-right: 7px; vertical-align: 1px; }
   .nl :global(.vide) { color: var(--muted); font-size: .86rem; font-weight: 600; padding: 14px 0; margin: 0; }
 
-  /* Soleil (onglet Météo, sous le MAA) : frise des 24 h comme le tableau de bord, sans aube ni crépuscule */
-  .soleil { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 30px 14px 10px; }
+  /* Soleil (onglet Météo, sous le MAA) : frise des 24 h comme le tableau de bord (graduations toutes les 2 h,
+     aube et crépuscule civils sur la frise ; leurs horaires en cases dès qu'il y a la place, tablette et PC) */
+  .soleil { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 30px 14px 10px; --civ1: #8fa6d8; --civ2: #b9cdf0; }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .soleil { --civ1: #1b2c5c; --civ2: #3b5aa0; } }
+  :global(:root[data-theme="dark"]) .soleil { --civ1: #1b2c5c; --civ2: #3b5aa0; }
   .sol-frise { position: relative; height: 22px; border-radius: 7px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 35%, transparent) 0 2px, transparent 2px 7px), var(--surface-2); }
-  .sol-frise .a { position: absolute; top: 0; bottom: 0; border-radius: 7px; box-shadow: inset 0 0 0 2px #e2a400; background: color-mix(in srgb, var(--accent) 25%, var(--surface)); }
-  .sol-frise .j { position: absolute; top: 3px; bottom: 3px; border-radius: 4px; background: var(--accent); }
+  .sol-frise .c { position: absolute; top: 0; bottom: 0; }
+  .sol-frise .c1 { background: linear-gradient(90deg, var(--civ1), var(--civ2)); border-radius: 7px 0 0 7px; }
+  .sol-frise .c2 { background: linear-gradient(90deg, var(--civ2), var(--civ1)); border-radius: 0 7px 7px 0; }
+  .sol-frise .j { position: absolute; top: 0; bottom: 0; background: var(--accent); }
+  .sol-frise .a { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; box-shadow: inset 0 0 0 2px #e2a400; }
   .sol-frise .now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #e5484d; border-radius: 2px; }
   .sol-frise .now em { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -2px); font-style: normal; font-size: .68rem; font-weight: 800; color: #fff; background: #e5484d; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .sol-graduations { display: flex; justify-content: space-between; margin: 4px 0 8px; font-size: .66rem; font-weight: 600; color: var(--muted); }
+  .sol-graduations { position: relative; height: 1.4em; margin: 4px 0 8px; font-size: .66rem; font-weight: 600; color: var(--muted); }
+  .sol-graduations span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .sol-graduations span:first-child { transform: none; }
+  .sol-graduations span:last-child { transform: translateX(-100%); }
+  /* Téléphone : 00h et 24h retirés (bouts de la frise), sinon ils touchent 02h et 22h */
+  @media (max-width: 559px) { .sol-graduations span:first-child, .sol-graduations span:last-child { display: none; } }
   .sol-cases { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
   .sol-cases > div { text-align: center; }
+  .sol-cases .civ { display: none; }
+  @media (min-width: 700px) { .sol-cases { grid-template-columns: repeat(6, 1fr); } .sol-cases .civ { display: block; } }
   .soleil small { display: block; color: var(--muted); font-size: .7rem; font-weight: 600; white-space: nowrap; }
   .soleil .sol-cases b { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .sol-cases .aero b span { color: #c98f00; }
+  .sol-cases .civ b span { color: var(--accent); }
   #maa-zone:not([hidden]), .maa-rien:not([hidden]) { margin-bottom: 12px; }
 
   /* Flotte */
