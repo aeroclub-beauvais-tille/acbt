@@ -799,8 +799,8 @@ const outilsAdmin = [
   .sol-graduations span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   .sol-graduations span:first-child { transform: none; }
   .sol-graduations span:last-child { transform: translateX(-100%); }
-  /* Téléphone : 00h et 24h retirés (bouts de la frise), sinon ils touchent 02h et 22h */
-  @media (max-width: 559px) { .sol-graduations span:first-child, .sol-graduations span:last-child { display: none; } }
+  /* Téléphone : une heure sur deux (toutes les 4 h : 00h, 04h… 24h), sinon les étiquettes se touchent */
+  @media (max-width: 559px) { .sol-graduations span:nth-child(even) { display: none; } }
   .sol-cases { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
   .sol-cases > div { text-align: center; }
   .sol-cases .civ { display: none; }
