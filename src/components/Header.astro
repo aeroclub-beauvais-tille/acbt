@@ -102,6 +102,8 @@ const sansReserver = membre || [url('/'), url('/decouvrir-le-vol')].map((u) => u
   /* Entre 1021 et 1400 px, le menu complet manque de place : symbole seul */
   @media (min-width: 1021px) and (max-width: 1400px) { .lg-long { display: none; } .lg-court { display: block; } }
   @media (max-width: 1020px) { .logo { --logo-h: 44px; } .bar { height: 74px; } }
+  /* Téléphone : logo + Menu seulement (Réserver passe par Baptême dans le menu), sinon Menu sort de l'écran */
+  @media (max-width: 600px) { .reserver { display: none; } }
   @media (max-width: 420px) { .logo { --logo-h: 38px; } .bar { height: 68px; } }
   @keyframes menu-in { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { nav a::after { transition: none; } .nav-toggle:checked ~ nav { animation: none; } }
