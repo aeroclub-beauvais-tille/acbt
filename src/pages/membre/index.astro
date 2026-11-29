@@ -116,9 +116,6 @@ const outilsAdmin = [
     <a class="marque" href={url('/membre/')} aria-label="Accueil espace membres"><Logo class="logo" /><span>Espace membres</span></a>
     <div class="actions">
       <button type="button" class="ic" id="btn-theme" aria-label="Changer de thème"></button>
-      <button type="button" class="ic" id="btn-recherche" aria-label="Rechercher un document">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-      </button>
       <button type="button" class="ic cloche" id="btn-notif" aria-label="Recevoir les messages du club en notification" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><path class="barre" d="M3 3l18 18" /></svg>
       </button>
@@ -131,11 +128,6 @@ const outilsAdmin = [
     </div>
   </header>
 
-  <div class="searchwrap" id="searchwrap" hidden>
-    <input type="search" id="q" placeholder="Rechercher un document…" autocomplete="off" />
-    <button type="button" id="fermer-recherche" aria-label="Fermer la recherche">✕</button>
-  </div>
-  <p class="aucun" id="aucun" hidden>Aucun document ne correspond.</p>
 
   <main class="content">
     <!-- ACCUEIL -->
@@ -343,6 +335,12 @@ const outilsAdmin = [
     <!-- PRÉPARER -->
     <section class="panneau" id="preparer" hidden>
       <h1 class="titre">Préparer son vol</h1>
+      <div class="searchwrap" id="searchwrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+        <input type="search" id="q" placeholder="Rechercher un document, un lien…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher dans Préparer" />
+        <button type="button" id="fermer-recherche" aria-label="Effacer la recherche" hidden>✕</button>
+      </div>
+      <p class="aucun" id="aucun" hidden>Aucun document ne correspond.</p>
       <!-- Liens utiles : regroupés par type (Briefing, Météo, SIA, Cartes), sans titre de groupe -->
       <div class="liens-outils v-b" id="liens-outils">
         {outils.categories.flatMap((c) => c.outils).map((o) => { const interne = (o as { membre?: string }).membre; return (
@@ -455,20 +453,26 @@ const outilsAdmin = [
   document.querySelectorAll<HTMLElement>('.liste-alerte').forEach((ul) =>
     ul.addEventListener('click', (ev) => { const li = (ev.target as HTMLElement).closest<HTMLElement>('[data-vers]'); if (li?.dataset.vers) montrer?.(li.dataset.vers); }));
 
-  // Recherche (derrière une icône, ne masque pas la barre d'onglets)
-  const sw = document.getElementById('searchwrap');
+  // Recherche (onglet Préparer) : filtre les liens et les documents du club, masque les rubriques sans résultat
   const q = document.getElementById('q') as HTMLInputElement | null;
+  const effacer = document.getElementById('fermer-recherche');
   const aucun = document.getElementById('aucun');
-  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const ouvrir = (o: boolean) => { if (sw) sw.hidden = !o; if (o) q?.focus(); else if (q) { q.value = ''; q.dispatchEvent(new Event('input')); } };
-  document.getElementById('btn-recherche')?.addEventListener('click', () => ouvrir(sw?.hidden ?? true));
-  document.getElementById('fermer-recherche')?.addEventListener('click', () => ouvrir(false));
-  q?.addEventListener('input', () => {
+  const prep = document.getElementById('preparer');
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const filtrer = () => {
+    if (!q || !prep) return;
     const v = norm(q.value.trim());
-    document.body.classList.toggle('recherche', !!v);
-    document.querySelectorAll<HTMLElement>('[data-q]').forEach((el) => { el.hidden = !!v && !norm(el.dataset.q || '').includes(v); });
-    if (aucun) aucun.hidden = !v || !!document.querySelector('[data-q]:not([hidden])');
-  });
+    if (effacer) effacer.hidden = !v;
+    prep.classList.toggle('en-recherche', !!v);
+    prep.querySelectorAll<HTMLElement>('[data-q]').forEach((el) => { el.hidden = !!v && !norm(el.dataset.q || '').includes(v); });
+    prep.querySelectorAll<HTMLElement>('.rb').forEach((rb) => { rb.hidden = !!v && !rb.querySelector('[data-q]:not([hidden])'); });
+    if (aucun) aucun.hidden = !v || !!prep.querySelector('[data-q]:not([hidden])');
+  };
+  q?.addEventListener('input', filtrer);
+  effacer?.addEventListener('click', () => { if (q) { q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); } });
+  // Les documents du club arrivent après coup (réseau) : on refiltre quand la liste change
+  const boiteDocs = document.getElementById('docs-club');
+  if (boiteDocs) new MutationObserver(() => { if (q?.value.trim()) filtrer(); }).observe(boiteDocs, { childList: true, subtree: true });
 </script>
 
 <script>
@@ -614,17 +618,20 @@ const outilsAdmin = [
   .ic :global(svg) { width: 18px; height: 18px; }
   .ic:active { background: rgba(255,255,255,.12); }
 
-  /* Recherche */
-  .searchwrap { position: sticky; top: calc(54px + env(safe-area-inset-top, 0px)); z-index: 29; display: flex; gap: 8px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
-  .searchwrap input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; font: inherit; background: var(--surface-2); }
-  .searchwrap input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
-  .searchwrap button { border: 0; background: var(--surface-2); border-radius: 12px; width: 44px; font-size: 1rem; color: var(--muted); cursor: pointer; }
-  .aucun { padding: 24px 16px; color: var(--muted); text-align: center; }
+  /* Recherche (onglet Préparer) */
+  .searchwrap { position: relative; display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 0 6px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); max-width: 640px; }
+  .searchwrap:focus-within { outline: 2px solid var(--accent); outline-offset: 0; }
+  .searchwrap svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+  .searchwrap input { flex: 1; min-width: 0; padding: 13px 4px; border: 0; font: inherit; font-size: 16px; background: transparent; color: var(--text, inherit); outline: none; }
+  .searchwrap input::-webkit-search-cancel-button { display: none; }
+  .searchwrap button { flex: none; border: 0; background: var(--surface-2); border-radius: 10px; width: 36px; height: 36px; font-size: .95rem; color: var(--muted); cursor: pointer; }
+  .aucun { padding: 18px 4px; color: var(--muted); }
+  /* En recherche : séparateur « Documents du club » et bouton Tout replier inutiles */
+  .en-recherche .sep-docs { display: none; }
+  #preparer :global([hidden]) { display: none !important; }
 
   /* Contenu + onglets */
   .content { padding: 18px 14px calc(var(--tab-h) + var(--safe-b) + 20px); max-width: 760px; margin: 0 auto; }
-  :global(body.recherche) .panneau[hidden] { display: block !important; }
-  :global(body.recherche) .panneau { margin-bottom: 8px; }
 
   .tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); box-shadow: 0 -2px 14px rgba(14,26,43,.06); }
   .tabbar button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .68rem; font-weight: 600; padding: 9px 2px; cursor: pointer; min-height: var(--tab-h); }
