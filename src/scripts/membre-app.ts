@@ -651,7 +651,7 @@ export async function horsLigne(zone: HTMLElement | null) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Soleil à LFOB (onglet Météo) : jour aéronautique, lever, coucher, nuit aéronautique */
+/* Soleil à LFOB (onglet Météo) : aube civile, jour aéronautique, lever, coucher, nuit aéronautique, crépuscule civil */
 /* ------------------------------------------------------------------ */
 
 export function soleil() {
@@ -661,7 +661,8 @@ export function soleil() {
   if (!e) return;
   (Object.keys(e) as (keyof typeof e)[]).forEach((k) => {
     const el = zone.querySelector<HTMLElement>(`[data-soleil="${k}"]`);
-    if (el) el.textContent = heureLocale(e[k]);
+    const d = e[k];
+    if (el) el.textContent = d ? heureLocale(d) : '—';
   });
   // Compte à rebours et frise des 24 h (heure de Paris) : nuit hachurée, jour aéro. encadré, soleil levé en plein
   {
@@ -672,6 +673,9 @@ export function soleil() {
     const bloc = (el: HTMLElement, a: Date, b: Date) => { el.style.left = pct(a); el.style.width = `${((minutes(b) - minutes(a)) / 1440 * 100).toFixed(2)}%`; };
     bloc(q('[data-soleil-a]'), e.jourAero, e.nuitAero);
     bloc(q('[data-soleil-j]'), e.lever, e.coucher);
+    // Aube et crépuscule civils (soleil à 6° sous l'horizon), comme la TV
+    bloc(q('[data-soleil-c1]'), e.aubeCivile ?? new Date(e.jourAero.getTime() - 1800000), e.lever);
+    bloc(q('[data-soleil-c2]'), e.coucher, e.crepuscule ?? new Date(e.nuitAero.getTime() + 1800000));
     const maintenant = new Date(t);
     q('[data-soleil-now]').style.left = pct(maintenant);
     q('[data-soleil-h]').textContent = heureLocale(maintenant);
