@@ -22,7 +22,7 @@ const sansReserver = membre || path === url('/decouvrir-le-vol').replace(/\/$/, 
 <header class:list={['site-header', { membre }]}>
   <div class="bar">
     <a class="logo" href={url('/')} aria-label="ACBT — Aéroclub de Beauvais-Tillé, accueil">
-      <Logo class="logo-mark" />
+      <span class="lg-long"><Logo forme="horizontal" /></span><span class="lg-court"><Logo forme="symbole" /></span>
     </a>
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Ouvrir le menu" />
     <nav aria-label="Navigation principale">
@@ -50,7 +50,7 @@ const sansReserver = membre || path === url('/decouvrir-le-vol').replace(/\/$/, 
   /* En-tête posé sur la page ; transparent et en blanc quand la page commence par une grande photo */
   .site-header { --fg: var(--ink); position: fixed; top: 0; left: 0; right: 0; z-index: 50; color: var(--fg); transition: transform .5s cubic-bezier(.2,.7,.2,1), background-color .35s, color .35s, border-color .35s; border-bottom: 1px solid transparent; }
   :global(body:has(main > .hero:first-child, main > .page-head.has-img:first-child)) .site-header:not(.defile) { --fg: #fff; }
-  :global(body:has(main > .hero:first-child, main > .page-head.has-img:first-child)) .site-header:not(.defile) .logo { --logo-rouge: currentColor; filter: drop-shadow(0 2px 12px rgba(0,0,0,.45)); }
+  :global(body:has(main > .hero:first-child, main > .page-head.has-img:first-child)) .site-header:not(.defile) .logo { filter: drop-shadow(0 2px 10px rgba(0,0,0,.4)); }
   .site-header.defile { background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: saturate(1.3) blur(14px); border-bottom-color: var(--line); }
   .site-header.cache { transform: translateY(-100%); }
   .site-header.membre { position: sticky; background: var(--paper); border-bottom-color: var(--line); }
@@ -58,7 +58,7 @@ const sansReserver = membre || path === url('/decouvrir-le-vol').replace(/\/$/, 
   :global(body:has(.site-header.membre) main) { padding-top: 0; }
   .progression { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; pointer-events: none; }
   .bar { display: flex; align-items: center; gap: 10px; height: 84px; padding: 0 clamp(20px, 4vw, 56px); }
-  .logo { display: flex; align-items: center; text-decoration: none; color: var(--fg); margin-right: auto; --logo-h: 60px; --logo-rouge: #FF2020; }
+  .logo { display: flex; align-items: center; text-decoration: none; color: var(--fg); margin-right: auto; --logo-h: 50px; }
   nav ul { display: flex; align-items: center; gap: 2px; list-style: none; margin: 0; padding: 0; }
   nav a { position: relative; display: block; padding: 8px 14px; color: var(--fg); text-decoration: none; font-family: var(--font-title); font-size: 1.04rem; font-weight: 500; white-space: nowrap; opacity: 1; }
   nav a::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 2px; background: var(--sun) !important; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
@@ -97,10 +97,12 @@ const sansReserver = membre || path === url('/decouvrir-le-vol').replace(/\/$/, 
     .nav-toggle:checked ~ .reserver { visibility: hidden; }
     .site-header:has(.nav-toggle:checked) { background: transparent; border-color: transparent; backdrop-filter: none; }
     .site-header:has(.nav-toggle:checked) .logo { color: #fff; position: relative; z-index: 2; }
-    .site-header:has(.nav-toggle:checked) .logo { --logo-rouge: currentColor; }
   }
-  @media (max-width: 1020px) { .logo { --logo-h: 50px; } .bar { height: 74px; } }
-  @media (max-width: 420px) { .logo { --logo-h: 44px; } .bar { height: 68px; } }
+  .lg-court { display: none; }
+  /* Entre 1021 et 1400 px, le menu complet manque de place : symbole seul */
+  @media (min-width: 1021px) and (max-width: 1400px) { .lg-long { display: none; } .lg-court { display: block; } }
+  @media (max-width: 1020px) { .logo { --logo-h: 44px; } .bar { height: 74px; } }
+  @media (max-width: 420px) { .logo { --logo-h: 38px; } .bar { height: 68px; } }
   @keyframes menu-in { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { nav a::after { transition: none; } .nav-toggle:checked ~ nav { animation: none; } }
 </style>
