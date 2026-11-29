@@ -13,7 +13,7 @@ export const GET: APIRoute = async () => {
     membre: url('/membre/'),
     connexion: url('/membre/connexion/'),
     docs: url('/uploads/membre/'),
-    coquille: [url('/membre/'), url('/membre/connexion/'), url('/membre/manifest.webmanifest'), url('/icones/membre-192.png'), url('/icones/membre-512.png'), url('/uploads/logo/logo-acbt.png')],
+    coquille: [url('/membre/'), url('/membre/connexion/'), url('/membre/manifest.webmanifest'), url('/icones/acbt-192.png'), url('/icones/acbt-512.png'), url('/uploads/logo/logo-acbt.png')],
     fichiers: liste,
   };
   const code = `const C = ${JSON.stringify(conf)};
@@ -130,8 +130,8 @@ self.addEventListener('push', (e) => {
     const titre = (a && a.titre) || 'Alerte ACBT';
     await self.registration.showNotification(titre, {
       body: (a && a.texte) || "Ouvrez l'appli pour voir le détail.",
-      icon: C.racine + 'icones/membre-192.png',
-      badge: C.racine + 'icones/membre-192.png',
+      icon: C.racine + 'icones/acbt-192.png',
+      badge: C.racine + 'icones/acbt-192.png',
       tag: 'acbt-alerte-' + ((a && a.date) || Date.now()),
       data: { lien: (a && a.lien) || C.membre },
     });

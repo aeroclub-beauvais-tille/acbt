@@ -17,9 +17,9 @@ export const GET: APIRoute = () =>
       background_color: '#eef1f4',
       theme_color: '#082B50',
       icons: [
-        { src: url('/icones/membre-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
-        { src: url('/icones/membre-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: url('/icones/membre-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: url('/icones/acbt-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: url('/icones/acbt-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: url('/icones/acbt-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     }),
     { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8' } },

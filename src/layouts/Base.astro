@@ -24,8 +24,8 @@ const partage = new URL(asset(image || '/partage.jpg'), Astro.site).href;
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="icon" href={url('/favicon.png')} type="image/png" />
-    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <link rel="icon" href={url('/favicon.png') + '?v=2'} type="image/png" />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png') + '?v=2'} />
     <link rel="preload" href={policeTitre} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={policeTexte} as="font" type="font/woff2" crossorigin />
     <link rel="canonical" href={canonical} />

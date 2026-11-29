@@ -190,7 +190,7 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
       // 1) Notification affichée directement par le téléphone, sans passer par Google ou Apple
       let local = '';
       try {
-        await reg!.showNotification('Test 1 : affichage', { body: "Le téléphone sait afficher les notifications de l'appli.", tag: 'acbt-test-local', icon: ecran.dataset.racine + 'icones/membre-192.png' });
+        await reg!.showNotification('Test 1 : affichage', { body: "Le téléphone sait afficher les notifications de l'appli.", tag: 'acbt-test-local', icon: ecran.dataset.racine + 'icones/acbt-192.png' });
       } catch (err) { local = String((err as Error)?.message || err); }
       const sub = reg && await reg.pushManager.getSubscription();
       let nom = '';
