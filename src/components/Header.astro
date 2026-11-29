@@ -16,8 +16,8 @@ const actif = (href: string) =>
   href === '/' ? path === url('/').replace(/\/$/, '') :
   href === '/club' ? [url('/club/historique'), url('/actualites')].some((p) => path === p || path.startsWith(p + '/')) || path === url('/club') : path.startsWith(url(href));
 const membre = path.startsWith(url('/membre'));
-// Page Baptême : son bandeau porte déjà le bouton Réserver, pas de doublon en haut
-const sansReserver = membre || path === url('/decouvrir-le-vol').replace(/\/$/, '');
+// Accueil et page Baptême : leur bandeau porte déjà le bouton Réserver, pas de doublon en haut
+const sansReserver = membre || [url('/'), url('/decouvrir-le-vol')].map((u) => u.replace(/\/$/, '')).includes(path.replace(/\/$/, ''));
 ---
 <header class:list={['site-header', { membre }]}>
   <div class="bar">
