@@ -55,6 +55,9 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     <slot name="head" />
   </head>
   <body>
+    <!-- iOS 26/27 : une fine bande opaque fixée tout en haut évite que le flou de la barre d'état revienne par moments
+         (iOS prend la couleur de cet élément). 2 px seulement, de la couleur du bandeau : invisible et ne coupe pas le logo. -->
+    <div class="anti-flou" aria-hidden="true"></div>
     <slot />
   </body>
 </html>
@@ -143,5 +146,6 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
   a { color: inherit; }
   button { font-family: inherit; }
   [hidden] { display: none !important; }
+  .anti-flou { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 2147483647; pointer-events: none; background: var(--anti-flou, var(--bar)); }
   ::selection { background: var(--accent-soft); }
 </style>
