@@ -223,7 +223,7 @@ export function demarrer() {
         ${F(T('Secteur variable', 'Variable sector'), `<div class="qa-vrb ${A.vrb ? '' : 'off'}">${box('vf', '', !A.vrb)}<span class="v">V</span>${box('vt', '', !A.vrb)}</div>`)}
         ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch" style="flex-wrap:nowrap">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
       </div>
-      ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages"><div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div>${A.cavok ? '' : couches}</div>`)}
+      ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages ${A.cavok ? 'cav' : ''}">${A.cavok ? '' : couches}<div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div></div>`)}
       <div class="qa-g3">${F('T°', box('t'))}${F(T('Point de rosée', 'Dew point'), box('td'))}${F('QNH', box('qnh'))}</div>
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
