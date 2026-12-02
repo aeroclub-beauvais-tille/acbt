@@ -260,6 +260,10 @@ const outilsAdmin = [
             <header>
               <div><h3>{x.im}</h3><span class="av-mod">{x.modele}</span></div>
             </header>
+            <a class="ql-ouvrir" href={url('/membre/checklists/') + '?avion=' + encodeURIComponent(x.im)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12l2 2 4-4" /><path d="M9 17h6" /></svg>
+              <span><b>Checklists et ATIS</b><small>Plein écran, fonctionne hors connexion</small></span>
+            </a>
             <div class="fiche-act">
             <button type="button" class="signaler" data-signaler data-avion={x.im}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
@@ -1040,6 +1044,11 @@ const outilsAdmin = [
   .av-md .fiche { background: none; border: 0; padding: 0 !important; border-radius: 0; }
   .av-md .fiche > header { display: none; }
   .fiche-act { display: flex; gap: 10px; margin-bottom: 14px; }
+  .ql-ouvrir { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 16px; border-radius: 12px; background: var(--bar); color: #fff; text-decoration: none; box-shadow: var(--shadow); }
+  .ql-ouvrir svg { width: 26px; height: 26px; flex: none; color: var(--yellow); }
+  .ql-ouvrir b { display: block; font-size: 1rem; }
+  .ql-ouvrir small { display: block; font-size: .78rem; opacity: .75; font-weight: 600; }
+  .ql-ouvrir:active { transform: scale(.99); }
   .fiche-act .signaler, .fiche-act .sig-liste { flex: 1; width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 12px; border-radius: 12px; font-size: .9rem; font-weight: 700; white-space: nowrap; text-decoration: none; }
   .fiche-act .sig-liste { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
   .fiche-act svg { width: 18px; height: 18px; flex: none; }
