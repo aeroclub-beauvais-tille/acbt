@@ -5,6 +5,7 @@ import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent'
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
 import { rendreAltitude, rendreVoisins, legendeVoisins } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
+import { VentAnime, legendeVent, CSS_VENT } from '../lib/vent-anime';
 import { court, nomCourt, quiResa as quiResaNoms, typeVol } from '../lib/noms-resa';
 
 /* ------------------------------------------------------------------ */
@@ -311,6 +312,7 @@ const PAS_ANIM = 1100;
 // WINTEM : rond jaune seul au centre (comme satellite et radar)
 const LFOB_REPERE = '<div class="lfob"><i></i></div>';
 let animFl = 0, animH = 0, animMinuterie = 0, frontsAffiches = '';
+let va: VentAnime | null = null;
 function cartesAero() {
   const c = D?.cartes;
   const vide = (t: string) => `<div class="ca-vide">${CARTE_IC}${t}</div>`;
@@ -326,25 +328,38 @@ function cartesAero() {
 }
 function imageWintem() {
   const g = D?.cartes?.grille;
-  if (!g?.heures?.length) { $('wintem').innerHTML = `<div class="ca-vide">${CARTE_IC}Carte indisponible pour le moment</div>`; $('wintem-h').textContent = 'vent et température · FL020 à FL100'; return; }
+  if (!g?.heures?.length) { va?.arreter(); va = null; $('wintem').innerHTML = `<div class="ca-vide">${CARTE_IC}Carte indisponible pour le moment</div>`; $('wintem-h').textContent = 'vent et température · FL020 à FL100'; return; }
   const h = Math.min(animH, g.heures.length - 1), n = animFl % NIVEAUX.length;
   const repere = `<div class="ca-rep"><div class="ca-fl">${NIVEAUX.map((y, i) => `<span class="${i === n ? 'on' : ''}">${y}</span>`).join('')}</div>`
     + `<div class="ca-h">${g.heures.map((t, i) => `<i class="${i === h ? 'on' : i < h ? 'fait' : ''}">${i === h ? `${t.slice(11, 13)} h` : ''}</i>`).join('')}</div></div>`;
-  $('wintem').innerHTML = repere + wintem(g, h, n) + LFOB_REPERE;
+  // Carte animée façon Windy (src/lib/vent-anime.ts) : fond coloré + traits qui suivent le vent, barbules par-dessus.
+  // Le cadre est construit une fois ; ensuite seuls le repère, le fond et les barbules changent (l'animation continue).
+  if (!va || !$('wintem').contains(va.el)) {
+    va?.arreter();
+    $('wintem').innerHTML = '<div class="ca-rep"></div><div></div>' + LFOB_REPERE;
+    va = new VentAnime($('wintem').children[1] as HTMLElement);
+    if (animMinuterie) va.demarrer();
+  }
+  const theme = document.documentElement.dataset.theme === 'clair' ? 'jour' : 'nuit';
+  ($('wintem').firstElementChild as HTMLElement).outerHTML = repere;
+  va.montrer(g, h, n, wintem(g, h, n), theme);
+  if ($('wintem-lg').dataset.theme !== theme) { $('wintem-lg').innerHTML = legendeVent(theme) + '<span>AROME via Open-Meteo</span>'; $('wintem-lg').dataset.theme = theme; }
   $('wintem-h').textContent = `${NIVEAUX[n]} · prévision ${heureEch(g, h)} · kt`;
 }
 function animerWintem(depart: boolean) {
   clearInterval(animMinuterie);
-  if (!depart) return;
+  animMinuterie = 0;
+  if (!depart) { va?.arreter(); return; } // traits arrêtés hors de l'écran des cartes : rien ne tourne pour rien
   animFl = 0; animH = 0;
   imageWintem();
+  va?.demarrer();
   animMinuterie = window.setInterval(() => {
     const nb = D?.cartes?.grille?.heures?.length ?? 1;
     if (++animH > nb) { animH = 0; animFl = (animFl + 1) % NIVEAUX.length; } // la dernière heure reste une image de plus
     imageWintem();
   }, PAS_ANIM);
 }
-{ const st = document.createElement('style'); st.textContent = CSS_CARTES; document.head.append(st); }
+{ const st = document.createElement('style'); st.textContent = CSS_CARTES + CSS_VENT; document.head.append(st); }
 
 function altitude() {
   const a = D?.altitude;
