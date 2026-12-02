@@ -86,7 +86,7 @@ import pages from '../../data/pages.json';
         <h2 data-split>Venir au club</h2>
         <dl class="pratique" data-stagger>
           <div><dt>Adresse</dt><dd>{club.adresse}<span class="acces">{club.acces.map((l) => <span>{l}</span>)}</span></dd></div>
-          <div><dt>Téléphone</dt><dd><a href={`tel:${tel}`}>{club.telephone}</a></dd></div>
+          <div><dt>Téléphone</dt><dd><a href={`tel:${tel}`}>{club.telephone}</a><span class="note">Si personne ne répond, laissez sonner : l’appel sera transféré vers le Président du club.</span></dd></div>
           <div><dt>E-mail</dt><dd><a href={`mailto:${club.email}`}>{club.email}</a></dd></div>
           <div><dt>Horaires</dt><dd>{club.horaires}</dd></div>
           <div><dt>Facebook</dt><dd><a href={club.facebook} rel="noopener">Suivre le club</a></dd></div>
@@ -136,6 +136,7 @@ import pages from '../../data/pages.json';
   .pratique > div:last-child { border-bottom: 1px solid var(--line); }
   .pratique dt { color: var(--muted); font-size: .9rem; }
   .pratique dd { margin: 0; font-weight: 500; }
+  .pratique .note { display: block; margin-top: 4px; font-size: .9rem; font-weight: 400; color: var(--muted); }
   @media (max-width: 520px) { .pratique > div { grid-template-columns: 1fr; gap: 2px; } }
   .carte { border-radius: var(--radius); overflow: hidden; min-height: 360px; }
   .acces { display: flex; flex-direction: column; margin-top: 6px; font-weight: 400; color: var(--muted); font-size: .92rem; }
