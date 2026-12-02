@@ -40,6 +40,7 @@ async function garde({ request, env, next, waitUntil }) {
   // Compte personnel, mot de passe commun du club (tant qu'il est accepté) ou mot de passe admin
   if (await session(request, env, waitUntil)) {
     const rep = await next();
+    if (rep.status === 101) return rep; // WebSocket (partage entre tablettes) : la réponse passe telle quelle
     const r = new Response(rep.body, rep);
     r.headers.set('Cache-Control', 'private, no-cache');
     r.headers.set('X-Robots-Tag', 'noindex');
