@@ -67,7 +67,7 @@ function creneaux(h: string, ref: Date | null) {
 function creneauLigne(x: Notam) {
   if (!x.horaires) return '';
   const c = creneaux(x.horaires, utc(x.debut));
-  return `<span class="cren">${c ? `${esc(c.jours)} ${c.lt} LT` : esc(x.horaires)}</span>`;
+  return `<span class="cren">${c ? `<span class="j">${esc(c.jours)}</span><span class="h">${c.lt} LT</span>` : `<span class="h">${esc(x.horaires)}</span>`}</span>`;
 }
 export function detailNotam(x: Notam) {
   // Uniquement le NOTAM brut (les autres infos sont déjà sur la ligne : choix du club, 25/11)
