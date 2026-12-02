@@ -65,11 +65,9 @@ try {
   index = remplacer(index, "navigator.serviceWorker.register('/sw.js')", 'Promise.resolve()', 'index.html');
   index = remplacer(index, '`/openaip?', '`' + SERVEUR + '/openaip?', 'index.html');
   index = remplacer(index, "'/api/fiches'", `'${ARCHIVE}/api/fiches'`, 'index.html');
-  index = remplacer(index, '<div class="brand-wrap">', RETOUR + '<div class="brand-wrap">', 'index.html');
-  // Place pour la flèche retour : le titre ne doit jamais passer sous les boutons (gros textes du téléphone).
-  index = index.replace('</head>', '<style>.topbar-in .perfs-retour{width:26px;margin-left:-4px}'
-    + '.brand-wrap{overflow:hidden}.brand{overflow:hidden;text-overflow:ellipsis}'
-    + '@media (max-width:440px){.brand-logo{height:28px}.brand-wrap{gap:7px}}</style>\n</head>');
+  // Bandeau identique à l'espace membre : comme là-bas, toucher le logo et le titre ramène à l'espace membres (onglet Préparer).
+  index = remplacer(index, '<div class="brand-wrap">', '<a class="brand-wrap" href="../#preparer" aria-label="Retour à l\'espace membres">', 'index.html');
+  index = remplacer(index, '</h1></div>', '</h1></a>', 'index.html');
 
   let doc = lire('documentation.html').split('href="/icons/').join('href="icons/');
   let archives = lire('archives.html').split("fetch('/api/fiches").join(`fetch('${ARCHIVE}/api/fiches`);
