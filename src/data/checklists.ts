@@ -20,6 +20,8 @@ export type Famille = {
   normales: Groupe[];
   abn: Groupe[];
   ops: Tableau[];
+  /** Briefings (départ, sécurité, point tournant, arrivée) : rangés dans l'onglet OPS, tirés des C/L normales. */
+  briefings?: Groupe[];
 };
 
 const id = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -468,10 +470,18 @@ const d120: Famille = {
   ],
 };
 
+/** Sort les briefings et le point tournant des C/L normales pour les mettre dans l'onglet OPS (demande d'Hugo, 2026-12-02). */
+const estBriefing = (c: Checklist) => /^briefing|^point tournant/i.test(c.t);
+const avecBriefings = (f: Famille): Famille => ({
+  ...f,
+  normales: f.normales.map((g) => ({ ...g, cl: g.cl.filter((c) => !estBriefing(c)) })).filter((g) => g.cl.length),
+  briefings: [{ g: 'Briefings', cl: f.normales.flatMap((g) => g.cl.filter(estBriefing)) }],
+});
+
 export const FAMILLES: Record<string, Famille> = {
-  dr400: robin('DR400-120', { rechauffePoste: 'OFF (poussée)', pompeMer: 'Pompe électrique', pompeApres: 'Pompe électrique' }),
-  dr300: robin('DR300', { rechauffePoste: 'OFF', pompeMer: 'Pompe', pompeApres: 'Pompe' }),
-  d120,
+  dr400: avecBriefings(robin('DR400-120', { rechauffePoste: 'OFF (poussée)', pompeMer: 'Pompe électrique', pompeApres: 'Pompe électrique' })),
+  dr300: avecBriefings(robin('DR300', { rechauffePoste: 'OFF', pompeMer: 'Pompe', pompeApres: 'Pompe' })),
+  d120: avecBriefings(d120),
 };
 
 /** Quelle check-list pour quel avion (par le type écrit dans la fiche de l'avion). */

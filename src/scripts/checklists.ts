@@ -40,6 +40,7 @@ export function demarrer() {
   if (!D.avions.some((a) => a.im === etat.av)) etat.av = D.avions[0]?.im || '';
   let menuOuvert = false;
   let abnDetail = false;
+  const replies = new Set<string>(); // blocs « Si … » repliés (flèche bleue)
   let confirmer: null | { txt: string; ok: () => void } = null;
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
@@ -47,14 +48,17 @@ export function demarrer() {
   let coches: Record<string, number[]> = lire(cleCoches(etat.av), {});
   const sauver = () => { ecrire(CLE_ETAT, etat); ecrire(cleCoches(etat.av), coches); };
 
-  const groupesDe = (o: Onglet): Groupe[] => o === 'abn' ? fam().abn : o === 'prevol' ? fam().prevol : o === 'cl' ? fam().normales : [];
+  // OPS : « Vitesses et données » (les tableaux) puis les briefings à cocher
+  const DONNEES: Checklist = { id: 'donnees', t: 'Vitesses et données', e: [] };
+  const groupesDe = (o: Onglet): Groupe[] => o === 'abn' ? fam().abn : o === 'prevol' ? fam().prevol : o === 'cl' ? fam().normales
+    : o === 'ops' ? [{ g: 'Données', cl: [DONNEES] }, ...(fam().briefings || [])] : [];
   const toutes = (o: Onglet) => groupesDe(o).flatMap((g) => g.cl);
   const choisie = (o: Onglet) => {
     const l = toutes(o);
     if (!l.length) return null;
     let c = l.find((x) => x.id === etat.sel[o]);
     // Sans choix : la première checklist pas encore terminée
-    if (!c && o !== 'abn') c = l.find((x) => (coches[o + ':' + x.id]?.length || 0) < nbLignes(x)) || l[0];
+    if (!c && o !== 'abn' && o !== 'ops') c = l.find((x) => (coches[o + ':' + x.id]?.length || 0) < nbLignes(x)) || l[0];
     return c || l[0];
   };
   const faites = (o: Onglet, c: Checklist) => new Set(coches[o + ':' + c.id] || []);
@@ -64,7 +68,7 @@ export function demarrer() {
     const o = etat.onglet;
     const a = avion();
     const enAtis = o === 'atis';
-    const nav = o === 'abn' || o === 'prevol' || o === 'cl';
+    const nav = o !== 'atis';
     // On garde la position de défilement de chaque zone (sinon l'écran remonte en haut à chaque toucher)
     const ZONES = ['.qa-g', '.ql-items', '.ql-phases', '.ql-ops', '.ql-puces'];
     const garde = ZONES.map((z) => { const el = racine!.querySelector(z); return el ? [el.scrollTop, el.scrollLeft] : null; });
@@ -81,8 +85,8 @@ export function demarrer() {
     </div>
     <div class="ql-onglets" role="tablist">${ONGLETS.map(([k, l]) => `<button role="tab" data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="ql-bande ${o === 'abn' ? 'r' : ''}"></div>
-    ${o === 'cl' || o === 'prevol' ? puces(o) : ''}
-    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : ''}">${o === 'ops' ? ops() : o === 'atis' ? atis() : liste(o) + checklist(o)}</div>
+    ${o === 'cl' || o === 'prevol' || o === 'ops' ? puces(o) : ''}
+    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : ''}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? ops() : checklist(o))}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${l}</button>`).join('')}</div>
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">Annuler</button><button class="go" data-a="oui">Effacer</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
@@ -100,6 +104,7 @@ export function demarrer() {
     if (!l.length) return '';
     return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(g.g)}</div>` + g.cl.map((x) => {
       const n = nbLignes(x), f = faites(o, x).size;
+      if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n"></span></button>`;
       if (o === 'abn') return `<button class="ql-ph abn-ph ${x === c && abnDetail ? 'cur' : x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
       const cls = f >= n ? 'ok' : f > 0 ? 'en' : '';
       return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n">${f}/${n}</span></button>`;
@@ -108,7 +113,7 @@ export function demarrer() {
   function puces(o: Onglet) {
     const c = choisie(o);
     return `<div class="ql-puces">${toutes(o).map((x) => {
-      const ok = faites(o, x).size >= nbLignes(x);
+      const ok = x !== DONNEES && faites(o, x).size >= nbLignes(x);
       return `<button class="ql-puce ${ok ? 'ok' : ''} ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${ok ? '✓ ' : ''}${esc(x.t)}</button>`;
     }).join('')}</div>`;
   }
@@ -118,13 +123,16 @@ export function demarrer() {
     const f = faites(o, c);
     let i = 0, premier = -1;
     const total = nbLignes(c);
-    for (let k = 0; k < total; k++) if (!f.has(k)) { premier = k; break; }
+    // Lignes cachées dans un bloc replié : la ligne en cours saute par-dessus
+    const cachees = new Set<number>();
+    { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replies.has(c.id + ':' + b)) cachees.add(n); n++; } } }); }
+    for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="k">${esc(k)}</span><span class="d"></span><span class="v">${esc(v || '')}</span></button>`;
     };
-    const corps = c.e.map((e) => estLigne(e) ? ligne(e)
-      : estBloc(e) ? `<div class="ql-si"><i>▾</i>${esc(e.si)} :</div><div class="ql-bloc">${e.l.map(ligne).join('')}</div>`
+    const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
+      : estBloc(e) ? (() => { const r = replies.has(c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
       : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note)}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
@@ -267,6 +275,7 @@ export function demarrer() {
         break;
       case 'onglet': etat.onglet = v as Onglet; abnDetail = false; break;
       case 'cl': etat.sel[o] = v; if (o === 'abn') abnDetail = true; break;
+      case 'replier': replies.has(v) ? replies.delete(v) : replies.add(v); break;
       case 'retour-abn': abnDetail = false; break;
       case 'coche': {
         const c = choisie(o)!; const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); const n = +v;

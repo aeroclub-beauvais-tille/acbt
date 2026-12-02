@@ -109,7 +109,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-it.cur { border-color: var(--ciel) !important; background: rgba(0,168,239,.08) !important; }
   .ql-it.seul .d { display: none; }
   .ql-si { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 18px; padding: 14px 6px 6px; color: #fff; }
-  .ql-si i { width: 30px; height: 30px; border-radius: 50%; background: var(--ciel); flex: none; display: grid; place-items: center; font-style: normal; color: #04182e; font-size: 15px; }
+  .ql-si { width: 100%; text-align: left; }
+  .ql-si i { transition: transform .15s; width: 30px; height: 30px; border-radius: 50%; background: var(--ciel); flex: none; display: grid; place-items: center; font-style: normal; color: #04182e; font-size: 15px; }
+  .ql-si.replie i { transform: rotate(-90deg); }
   .ql-bloc { border-left: 3px solid var(--ciel); margin: 0 0 6px 20px; }
   .ql-note { padding: 10px 14px; color: #c9d4e4; font-size: 16px; }
   .ql-note.fort { color: #ffb4a8; font-weight: 700; text-transform: uppercase; }
@@ -119,7 +121,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-vide { flex: 1; display: grid; place-items: center; color: var(--gris); padding: 30px; text-align: center; font-size: 17px; }
 
   /* OPS */
-  .ql-ops { flex: 1; padding: 14px 18px; overflow-y: auto; columns: 2 420px; column-gap: 16px; }
+  .ql-ops { flex: 1; min-width: 0; padding: 14px 18px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0 16px; grid-auto-rows: max-content; align-content: start; align-items: start; }
   .ql-carte { background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; break-inside: avoid; margin-bottom: 16px; }
   .ql-carte h3 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gris); padding: 12px 14px 8px; margin: 0; }
   .ql-carte table { width: 100%; border-collapse: collapse; }
@@ -216,7 +218,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-nuages { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; } .qa-nh .qa-c { flex: 1; } .qa-couche .qa-c { font-size: 15px; }
     .ql-phases.cl-liste { display: none; }
     .ql-puces { display: flex; }
-    .ql-ops { columns: 1; }
+    .ql-ops { grid-template-columns: 1fr; }
     .qa { display: flex; flex-direction: column; }
     .qa-pave { flex: none; display: grid; grid-template-columns: 220px 1fr; }
     .qa-touches { grid-template-columns: repeat(6, 1fr); }
