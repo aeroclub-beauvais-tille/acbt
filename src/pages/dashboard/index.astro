@@ -11,7 +11,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
 <Dashboard title="Tableau de bord">
   <div id="scene" data-modeles={JSON.stringify(modeles)}>
     <header class="top">
-      <div class="brand"><Logo class="lg" /><div><b>Aéroclub de Beauvais-Tillé</b><small>LFOB</small></div></div>
+      <div class="brand"><Logo forme="horizontal" /></div>
       <div class="alertes" id="alertes"></div>
       <div class="clock"><span class="h" data-h="local"></span><span class="cu"><span class="u"><span data-h="utc"></span> UTC</span><span class="d" data-h="date"></span></span></div>
     </header>
@@ -133,9 +133,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .al.a-lvp::before { display: none; }
   .lvp-logo { flex: none; font-style: normal; font-weight: 900; letter-spacing: .04em; color: #fff; background: var(--bad); border-radius: 8px; padding: 4px 10px; }
   @keyframes clignote { 50% { opacity: .25; } }
-  .brand { --logo-h: 58px; color: var(--ink); }
-  .brand b { font-size: 30px; font-weight: 800; display: block; line-height: 1.1; }
-  .brand small { color: var(--muted); font-size: 17px; font-weight: 600; }
+  .brand { --logo-h: 80px; color: var(--ink); }
   .clock { margin-left: auto; display: flex; align-items: center; gap: 16px; }
   .clock .h { font-size: 56px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
   .clock .cu { display: flex; flex-direction: column; gap: 2px; }
