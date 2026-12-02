@@ -55,9 +55,6 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     <slot name="head" />
   </head>
   <body>
-    <!-- Contre le flou qu'iOS 26/27 dessine en haut des applis installées : une fine bande fixe tout en haut de l'écran
-         (invisible grâce à background-clip: text) suffit à le faire disparaître. -->
-    <div class="anti-flou" aria-hidden="true"></div>
     <slot />
   </body>
 </html>
@@ -146,11 +143,5 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
   a { color: inherit; }
   button { font-family: inherit; }
   [hidden] { display: none !important; }
-  .anti-flou { display: none; }
-  @media (display-mode: standalone) {
-    /* Bande peinte (pas transparente) couvrant la barre d'état : iOS reprend sa couleur, sans flou */
-    .anti-flou { display: block; position: fixed; inset: 0 0 auto; height: max(11px, env(safe-area-inset-top, 0px)); z-index: 2147483647; pointer-events: none;
-      background: var(--anti-flou, var(--bar)); }
-  }
   ::selection { background: var(--accent-soft); }
 </style>
