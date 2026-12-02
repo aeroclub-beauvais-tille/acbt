@@ -1,0 +1,30 @@
+name: Publier le partage entre tablettes (Worker acbt-partage)
+
+# Le partage en direct des checklists/ATIS entre tablettes tourne dans un Worker Cloudflare à part
+# (workers/partage). Il est publié ici quand son code change, ou à la main (Actions > Run workflow).
+# Le jeton CLOUDFLARE_API_TOKEN doit avoir, en plus de « Cloudflare Pages : Edit »,
+# le droit « Workers Scripts : Edit » (Compte).
+on:
+  push:
+    branches: [main]
+    paths: ['workers/partage/**', '.github/workflows/partage.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Envoyer le Worker acbt-partage
+        working-directory: workers/partage
+        run: npx --yes wrangler@4 deploy
