@@ -65,11 +65,14 @@ export function demarrer() {
     const a = avion();
     const enAtis = o === 'atis';
     const nav = o === 'abn' || o === 'prevol' || o === 'cl';
+    // On garde la position de défilement de chaque zone (sinon l'écran remonte en haut à chaque toucher)
+    const ZONES = ['.qa-g', '.ql-items', '.ql-phases', '.ql-ops', '.ql-puces'];
+    const garde = ZONES.map((z) => { const el = racine!.querySelector(z); return el ? [el.scrollTop, el.scrollLeft] : null; });
     racine!.innerHTML = `
     <div class="ql-haut">
-      <button class="ql-avion" data-a="menu" aria-haspopup="listbox"><b>${esc(a.im)}</b><small>${esc(a.type)} ${svg('bas', 'width="12" height="12" fill="none" stroke="#fff" stroke-width="3"')}</small>
-        ${menuOuvert ? `<span class="ql-menu" role="listbox">${D.avions.map((x) => `<button data-a="avion" data-v="${x.im}" class="${x.im === a.im ? 'on' : ''}"><span>${x.im}</span><small>${esc(x.type)}</small></button>`).join('')}</span>` : ''}
-      </button>
+      <div class="ql-avw"><button class="ql-avion" data-a="menu" aria-haspopup="listbox"><b>${esc(a.im)}</b><small>${esc(a.type)} ${svg('bas', 'width="12" height="12" fill="none" stroke="#fff" stroke-width="3"')}</small></button>
+        ${menuOuvert ? `<div class="ql-menu" role="listbox">${D.avions.map((x) => `<button data-a="avion" data-v="${x.im}" class="${x.im === a.im ? 'on' : ''}"><span>${x.im}</span><small>${esc(x.type)}</small></button>`).join('')}</div>` : ''}
+      </div>
       <span class="ql-sp"></span>
       ${enAtis ? `<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>` : ''}
       <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg('reset')}</button>
@@ -82,8 +85,12 @@ export function demarrer() {
     <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : ''}">${o === 'ops' ? ops() : o === 'atis' ? atis() : liste(o) + checklist(o)}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${l}</button>`).join('')}</div>
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">Annuler</button><button class="go" data-a="oui">Effacer</button></div></div></div>` : ''}`;
+    ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
     if (cur) cur.scrollIntoView({ block: 'nearest' });
+    // ATIS : la case en cours reste visible au-dessus du pavé (elle suit la saisie)
+    const act = racine!.querySelector('.qa-g .act');
+    if (act) act.scrollIntoView({ block: 'nearest' });
     racine!.querySelector('.ql-puce.cur')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
@@ -171,7 +178,7 @@ export function demarrer() {
   const unite: Record<string, string> = { heure: 'UTC', tl: 'FL', wd: '°', wf: 'kt', wg: 'kt', vf: '°', vt: '°', visi: 'm', t: '°C', td: '°C', qnh: 'hPa', cqnh: 'hPa' };
   const box = (k: string, extra = '', dis = false) => {
     const v = montre(k), act = A.act === k;
-    return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${unite[k] && !/^(vf|vt|rcc)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
+    return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${/^h\d$/.test(k) ? '<span class="u">ft</span>' : unite[k] && !/^(vf|vt|rcc)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
   };
   const F = (lab: string, inner: string, style = '') => `<div class="qa-f" ${style ? `style="${style}"` : ''}><label>${lab}</label>${inner}</div>`;
   const chip = (txt: string, on: boolean, a: string, v = '', cls = '', sous = '') => `<button class="qa-c ${cls} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${txt}${sous ? `<small>${sous}</small>` : ''}</button>`;
@@ -183,7 +190,7 @@ export function demarrer() {
       const act = A.act === 'rcc' && k === A.rcc.length;
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
-    const couches = A.couches.map((c, k) => `<div class="qa-couche" ${k > 0 ? 'style="flex-basis:100%"' : ''}>${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr.toUpperCase() : en)).join('')}${box('h' + k, 'style="width:120px"')}<span class="u" style="color:#86a0bf;font-size:13px">ft</span>${k > 0 ? `<button class="qa-c" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
+    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr.toUpperCase() : en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
     const gauche = `<section class="qa-pan">
       <h3><span>ATIS Beauvais · 118.380</span><small>${T('Touchez une case pour y revenir', 'Tap a box to go back')}</small></h3>
       <div class="qa-rang">
@@ -194,7 +201,6 @@ export function demarrer() {
       <div class="qa-rang">
         ${F(T('Niv. transition', 'Trans. level'), box('tl'), 'width:120px')}
         ${F('RWYCC', `<div class="qa-rcc">${rcc}</div>`)}
-        <div class="qa-leg"><b>6</b> ${T('sèche', 'dry')} · <b>5</b> ${T('mouillée ≤ 3 mm, givre', 'wet ≤ 3 mm, frost')} · <b>4</b> ${T('neige compactée ≤ −15 °C', 'compacted snow ≤ −15 °C')} · <b>3</b> ${T('mouillée glissante', 'slippery wet')} · <b>2</b> ${T('eau > 3 mm', 'water > 3 mm')} · <b>1</b> ${T('glace', 'ice')} · <b>0</b> ${T('extrêmement glissante', 'extremely slippery')}</div>
       </div>
       <div class="qa-g3">${F(T('Vent °', 'Wind °'), box('wd'))}${F(T('Force', 'Speed'), box('wf'))}${F(T('Rafales', 'Gusts'), box('wg'))}</div>
       <div class="qa-g4">
@@ -202,7 +208,7 @@ export function demarrer() {
         ${F(T('Secteur variable', 'Variable sector'), `<div class="qa-vrb ${A.vrb ? '' : 'off'}">${box('vf', '', !A.vrb)}<span class="v">V</span>${box('vt', '', !A.vrb)}</div>`)}
         ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch" style="flex-wrap:nowrap">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
       </div>
-      ${F(T('Nuages', 'Clouds'), `<div class="qa-ch">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.cavok ? '' : couches}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c" data-a="plus-couche" style="opacity:.75">+ ${T('couche', 'layer')}</button>` : ''}</div>`)}
+      ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages"><div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div>${A.cavok ? '' : couches}</div>`)}
       <div class="qa-g3">${F('T°', box('t'))}${F(T('Point de rosée', 'Dew point'), box('td'))}${F('QNH', box('qnh'))}</div>
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
