@@ -1,20 +1,50 @@
 ---
-// Documents des avions (admin) : dépôt par glisser-déposer, rangé sur Cloudflare (base D1, privée derrière le mot de passe membres).
-// Plus de clé GitHub : seul le mot de passe admin du club (MOT_DE_PASSE_ADMIN) est demandé.
-// Documents de vol : remplacent le document du même type (l'ancien passe dans l'historique de la fiche).
+// Documents des avions (admin) : tous les documents de chaque avion, ceux du site comme ceux déposés depuis l'appli,
+// avec les avions où ils sont en ligne. Un document peut aller sur un ou plusieurs avions.
+// Dépôt par glisser-déposer, rangé sur Cloudflare (base D1, privée derrière le mot de passe membres) ; mot de passe admin (MOT_DE_PASSE_ADMIN).
+// Documents de vol : remplacent le document du même type sur chaque avion choisi (l'ancien passe dans l'historique de la fiche).
 // Manuel, Guide, Mémo, Checklist : s'ajoutent à la colonne « Manuels du matériel ».
 import { getCollection } from 'astro:content';
 import MembreApp from '../../layouts/MembreApp.astro';
 import Logo from '../../components/Logo.astro';
-import { url } from '../../lib/utils';
+import { url, asset } from '../../lib/utils';
+import { marquerHistorique, estOfficiel, type Doc } from '../../lib/documents';
+import { rangerAvion, TYPE_DE_PLACE, typeManuel } from '../../lib/flotte-docs';
 const avions = (await getCollection('avions', (a) => a.data.actif)).sort((a, b) => a.data.ordre - b.data.ordre)
   .map((a) => ({ im: a.data.immatriculation ?? a.data.nom, modele: a.data.type.replace(/^Robin |^Jodel /, '').replace(/-\d+.*$| Petit Prince| Paris-Nice/g, '').trim() }));
+const ims = avions.map((a) => a.im);
 // Mêmes listes que functions/_docs.js
 const VOL = ["Certificat d'immatriculation", 'Certificat de navigabilité (CDN)', "Certificat d'examen de navigabilité (CEN)", 'Licence station radio', 'Certificat acoustique', 'Assurance', 'Fiche de pesée et centrage', 'Manuel de vol', 'Autre document de vol'];
 const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
+
+// Documents du site (src/content/documents) : où ils sont rangés dans chaque fiche, comme dans l'onglet Avions
+const docsAvion = marquerHistorique((await getCollection('documents')).map((d) => ({ id: d.id, ...d.data } as Doc)))
+  .filter((d) => d.categorie === 'Documentation avion' && d.avions.some((im) => ims.includes(im)));
+const rang = new Map<string, string>();
+for (const im of ims) {
+  const r = rangerAvion(docsAvion, im);
+  r.requis.forEach((x) => x.doc && rang.set(`${x.doc.id}|${im}`, x.place));
+  r.autres.forEach((d) => rang.set(`${d.id}|${im}`, 'autre'));
+  r.techniques.forEach((d) => rang.set(`${d.id}|${im}`, 'manuel'));
+}
+const jour = (d?: Date) => (d ? d.toISOString().slice(0, 10) : null);
+const site = docsAvion.map((d) => {
+  const ses = d.avions.filter((im) => ims.includes(im));
+  const r0 = ses.map((im) => rang.get(`${d.id}|${im}`)).find(Boolean) || '';
+  const type = TYPE_DE_PLACE[r0] ?? (r0 === 'autre' ? 'Autre document de vol' : r0 === 'manuel' ? typeManuel(d)
+    : VOL.includes(d.type ?? '') ? d.type! : d.rubrique === 'Manuel de vol' ? 'Manuel de vol' : estOfficiel(d) ? 'Autre document de vol' : typeManuel(d));
+  // Nom sans immatriculation : il sert pour tous les avions
+  let titre = (d.titre ?? '').trim();
+  for (const im of ses) titre = titre.replace(`${im} - `, '').replace(` ${im}`, '').replace(` - ${im}`, '');
+  return {
+    id: d.id, titre: titre || d.type || 'Document', type, url: d.fichier || d.lien || '', ouvrir: d.fichier ? asset(d.fichier) : d.lien || '',
+    debut: jour(d.debut), fin: jour(d.fin), fige: !!d.archive,
+    avions: ses.map((im) => ({ im, place: (TYPE_DE_PLACE[rang.get(`${d.id}|${im}`) ?? ''] && rang.get(`${d.id}|${im}`)) || '' })),
+  };
+});
 ---
 <MembreApp title="Documents des avions">
-  <div class="ecran" id="ecran" data-api={url('/membre/api/documents')}>
+  <div class="ecran" id="ecran" data-api={url('/membre/api/documents')} data-site={JSON.stringify(site)} data-avions={JSON.stringify(avions)} data-base={url('/')}>
     <header class="haut">
       <a href={url('/membre/#admin')} class="retour" aria-label="Retour à l'administration">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
@@ -25,7 +55,11 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
 
     <main class="corps">
       <form class="carte" id="form" novalidate>
-        <h1>Déposer un document</h1>
+        <h1 id="form-t">Déposer un document</h1>
+        <div class="remp" id="remp" hidden>
+          <p id="remp-t"></p>
+          <button type="button" id="remp-x">Annuler le remplacement</button>
+        </div>
 
         <label class="depot" id="depot" for="fichier">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
@@ -34,23 +68,18 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
           <input type="file" id="fichier" accept=".pdf,image/*,video/*,.doc,.docx,.xls,.xlsx" />
         </label>
 
-        <div class="deux">
-          <div>
-            <label class="lbl" for="avion">Avion</label>
-            <select id="avion" required>
-              <option value="">Choisir…</option>
-              {avions.map((a) => <option value={a.im}>{a.im} · {a.modele}</option>)}
-            </select>
-          </div>
-          <div>
-            <label class="lbl" for="type">Type de document</label>
-            <select id="type" required>
-              <option value="">Choisir…</option>
-              <optgroup label="Documents nécessaires au vol">{VOL.map((t) => <option value={t}>{t}</option>)}</optgroup>
-              <optgroup label="Manuels du matériel">{MANUELS.map((t) => <option value={t}>{t}</option>)}</optgroup>
-            </select>
-          </div>
+        <p class="lbl" id="avions-l">Avions <i>(un ou plusieurs)</i></p>
+        <div class="choix" id="avions" role="group" aria-labelledby="avions-l">
+          {avions.map((a) => <button type="button" class="ch" data-im={a.im} aria-pressed="false"><b>{a.im}</b><small>{a.modele}</small></button>)}
+          <button type="button" class="ch tous" id="tous" aria-pressed="false"><b>Tous</b><small>les avions</small></button>
         </div>
+
+        <label class="lbl" for="type">Type de document</label>
+        <select id="type" required>
+          <option value="">Choisir…</option>
+          <optgroup label="Documents nécessaires au vol">{VOL.map((t) => <option value={t}>{t}</option>)}</optgroup>
+          <optgroup label="Manuels du matériel">{MANUELS.map((t) => <option value={t}>{t}</option>)}</optgroup>
+        </select>
 
         <div id="z-titre" hidden>
           <label class="lbl" for="titre">Nom du document</label>
@@ -78,46 +107,96 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
         <button class="pri" type="submit" id="envoyer">Mettre en ligne</button>
       </form>
 
-      <section class="carte">
-        <h2>Documents déposés et historique</h2>
+      <section class="carte" id="docs">
+        <h2>Documents en ligne</h2>
+        <p class="sous">Touchez un avion pour ne voir que ses documents. Le × sur un avion retire le document de cet avion seulement.</p>
+        <div class="filtre" id="filtre" role="group" aria-label="Filtrer par avion">
+          <button type="button" data-f="" aria-pressed="true">Tous</button>
+          {avions.map((a) => <button type="button" data-f={a.im} aria-pressed="false">{a.im}</button>)}
+        </div>
         <p class="sous" id="etat">Chargement…</p>
-        <ul class="docs" id="liste"></ul>
+        <h3 class="grp" id="vol-t" hidden>Documents nécessaires au vol</h3>
+        <ul class="docs" id="vol"></ul>
+        <h3 class="grp" id="man-t" hidden>Manuels du matériel</h3>
+        <ul class="docs" id="man"></ul>
+        <details class="histo" id="histo" hidden>
+          <summary id="histo-t">Historique</summary>
+          <ul class="docs" id="anciens"></ul>
+        </details>
       </section>
     </main>
   </div>
 </MembreApp>
 
 <script>
-  const API = document.getElementById('ecran')!.dataset.api!;
+  const ecran = document.getElementById('ecran')!;
+  const API = ecran.dataset.api!;
+  const BASE = ecran.dataset.base!.replace(/\/$/, '');
+  type Site = { id: string; titre: string; type: string; url: string; ouvrir: string; debut: string | null; fin: string | null; fige: boolean; avions: { im: string; place: string }[] };
+  type Ligne = { id: string; avion: string; type: string; colonne: string; titre: string; debut: string | null; fin: string | null; fichier: string; cree: string; archive: string | null; lot: string | null; site: string | null; url: string | null };
+  type Retire = { doc: string; avion: string; archive: string };
+  type Av = { im: string; actif: boolean; quand: string; place?: string; fige?: boolean };
+  type Groupe = { ref: string; site?: Site; titre: string; type: string; colonne: string; ouvrir: string; debut: string | null; fin: string | null; avions: Av[] };
+  const SITE: Site[] = JSON.parse(ecran.dataset.site!);
+  const AVIONS: { im: string; modele: string }[] = JSON.parse(ecran.dataset.avions!);
+  const ORDRE = AVIONS.map((a) => a.im);
+
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const fichier = $<HTMLInputElement>('fichier'), avion = $<HTMLSelectElement>('avion'), type = $<HTMLSelectElement>('type');
+  const fichier = $<HTMLInputElement>('fichier'), type = $<HTMLSelectElement>('type');
   const titre = $<HTMLInputElement>('titre'), debut = $<HTMLInputElement>('debut'), fin = $<HTMLInputElement>('fin'), mdp = $<HTMLInputElement>('mdp');
   const erreur = $('erreur'), ok = $('ok'), envoyer = $<HTMLButtonElement>('envoyer'), depot = $('depot'), apercu = $('apercu');
   const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
   // Mêmes types que TYPES_DATES dans functions/_docs.js : seuls ceux-là ont une date d'expiration (obligatoire)
   const DATES = ["Certificat d'examen de navigabilité (CEN)", 'Assurance'];
-  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  // Même table que PLACE dans functions/_docs.js
+  const PLACE: Record<string, string> = {
+    "Certificat d'immatriculation": 'immat', 'Certificat de navigabilité (CDN)': 'cdn', "Certificat d'examen de navigabilité (CEN)": 'cen',
+    'Licence station radio': 'lsa', 'Certificat acoustique': 'acoustique', Assurance: 'assurance', 'Fiche de pesée et centrage': 'pesee', 'Manuel de vol': 'mdv',
+  };
+  const RANG = [...Object.keys(PLACE), 'Autre document de vol'];
+  const esc = (t: string) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const montrer = (el: HTMLElement, t: string) => { el.textContent = t; el.hidden = !t; };
+  const jour = (d: string) => new Date(d.length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' });
+  const liste = (l0: string[]) => { const l = l0.map((a) => a.replace('-', '\u2011')); return (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`); };
+  const trier = (l: string[]) => [...l].sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b));
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
   let choisi: File | null = null;
+  let remplacement: { ref: string; titre: string; avions: string[] } | null = null;
 
-  const nom = () => {
-    const t = type.value, a = avion.value, n = titre.value.trim();
-    if (!t || !a) return '';
+  // ---------- Choix des avions (un ou plusieurs) ----------
+  const boutonsAvion = [...document.querySelectorAll<HTMLButtonElement>('#avions .ch[data-im]')];
+  const tous = $<HTMLButtonElement>('tous');
+  const avionsChoisis = () => boutonsAvion.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.im!);
+  const choisirAvions = (l: string[]) => {
+    boutonsAvion.forEach((b) => b.setAttribute('aria-pressed', String(l.includes(b.dataset.im!))));
+    tous.setAttribute('aria-pressed', String(l.length === boutonsAvion.length));
+    maj();
+  };
+  boutonsAvion.forEach((b) => b.addEventListener('click', () => {
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    choisirAvions(avionsChoisis());
+  }));
+  tous.addEventListener('click', () => choisirAvions(tous.getAttribute('aria-pressed') === 'true' ? [] : ORDRE));
+
+  const nomPour = (a: string) => {
+    const t = type.value, n = titre.value.trim();
     if (MANUELS.includes(t)) return `${t} - ${n || '…'}`;
     if (t === 'Autre document de vol') return `${a} - ${n || '…'}`;
     return `${a} - ${t}`;
   };
-  const maj = () => {
-    const t = type.value;
+  function maj() {
+    const t = type.value, l = avionsChoisis();
     const manuel = MANUELS.includes(t);
     $('z-titre').hidden = !(manuel || t === 'Autre document de vol');
     $('z-dates').hidden = !DATES.includes(t);
-    const n = nom();
-    apercu.hidden = !n;
-    apercu.innerHTML = n ? `Sera affiché : <b>${esc(n)}</b>${manuel ? ' · colonne « Manuels du matériel »' : t === 'Autre document de vol' ? ' · ajouté aux documents de vol' : ' · remplace le document actuel, qui passe dans l’historique'}` : '';
-  };
-  [avion, type, titre].forEach((el) => el.addEventListener('input', maj));
+    apercu.hidden = !t || !l.length;
+    if (apercu.hidden) { apercu.innerHTML = ''; return; }
+    const noms = manuel ? [`<b>${esc(nomPour(''))}</b>`] : l.map((a) => `<b>${esc(nomPour(a))}</b>`);
+    apercu.innerHTML = `Sera affiché : ${noms.join(', ')}`
+      + (manuel ? ` · « Manuels du matériel » de ${esc(liste(l))}` : t === 'Autre document de vol' ? ' · ajouté aux documents de vol' : ' · remplace le document actuel de chaque avion, qui passe dans l’historique')
+      + (remplacement ? `<br>L’ancien « ${esc(remplacement.titre)} » passe dans l’historique de ${esc(liste(remplacement.avions))}.` : '');
+  }
+  [type, titre].forEach((el) => el.addEventListener('input', maj));
 
   const prendre = (f: File | undefined | null) => {
     if (!f) return;
@@ -131,10 +210,34 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
   ['dragleave', 'drop'].forEach((e) => depot.addEventListener(e, () => depot.classList.remove('survol')));
   depot.addEventListener('drop', (ev) => { ev.preventDefault(); prendre((ev as DragEvent).dataTransfer?.files?.[0]); });
 
+  // ---------- Remplacer un document existant ----------
+  const finRemplacement = () => {
+    remplacement = null;
+    $('remp').hidden = true;
+    $('form-t').textContent = 'Déposer un document';
+    envoyer.textContent = 'Mettre en ligne';
+    maj();
+  };
+  $('remp-x').addEventListener('click', finRemplacement);
+  function remplacer(g: Groupe, l: string[]) {
+    remplacement = { ref: g.ref, titre: g.titre, avions: l };
+    $('form-t').textContent = 'Remplacer un document';
+    $('remp-t').innerHTML = `Remplace <b>${esc(g.titre)}</b> (${esc(liste(l))}). Choisissez le nouveau fichier ; vous pouvez changer les avions.`;
+    $('remp').hidden = false;
+    envoyer.textContent = 'Remplacer';
+    type.value = g.type;
+    titre.value = MANUELS.includes(g.type) || g.type === 'Autre document de vol' ? g.titre.replace(/^(Manuel|Guide|Mémo|Checklist) · /, '') : '';
+    debut.value = ''; fin.value = '';
+    choisirAvions(l);
+    montrer(ok, ''); montrer(erreur, '');
+    $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     montrer(ok, '');
-    const manque = !choisi ? 'Choisissez un fichier.' : !avion.value ? 'Choisissez l’avion.' : !type.value ? 'Choisissez le type de document.'
+    const l = avionsChoisis();
+    const manque = !choisi ? 'Choisissez un fichier.' : !l.length ? 'Choisissez au moins un avion.' : !type.value ? 'Choisissez le type de document.'
       : !$('z-titre').hidden && !titre.value.trim() ? 'Indiquez le nom du document.'
       : !$('z-dates').hidden && (!debut.value || !fin.value) ? 'Indiquez la date de début de validité et la date d’expiration.'
       : !$('z-dates').hidden && fin.value < debut.value ? 'La date d’expiration est avant la date de début.' : !mdp.value ? 'Indiquez le mot de passe admin.' : '';
@@ -142,63 +245,188 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
     montrer(erreur, '');
     envoyer.disabled = true; envoyer.textContent = 'Envoi…';
     const f = new FormData();
-    f.append('fichier', choisi!); f.append('avion', avion.value); f.append('type', type.value);
+    f.append('fichier', choisi!); l.forEach((a) => f.append('avions', a)); f.append('type', type.value);
     f.append('titre', titre.value.trim()); f.append('motDePasse', mdp.value);
     if (!$('z-dates').hidden) { f.append('debut', debut.value); f.append('fin', fin.value); }
+    if (remplacement) { f.append('remplace', remplacement.ref); f.append('remplaceAvions', remplacement.avions.join(',')); }
     const r = await fetch(API, { method: 'POST', credentials: 'same-origin', body: f }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
-    envoyer.disabled = false; envoyer.textContent = 'Mettre en ligne';
+    envoyer.disabled = false; envoyer.textContent = remplacement ? 'Remplacer' : 'Mettre en ligne';
     if (!r || !r.ok) { montrer(erreur, d.erreur || 'Envoi impossible (pas de réseau ?).'); return; }
     try { localStorage.setItem('acbt-admin-alertes', mdp.value); } catch { /* privé */ }
-    montrer(ok, `« ${d.titre} » est en ligne dans la fiche de ${avion.value}.`);
+    montrer(ok, `« ${MANUELS.includes(type.value) ? d.titre : nomPour('').replace(/^ - /, '')} » est en ligne sur ${liste(l)}.`);
     choisi = null; fichier.value = ''; titre.value = ''; debut.value = ''; fin.value = '';
     $('depot-t').textContent = 'Glissez le fichier ici'; $('depot-s').textContent = 'ou touchez pour le choisir (PDF, photo, vidéo)';
     depot.classList.remove('plein');
-    maj(); charger();
+    finRemplacement();
+    charger();
   });
 
-  type D = { id: string; avion: string; type: string; titre: string; fin: string | null; taille: number; cree: string; archive: string | null };
-  const jour = (d: string) => new Date(d.length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' });
-  const ligneDoc = (d: D) => `<li${d.archive ? ' class="ancien"' : ''}>
-    <a href="${API}/${esc(d.id)}" target="_blank" rel="noopener"><b>${esc(d.titre)}</b>
-    <small>${d.fin ? 'expire le ' + jour(d.fin) + ' · ' : ''}${d.archive ? 'remplacé le ' + jour(d.archive) : 'en ligne depuis le ' + jour(d.cree)}</small></a>
-    <span class="act">
-      <a class="b-ouvrir" href="${API}/${esc(d.id)}" target="_blank" rel="noopener">Ouvrir</a>
-      ${d.archive ? `<button type="button" class="b-remettre" data-action="restaurer" data-id="${esc(d.id)}">Remettre en ligne</button>` : `<button type="button" class="b-histo" data-action="archiver" data-id="${esc(d.id)}">Retirer</button>`}
-      <button type="button" class="b-suppr" data-action="supprimer" data-id="${esc(d.id)}">Supprimer</button>
-    </span></li>`;
+  // ---------- Liste : tous les documents, avec leurs avions ----------
+  let lignes: Ligne[] = [], retires: Retire[] = [], filtre = '';
+  try { filtre = sessionStorage.getItem('acbt-docs-filtre') || ''; } catch { /* privé */ }
+  if (!ORDRE.includes(filtre)) filtre = '';
+  const nomGroupe = (l: Ligne) => l.colonne === 'manuel' ? l.titre.replace(/^(Manuel|Guide|Mémo|Checklist) - /, '$1 · ')
+    : l.type === 'Autre document de vol' ? l.titre.replace(`${l.avion} - `, '') : l.type;
+
+  function groupes(): Groupe[] {
+    const res: Groupe[] = [];
+    // Documents du site, avec les avions ajoutés ou retirés depuis l'appli
+    for (const s of SITE) {
+      const av: Av[] = s.avions.map(({ im, place }) => {
+        const ret = retires.find((r) => r.doc === s.id && r.avion === im);
+        const prise = place ? lignes.find((l) => l.avion === im && !l.archive && PLACE[l.type] === place && l.site !== s.id) : undefined;
+        return { im, place, fige: s.fige, actif: !s.fige && !ret && !prise, quand: ret?.archive || prise?.cree || '' };
+      });
+      for (const l of lignes.filter((x) => x.site === s.id)) {
+        if (av.some((a) => a.im === l.avion)) continue;
+        av.push({ im: l.avion, actif: !l.archive, quand: l.archive || l.cree });
+      }
+      const ouvrir = /^\//.test(s.ouvrir) || /^https?:/.test(s.ouvrir) ? s.ouvrir : BASE + '/' + s.ouvrir;
+      res.push({ ref: 'site:' + s.id, site: s, titre: s.titre, type: s.type, colonne: MANUELS.includes(s.type) ? 'manuel' : 'vol', ouvrir, debut: s.debut, fin: s.fin, avions: av });
+    }
+    // Documents déposés depuis l'appli : un par lot (le même fichier sur plusieurs avions)
+    const lots = new Map<string, Ligne[]>();
+    for (const l of lignes) {
+      if (l.site) continue;
+      const k = l.lot || l.id;
+      lots.set(k, [...(lots.get(k) || []), l]);
+    }
+    for (const [k, ls] of lots) {
+      const av: Av[] = [];
+      // lignes du plus récent au plus ancien : la première de chaque avion est son état actuel
+      for (const l of ls) if (!av.some((a) => a.im === l.avion)) av.push({ im: l.avion, actif: !l.archive, quand: l.archive || l.cree });
+      const l0 = ls[0];
+      res.push({ ref: 'd1:' + k, titre: nomGroupe(l0), type: l0.type, colonne: l0.colonne, ouvrir: `${API}/${l0.id}`, debut: l0.debut, fin: l0.fin, avions: av });
+    }
+    for (const g of res) g.avions.sort((a, b) => ORDRE.indexOf(a.im) - ORDRE.indexOf(b.im));
+    // Documents de vol rangés comme dans la fiche (par type), puis par nom et par avion
+    const r = (g: Groupe) => (g.colonne === 'manuel' ? 100 : RANG.indexOf(g.type) < 0 ? 99 : RANG.indexOf(g.type));
+    const premier = (g: Groupe) => Math.min(...g.avions.map((x) => ORDRE.indexOf(x.im)).filter((i) => i >= 0), 99);
+    return res.sort((a, b) => r(a) - r(b) || (a.colonne === 'manuel' ? a.titre.localeCompare(b.titre, 'fr') : 0) || premier(a) - premier(b) || a.titre.localeCompare(b.titre, 'fr'));
+  }
+
+  const validite = (g: Groupe) => g.fin ? `expire le ${jour(g.fin)}` : g.debut ? `valable dès le ${jour(g.debut)}` : '';
+  const ICO_OUVRIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>';
+  let groupesAffiches: Groupe[] = [];
+
+  function carteEnLigne(g: Groupe, i: number) {
+    const actifs = g.avions.filter((a) => a.actif);
+    const autres = ORDRE.filter((im) => !actifs.some((a) => a.im === im));
+    const v = validite(g);
+    return `<li class="doc" data-g="${i}">
+      <a class="d-t" href="${esc(g.ouvrir)}" target="_blank" rel="noopener"><b>${esc(g.titre)}</b>${v ? `<small>${esc(v)}</small>` : ''}</a>
+      <div class="d-av">${actifs.map((a) => `<span class="av${a.im === filtre ? ' vu' : ''}">${esc(a.im)}<button type="button" data-act="retirer-un" data-av="${esc(a.im)}" aria-label="Retirer de ${esc(a.im)}" title="Retirer de ${esc(a.im)}">×</button></span>`).join('')}
+        ${autres.length ? `<button type="button" class="av-plus" data-act="plus" aria-expanded="false">+ Avion</button>` : ''}</div>
+      ${autres.length ? `<div class="d-plus" hidden><span>Ajouter ce document à :</span><div class="d-plus-l">${autres.map((im) => `<button type="button" class="ch-p" data-im="${esc(im)}" aria-pressed="false">${esc(im)}</button>`).join('')}</div><button type="button" class="b-ok" data-act="ajouter">Ajouter</button></div>` : ''}
+      <div class="act">
+        <a class="b-ouvrir" href="${esc(g.ouvrir)}" target="_blank" rel="noopener">${ICO_OUVRIR}Ouvrir</a>
+        <button type="button" data-act="remplacer">Remplacer</button>
+        <button type="button" class="b-histo" data-act="retirer">Retirer${filtre ? ` de ${esc(filtre)}` : ''}</button>
+      </div></li>`;
+  }
+  function carteAncienne(g: Groupe, i: number) {
+    const anciens = g.avions.filter((a) => !a.actif && (!filtre || a.im === filtre));
+    const fige = anciens.every((a) => a.fige);
+    const v = validite(g);
+    return `<li class="doc ancien" data-g="${i}">
+      <a class="d-t" href="${esc(g.ouvrir)}" target="_blank" rel="noopener"><b>${esc(g.titre)}</b>${v ? `<small>${esc(v)}</small>` : ''}</a>
+      <div class="d-av">${anciens.map((a) => `<span class="av ancien">${esc(a.im)}${a.quand ? `<small>${a.fige ? '' : 'retiré le '}${a.quand ? jour(a.quand) : ''}</small>` : a.fige ? '<small>remplacé</small>' : ''}</span>`).join('')}</div>
+      <div class="act">
+        <a class="b-ouvrir" href="${esc(g.ouvrir)}" target="_blank" rel="noopener">${ICO_OUVRIR}Ouvrir</a>
+        ${fige ? '' : `<button type="button" class="b-remettre" data-act="restaurer">Remettre en ligne</button>`}
+        ${g.site ? '' : `<button type="button" class="b-suppr" data-act="supprimer">Supprimer</button>`}
+      </div></li>`;
+  }
+
+  function afficher() {
+    const tout = groupes();
+    groupesAffiches = tout;
+    const vu = (g: Groupe, actif: boolean) => g.avions.some((a) => a.actif === actif && (!filtre || a.im === filtre));
+    const html = (col: string) => tout.map((g, i) => (g.colonne === col && vu(g, true) ? carteEnLigne(g, i) : '')).join('');
+    const vol = html('vol'), man = html('manuel');
+    $('vol').innerHTML = vol; $('vol-t').hidden = !vol;
+    $('man').innerHTML = man; $('man-t').hidden = !man;
+    const anc = tout.filter((g) => vu(g, false));
+    $('anciens').innerHTML = tout.map((g, i) => (vu(g, false) ? carteAncienne(g, i) : '')).join('');
+    $('histo').hidden = !anc.length;
+    $('histo-t').textContent = `Historique (${anc.length})`;
+    montrer($('etat'), vol || man ? '' : filtre ? `Aucun document en ligne pour ${filtre}.` : 'Aucun document pour l’instant.');
+    document.querySelectorAll<HTMLButtonElement>('#filtre button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filtre)));
+  }
+
   async function charger() {
     try {
-      const l: D[] = (await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json()).docs || [];
-      montrer($('etat'), l.length ? '' : 'Aucun document déposé depuis l’appli pour l’instant.');
-      const avions = [...new Set(l.map((d) => d.avion))].sort();
-      $('liste').innerHTML = avions.map((a) => {
-        const ici = l.filter((d) => d.avion === a);
-        const actifs = ici.filter((d) => !d.archive), anciens = ici.filter((d) => d.archive);
-        return `<li class="avion"><h3>${esc(a)}</h3>
-          ${actifs.length ? `<p class="grp">En ligne</p><ul>${actifs.map(ligneDoc).join('')}</ul>` : ''}
-          ${anciens.length ? `<p class="grp">Historique</p><ul>${anciens.map(ligneDoc).join('')}</ul>` : ''}</li>`;
-      }).join('');
-    } catch { montrer($('etat'), 'Impossible de charger la liste (pas de réseau ?).'); }
+      const d = await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json();
+      lignes = d.docs || []; retires = d.site || [];
+    } catch { montrer($('etat'), 'Impossible de charger les documents déposés (pas de réseau ?). Les documents du site sont affichés.'); }
+    afficher();
   }
-  const QUESTION: Record<string, string> = {
-    supprimer: 'Supprimer définitivement ce document ? Il ne pourra pas être récupéré.',
-    archiver: 'Retirer ce document de la fiche ? Il restera dans l’historique.',
-    restaurer: 'Remettre ce document en ligne ? Le document actuel du même type passera dans l’historique.',
-  };
-  $('liste').addEventListener('click', async (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
+
+  $('filtre').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]');
     if (!b) return;
-    if (!mdp.value) { montrer(erreur, 'Indiquez le mot de passe admin.'); mdp.focus(); return; }
-    if (!confirm(QUESTION[b.dataset.action!])) return;
+    filtre = b.dataset.f || '';
+    try { sessionStorage.setItem('acbt-docs-filtre', filtre); } catch { /* privé */ }
+    afficher();
+  });
+
+  async function action(corps: Record<string, unknown>, b: HTMLButtonElement) {
+    if (!mdp.value) { montrer(erreur, 'Indiquez le mot de passe admin (dans le formulaire).'); mdp.focus(); return; }
     b.disabled = true;
-    const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: b.dataset.action, id: b.dataset.id, motDePasse: mdp.value }) }).catch(() => null);
-    if (!r || !r.ok) { b.disabled = false; montrer(erreur, (r && (await r.json().catch(() => ({}))).erreur) || 'Action impossible (pas de réseau ?).'); return; }
+    const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
+    if (!r || !r.ok) { b.disabled = false; montrer(erreur, (r && (await r.json().catch(() => ({}))).erreur) || 'Action impossible (pas de réseau ?).'); erreur.scrollIntoView({ block: 'center' }); return; }
     try { localStorage.setItem('acbt-admin-alertes', mdp.value); } catch { /* privé */ }
     montrer(erreur, '');
     charger();
+  }
+  const places = (g: Groupe, l: string[]) => Object.fromEntries(g.avions.filter((a) => l.includes(a.im) && a.place).map((a) => [a.im, a.place]));
+
+  $('docs').addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act], button.ch-p');
+    if (!b) return;
+    const li = b.closest<HTMLElement>('li[data-g]');
+    const g = li ? groupesAffiches[Number(li.dataset.g)] : null;
+    if (!g) return;
+    if (b.classList.contains('ch-p')) { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); return; }
+    const actifs = g.avions.filter((a) => a.actif && (!filtre || a.im === filtre)).map((a) => a.im);
+    const anciens = g.avions.filter((a) => !a.actif && !a.fige && (!filtre || a.im === filtre)).map((a) => a.im);
+    switch (b.dataset.act) {
+      case 'plus': {
+        const p = li!.querySelector<HTMLElement>('.d-plus')!;
+        p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden));
+        return;
+      }
+      case 'ajouter': {
+        const l = [...li!.querySelectorAll<HTMLButtonElement>('.ch-p[aria-pressed="true"]')].map((x) => x.dataset.im!);
+        if (!l.length) { montrer(erreur, 'Choisissez au moins un avion à ajouter.'); return; }
+        const s = g.site;
+        return action({ action: 'ajouter', ref: g.ref, avions: l, ...(s ? { type: s.type, titre: s.titre, url: s.url, debut: s.debut, fin: s.fin, places: places(g, l) } : {}) }, b);
+      }
+      case 'retirer-un': {
+        const im = b.dataset.av!;
+        if (!confirm(`Retirer « ${g.titre} » de ${im} ? Il restera dans l’historique de ${im}.`)) return;
+        return action({ action: 'archiver', ref: g.ref, avions: [im] }, b);
+      }
+      case 'retirer':
+        if (!confirm(`Retirer « ${g.titre} » de ${liste(trier(actifs))} ? Il restera dans l’historique.`)) return;
+        return action({ action: 'archiver', ref: g.ref, avions: actifs }, b);
+      case 'remplacer':
+        return remplacer(g, actifs.length ? actifs : g.avions.filter((a) => a.actif).map((a) => a.im));
+      case 'restaurer':
+        if (!confirm(`Remettre « ${g.titre} » en ligne sur ${liste(trier(anciens))} ? Le document actuel du même type passera dans l’historique.`)) return;
+        return action({ action: 'restaurer', ref: g.ref, avions: anciens, places: places(g, anciens) }, b);
+      case 'supprimer': {
+        const l = g.avions.filter((a) => !a.actif && (!filtre || a.im === filtre)).map((a) => a.im);
+        if (!confirm(`Supprimer définitivement « ${g.titre} » de l’historique de ${liste(trier(l))} ? Il ne pourra pas être récupéré.`)) return;
+        return action({ action: 'supprimer', ref: g.ref, avions: l }, b);
+      }
+    }
   });
+
+  if (filtre) choisirAvions([filtre]);
   maj();
+  afficher();
   charger();
 </script>
 
@@ -233,27 +461,62 @@ const MANUELS = ['Manuel', 'Guide', 'Mémo', 'Checklist'];
   .ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
   .pri { width: 100%; height: 50px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
   .pri:disabled { opacity: .7; cursor: wait; }
-  .docs, .docs :global(ul) { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
-  .docs :global(li.avion) { border: 0; padding: 6px 0 0; display: block; }
-  .docs :global(h3) { margin: 6px 0 0; font-family: var(--mono); font-size: 1rem; }
-  .docs :global(.grp) { margin: 10px 0 0; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .docs :global(ul li) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  /* Choix des avions : boutons à cocher */
+  .lbl i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+  .ch { display: grid; gap: 1px; text-align: left; border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 10px; padding: 8px 11px; font: inherit; cursor: pointer; }
+  .ch b { font-family: var(--mono); font-size: .92rem; }
+  .ch small { color: var(--muted); font-size: .74rem; }
+  .ch[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .ch[aria-pressed="true"] b::before { content: '✓ '; color: var(--accent); }
+  .ch.tous { border-style: dashed; }
+  .remp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 10px 12px; margin: 0 0 14px; font-size: .9rem; }
+  .remp p { margin: 0; flex: 1 1 220px; }
+  .remp button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .8rem; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+
+  /* Liste des documents */
+  .filtre { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  .filtre button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 700; font-size: .82rem; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-family: var(--mono); }
+  .filtre button:first-child { font-family: inherit; }
+  .filtre button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .grp { margin: 16px 0 0; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .docs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  .docs :global(li.doc) { display: grid; gap: 8px; align-content: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
   .docs :global(li.ancien) { background: var(--surface-2); }
-  .docs :global(li > a) { flex: 1 1 200px; min-width: 0; color: inherit; text-decoration: none; }
-  .docs :global(b) { display: block; font-size: .92rem; overflow-wrap: anywhere; }
-  .docs :global(small) { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .docs :global(.d-t) { color: inherit; text-decoration: none; min-width: 0; }
+  .docs :global(.d-t b) { display: block; font-size: .95rem; overflow-wrap: anywhere; }
+  .docs :global(.d-t small) { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .docs :global(.d-av) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .docs :global(.av) { display: inline-flex; align-items: center; gap: 2px; font-family: var(--mono); font-weight: 700; font-size: .8rem; background: var(--accent-soft); color: var(--accent-text); border-radius: 999px; padding: 3px 4px 3px 10px; }
+  .docs :global(.av.vu) { box-shadow: inset 0 0 0 1.5px var(--accent); }
+  .docs :global(.av button) { border: 0; background: none; color: inherit; font: inherit; font-size: 1rem; line-height: 1; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; opacity: .7; }
+  .docs :global(.av button:hover) { opacity: 1; background: var(--bad-bg); color: var(--bad); }
+  .docs :global(.av.ancien) { background: var(--surface); color: var(--muted); border: 1px solid var(--line); padding: 3px 10px; gap: 6px; }
+  .docs :global(.av.ancien small) { font-family: var(--font); font-weight: 500; font-size: .72rem; }
+  .docs :global(.av-plus) { border: 1px dashed var(--line); background: none; color: var(--accent-text); font: inherit; font-weight: 700; font-size: .78rem; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+  .docs :global(.d-plus) { display: grid; gap: 8px; background: var(--surface-2); border-radius: 10px; padding: 10px; font-size: .84rem; }
+  .docs :global(.d-plus[hidden]) { display: none; }
+  .docs :global(.d-plus-l) { display: flex; flex-wrap: wrap; gap: 6px; }
+  .docs :global(.ch-p) { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-family: var(--mono); font-weight: 700; font-size: .8rem; border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+  .docs :global(.ch-p[aria-pressed="true"]) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+  .docs :global(.b-ok) { justify-self: start; border: 0; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: .82rem; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
   .docs :global(.act) { display: flex; gap: 6px; flex-wrap: wrap; }
-  .docs :global(.act > *) { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .8rem; border-radius: 8px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
+  .docs :global(.act > *) { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .8rem; border-radius: 8px; padding: 6px 10px; cursor: pointer; text-decoration: none; }
+  .docs :global(.act svg) { width: 14px; height: 14px; }
   .docs :global(.b-remettre) { border-color: var(--ok-line) !important; background: var(--ok-bg) !important; color: var(--ok) !important; }
   .docs :global(.b-suppr) { border-color: var(--bad-line) !important; background: var(--bad-bg) !important; color: var(--bad) !important; }
+  .histo { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .histo summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  button:disabled { opacity: .6; cursor: wait; }
   [hidden] { display: none !important; }
 
   /* PC : bandeau aligné sur le contenu, page plus large sur deux colonnes (demande du club, 25/11) */
   @media (min-width: 1100px) {
     .haut { padding-inline: max(16px, calc((100% - 1400px) / 2 + 8px)); min-height: 64px; }
     .haut span { font-size: 1.2rem; }
-    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
     .carte { padding: 26px 26px; }
     #form { position: sticky; top: 84px; }
+    .docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>

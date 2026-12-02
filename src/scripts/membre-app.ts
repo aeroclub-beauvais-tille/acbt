@@ -964,7 +964,9 @@ export function aero() {
  * un manuel, un guide, un mémo ou une checklist s'ajoute aux « Manuels du matériel ».
  * Les lignes sont copiées sur celles déjà dans la page, pour garder exactement le même style.
  */
-type DocDepose = { id: string; avion: string; type: string; colonne: string; titre: string; debut: string | null; fin: string | null; fichier: string; archive: string | null };
+type DocDepose = { id: string; avion: string; type: string; colonne: string; titre: string; debut: string | null; fin: string | null; fichier: string; archive: string | null; url?: string | null };
+// Document du site retiré d'un avion depuis l'admin : il passe dans l'historique de la fiche
+type DocSiteRetire = { doc: string; avion: string; archive: string };
 const PLACE: Record<string, string> = {
   "Certificat d'immatriculation": 'immat', 'Certificat de navigabilité (CDN)': 'cdn', "Certificat d'examen de navigabilité (CEN)": 'cen',
   'Licence station radio': 'lsa', 'Certificat acoustique': 'acoustique', Assurance: 'assurance', 'Fiche de pesée et centrage': 'pesee', 'Manuel de vol': 'mdv',
@@ -973,21 +975,25 @@ export async function documentsDeposes() {
   const fiches = document.getElementById('fiches');
   if (!fiches) return;
   let docs: DocDepose[] = [];
+  let retires: DocSiteRetire[] = [];
   try {
     const r = await fetch(url('/membre/api/documents'), { credentials: 'same-origin', cache: 'no-store' });
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;
-    docs = (await r.json()).docs || [];
+    const j = await r.json();
+    docs = j.docs || []; retires = j.site || [];
   } catch { return; }
-  if (!docs.length) return;
+  if (!docs.length && !retires.length) return;
   const modeleLigne = fiches.querySelector<HTMLElement>('.doc.ligne:not(.manquant)') || fiches.querySelector<HTMLElement>('.doc.ligne');
   const modeleManuel = document.querySelector<HTMLElement>('.liste > .doc:not(.ligne)');
   const finIso = (d: string | null) => (d ? `${d}T12:00:00.000Z` : '');
+  // Document du site ajouté à un avion : son adresse d'origine ; sinon le fichier rangé dans la base
+  const lienDe = (d: DocDepose) => (d.url ? url(d.url) : url(`/membre/api/documents/${d.id}`));
   const ligne = (d: DocDepose, nom: string) => {
     if (!modeleLigne) return null;
     const a = modeleLigne.cloneNode(true) as HTMLAnchorElement;
     a.classList.remove('manquant', 'vide');
     a.removeAttribute('role');
-    a.href = url(`/membre/api/documents/${d.id}`); a.target = '_blank'; a.rel = 'noopener';
+    a.href = lienDe(d); a.target = '_blank'; a.rel = 'noopener';
     a.dataset.doc = 'd1-' + d.id;
     a.querySelector('strong')!.textContent = nom;
     let val = a.querySelector<HTMLElement>('.lg-val');
@@ -1008,12 +1014,13 @@ export async function documentsDeposes() {
     if (!modeleManuel) return null;
     const a = modeleManuel.cloneNode(true) as HTMLAnchorElement;
     a.classList.remove('vide', 'manquant');
-    a.href = url(`/membre/api/documents/${d.id}`); a.target = '_blank'; a.rel = 'noopener';
+    a.href = lienDe(d); a.target = '_blank'; a.rel = 'noopener';
     a.dataset.doc = 'd1-' + d.id;
-    a.querySelector('strong')!.textContent = d.titre.replace(/^(Manuel|Guide|Mémo|Checklist) - /, '$1 · ');
+    // un document du site ajouté à un avion garde son nom tel quel
+    a.querySelector('strong')!.textContent = d.url ? d.titre.replace(/^(Manuel|Guide|Mémo|Checklist) - /, '') : d.titre.replace(/^(Manuel|Guide|Mémo|Checklist) - /, '$1 · ');
     a.querySelector('.valid')?.remove(); a.querySelector('.meta')?.remove();
     const t = a.querySelector<HTMLElement>('.type');
-    if (t) { t.textContent = /\.(mp4|mov|webm)$/i.test(d.fichier) ? 'VIDÉO' : 'PDF'; t.classList.remove('attente'); }
+    if (t) { t.textContent = /\.(mp4|mov|webm)$/i.test(d.fichier) || /youtu|vimeo/.test(d.url || '') ? 'VIDÉO' : d.url && !/^\//.test(d.url) ? 'LIEN' : 'PDF'; t.classList.remove('attente'); }
     return a;
   };
   const histo = (f: HTMLElement, el: HTMLElement) => {
@@ -1024,6 +1031,22 @@ export async function documentsDeposes() {
     const s = h.querySelector('summary');
     if (s) s.textContent = `Historique (${h.querySelectorAll('.liste > *').length})`;
   };
+  // Documents du site retirés d'un avion : dans l'historique ; une place de vol vidée affiche « Non disponible »
+  for (const s of retires) {
+    const f = fiches.querySelector<HTMLElement>(`[data-ims="${s.avion}"]`);
+    const el = f?.querySelector<HTMLElement>(`[data-doc="${CSS.escape(s.doc)}"]:not(.histo *)`);
+    if (!f || !el) continue;
+    if (el.dataset.place) {
+      const vide = el.cloneNode(true) as HTMLElement;
+      vide.classList.add('manquant'); vide.removeAttribute('href'); vide.removeAttribute('data-doc'); vide.setAttribute('role', 'group');
+      vide.querySelector('.lg-val')?.remove();
+      el.replaceWith(vide);
+      delete el.dataset.place;
+    }
+    histo(f, el);
+    const m = f.querySelector<HTMLElement>('[data-manuels]');
+    if (m && !m.children.length) f.querySelector<HTMLElement>('[data-manuels-t]')?.setAttribute('hidden', '');
+  }
   // du plus ancien au plus récent : le dernier déposé finit à sa place
   for (const d of [...docs].reverse()) {
     const f = fiches.querySelector<HTMLElement>(`[data-ims="${d.avion}"]`);
