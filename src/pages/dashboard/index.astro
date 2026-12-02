@@ -11,7 +11,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
 <Dashboard title="Tableau de bord">
   <div id="scene" data-modeles={JSON.stringify(modeles)}>
     <header class="top">
-      <div class="brand"><Logo forme="horizontal" /></div>
+      <div class="brand" aria-label="Aéroclub de Beauvais-Tillé"><Logo /><div class="nom" aria-hidden="true"><b>AÉROCLUB</b><span>DE BEAUVAIS-TILLÉ</span></div></div>
       <div class="alertes" id="alertes"></div>
       <div class="clock"><span class="h" data-h="local"></span><span class="cu"><span class="u"><span data-h="utc"></span> UTC</span><span class="d" data-h="date"></span></span></div>
     </header>
@@ -133,7 +133,13 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .al.a-lvp::before { display: none; }
   .lvp-logo { flex: none; font-style: normal; font-weight: 900; letter-spacing: .04em; color: #fff; background: var(--bad); border-radius: 8px; padding: 4px 10px; }
   @keyframes clignote { 50% { opacity: .25; } }
-  .brand { --logo-h: 80px; color: var(--ink); }
+  /* Logo complet : symbole en SVG + nom en vrai texte Montserrat (net à toutes les échelles de la TV, mieux que le texte vectorisé) */
+  @font-face { font-family: 'Montserrat Logo'; font-weight: 800; font-display: block; src: url('../../fonts/dashboard/montserrat-extrabold-logo.woff2') format('woff2'); }
+  @font-face { font-family: 'Montserrat Logo'; font-weight: 700; font-display: block; src: url('../../fonts/dashboard/montserrat-bold-logo.woff2') format('woff2'); }
+  .brand { --logo-h: 56px; color: var(--ink); gap: 12px; }
+  .brand .nom { display: flex; flex-direction: column; font-family: 'Montserrat Logo', Montserrat, sans-serif; line-height: 1; }
+  .brand .nom b { font-weight: 800; font-size: 37px; letter-spacing: .005em; }
+  .brand .nom span { font-weight: 700; font-size: 21px; color: #00A8EF; margin-top: 7px; letter-spacing: 0; }
   .clock { margin-left: auto; display: flex; align-items: center; gap: 16px; }
   .clock .h { font-size: 56px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
   .clock .cu { display: flex; flex-direction: column; gap: 2px; }
