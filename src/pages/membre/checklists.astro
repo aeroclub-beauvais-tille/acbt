@@ -100,13 +100,19 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-btn { height: 42px; padding: 0 16px !important; border: 1.5px solid var(--cadre) !important; border-radius: 6px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; flex: none; }
   .ql-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; }
   .ql-items { border: 1.5px solid var(--cadre); padding: 6px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-  .ql-it { display: flex; width: 100%; align-items: center; gap: 4px; padding: 8px 14px !important; min-height: 50px; font-size: 19px; color: var(--ciel) !important; text-transform: uppercase; letter-spacing: .3px; border: 2px solid transparent !important; text-align: left; line-height: 1.2; }
-  .ql-it .k { flex: 0 1 auto; }
-  .ql-it .d { flex: 1 1 30px; min-width: 20px; border-bottom: 2px dotted currentColor; margin: 0 6px; align-self: flex-end; margin-bottom: 6px; opacity: .8; }
-  .ql-it .v { flex: 0 1 auto; text-align: right; }
+  .ql-it { display: flex; width: 100%; align-items: center; padding: 8px 14px !important; min-height: 50px; font-size: 19px; color: var(--ciel) !important; text-transform: uppercase; letter-spacing: .3px; border: 2px solid transparent !important; text-align: left; line-height: 1.2; --f: var(--fond); }
+  /* Pointillés « à la e-QRH » : une ligne de points au niveau de la dernière ligne de texte, cachée derrière les mots
+     (fond du texte = fond de la ligne), donc ils partent toujours de la fin du libellé jusqu'à la valeur, même sur 2 lignes */
+  .ql-it .l { display: flex; align-items: flex-end; justify-content: space-between; gap: 0; width: 100%; position: relative; }
+  .ql-it .d { position: absolute; left: 0; right: 0; bottom: .28em; border-bottom: 2px dotted currentColor; opacity: .8; }
+  .ql-it .k { flex: 1 1 auto; min-width: 0; position: relative; }
+  .ql-it .v { flex: 0 1 auto; max-width: 52%; text-align: right; position: relative; padding-left: 28px; }
+  .ql-it .k > span, .ql-it .v > span { background: var(--f); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .ql-it .k > span { padding-right: .4em; }
+  .ql-it .v > span { padding-left: .4em; }
   .ql-it.ok { color: var(--vert) !important; }
   .ql-it.ok .d { opacity: 0; }
-  .ql-it.cur { border-color: var(--ciel) !important; background: rgba(0,168,239,.08) !important; }
+  .ql-it.cur { border-color: var(--ciel) !important; background: rgba(0,168,239,.08) !important; --f: #000d13; }
   .ql-it.seul .d { display: none; }
   .ql-si { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 18px; padding: 14px 6px 6px; color: #fff; }
   .ql-si { width: 100%; text-align: left; }
