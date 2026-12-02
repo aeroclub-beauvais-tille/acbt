@@ -129,7 +129,7 @@ export function demarrer() {
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="k">${esc(k)}</span><span class="d"></span><span class="v">${esc(v || '')}</span></button>`;
+      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${esc(k)}</span></span>${v ? `<span class="v"><span>${esc(v)}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
       : estBloc(e) ? (() => { const r = replies.has(c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
