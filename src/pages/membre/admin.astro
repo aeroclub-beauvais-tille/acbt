@@ -114,6 +114,7 @@ const site = docsAvion.map((d) => {
           <button type="button" data-f="" aria-pressed="true">Tous</button>
           {avions.map((a) => <button type="button" data-f={a.im} aria-pressed="false">{a.im}</button>)}
         </div>
+        <input class="cherche" id="cherche" type="search" placeholder="Rechercher un document…" aria-label="Rechercher un document" autocomplete="off" />
         <p class="sous" id="etat">Chargement…</p>
         <h3 class="grp" id="vol-t" hidden>Documents nécessaires au vol</h3>
         <ul class="docs" id="vol"></ul>
@@ -264,6 +265,7 @@ const site = docsAvion.map((d) => {
 
   // ---------- Liste : tous les documents, avec leurs avions ----------
   let lignes: Ligne[] = [], retires: Retire[] = [], filtre = '';
+  const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   try { filtre = sessionStorage.getItem('acbt-docs-filtre') || ''; } catch { /* privé */ }
   if (!ORDRE.includes(filtre)) filtre = '';
   const nomGroupe = (l: Ligne) => l.colonne === 'manuel' ? l.titre.replace(/^(Manuel|Guide|Mémo|Checklist) - /, '$1 · ')
@@ -342,7 +344,9 @@ const site = docsAvion.map((d) => {
   function afficher() {
     const tout = groupes();
     groupesAffiches = tout;
-    const vu = (g: Groupe, actif: boolean) => g.avions.some((a) => a.actif === actif && (!filtre || a.im === filtre));
+    // Recherche : sur le nom et le type, sans tenir compte des accents ni des majuscules
+    const q = sansAccent($<HTMLInputElement>('cherche').value.trim());
+    const vu = (g: Groupe, actif: boolean) => (!q || sansAccent(`${g.titre} ${g.type}`).includes(q)) && g.avions.some((a) => a.actif === actif && (!filtre || a.im === filtre));
     const html = (col: string) => tout.map((g, i) => (g.colonne === col && vu(g, true) ? carteEnLigne(g, i) : '')).join('');
     const vol = html('vol'), man = html('manuel');
     $('vol').innerHTML = vol; $('vol-t').hidden = !vol;
@@ -351,7 +355,7 @@ const site = docsAvion.map((d) => {
     $('anciens').innerHTML = tout.map((g, i) => (vu(g, false) ? carteAncienne(g, i) : '')).join('');
     $('histo').hidden = !anc.length;
     $('histo-t').textContent = `Historique (${anc.length})`;
-    montrer($('etat'), vol || man ? '' : filtre ? `Aucun document en ligne pour ${filtre}.` : 'Aucun document pour l’instant.');
+    montrer($('etat'), vol || man ? '' : q ? 'Aucun document ne correspond à la recherche.' : filtre ? `Aucun document en ligne pour ${filtre}.` : 'Aucun document pour l’instant.');
     document.querySelectorAll<HTMLButtonElement>('#filtre button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.f === filtre)));
   }
 
@@ -363,6 +367,7 @@ const site = docsAvion.map((d) => {
     afficher();
   }
 
+  $('cherche').addEventListener('input', () => afficher());
   $('filtre').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-f]');
     if (!b) return;
@@ -479,6 +484,7 @@ const site = docsAvion.map((d) => {
   .filtre button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 700; font-size: .82rem; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-family: var(--mono); }
   .filtre button:first-child { font-family: inherit; }
   .filtre button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .cherche { width: 100%; min-height: 44px; margin: 10px 0 0; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2); color: var(--ink); box-sizing: border-box; }
   .grp { margin: 16px 0 0; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   .docs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
   .docs :global(li.doc) { display: grid; gap: 8px; align-content: start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
