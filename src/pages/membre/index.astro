@@ -768,7 +768,10 @@ const outilsAdmin = [
   .nl :global(b em) { font-style: normal; color: var(--bad); }
   .nl :global(b .no) { font-weight: 600; color: var(--muted); font-size: .74rem; white-space: nowrap; }
   .nl :global(small) { display: block; color: var(--muted); font-size: .76rem; font-weight: 600; margin-top: 4px; }
-  .nl :global(.cren) { display: inline-block; font-size: .72rem; font-weight: 800; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 5px; padding: 0 6px; margin-right: 7px; }
+  /* Horaires des NOTAM : étiquette en deux parties (jours sur fond bleu, heures à côté), comme la TV */
+  .nl :global(.cren) { display: inline-flex; align-items: stretch; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--cren); max-width: 100%; margin: 1px 7px 1px 0; vertical-align: 0; font-size: .72rem; font-weight: 800; line-height: 1.45; }
+  .nl :global(.cren .j) { display: flex; align-items: center; background: var(--cren); color: #fff; padding: 0 6px; font-size: .62rem; letter-spacing: .4px; text-transform: uppercase; }
+  .nl :global(.cren .h) { padding: 0 6px; color: var(--ink); background: var(--surface); font-family: var(--mono); font-weight: 700; }
   .nl :global(.actif) { display: inline-block; font-size: .62rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 1px 6px; margin-right: 7px; vertical-align: 1px; }
   .nl :global(.vide) { color: var(--muted); font-size: .86rem; font-weight: 600; padding: 14px 0; margin: 0; }
 
