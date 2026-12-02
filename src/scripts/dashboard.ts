@@ -3,7 +3,7 @@
 import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
-import { rendreAltitude, rendreVoisins, legendeVoisins } from '../lib/aero';
+import { rendreAltitude, rendreVoisins, legendeVoisins, categorie, nomCategorie } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
 import { VentAnime, legendeVent, CSS_VENT } from '../lib/vent-anime';
 import { court, nomCourt, quiResa as quiResaNoms, typeVol } from '../lib/noms-resa';
@@ -568,8 +568,10 @@ function metarBloc() {
   const nu = m.nuages.length ? m.nuages.map((n) => esc(maj(unNuage(n)))).join('<br>') : m.visibilite === 'CAVOK' ? 'Aucun (CAVOK)'
     : x.nsc ? 'Pas de nuage significatif (NSC)' : x.ncd ? 'Aucun nuage détecté par la station (NCD)' : 'Aucun signalé';
   const ligne = (k: string, val: string) => `<div><span>${k}</span><b>${val}</b></div>`;
+  // Même calcul que les METAR voisins (visibilité et plafond, sans la tendance)
+  const cat = m.raw ? categorie(m.raw) : m.regles ?? '';
   $('metar').innerHTML = `<h2>METAR LFOB <span class="r">${h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : ''}</span></h2>`
-    + `<div class="mt-h">${fr(m.regles, 'gd')}<span>${esc(m.regles === 'VFR' ? 'Conditions VFR' : m.regles === 'MVFR' ? 'VFR marginal' : m.regles === 'IFR' ? 'Conditions IFR' : m.regles === 'LIFR' ? 'IFR bas' : '')}${x.auto ? ' · station automatique' : ''}${x.cor ? ' · message corrigé' : ''}</span></div>`
+    + `<div class="mt-h">${fr(cat, 'gd')}<span>${esc(nomCategorie(cat))}${x.auto ? ' · station automatique' : ''}${x.cor ? ' · message corrigé' : ''}</span></div>`
     + `<div class="raw">${esc(m.raw)}</div><div class="rows${[x.vmin, x.rvr.length, x.recent.length, x.ws.length, tend].filter(Boolean).length > 1 ? ' dense' : ''}">`
     + ligne('Vent', esc(vent(m).replace(/^Vent /, '') || '—'))
     + ligne('Visibilité', esc(v + (x.vmin ? ` · minimale ${x.vmin}` : '')))

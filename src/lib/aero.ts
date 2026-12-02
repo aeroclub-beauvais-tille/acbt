@@ -12,14 +12,18 @@ export function rendreAltitude(a: Altitude) {
   return o + '</table>';
 }
 
-// Catégorie de vol à partir du METAR brut : visibilité et plafond (BKN/OVC/VV)
-export function categorie(raw: string) {
+// Catégorie de vol à partir du METAR brut : visibilité et plafond (BKN/OVC/VV).
+// Seule l'observation compte : la tendance (TEMPO, BECMG, NOSIG) et les remarques (RMK) sont ignorées.
+export function categorie(brut: string) {
+  const raw = ` ${brut} `.split(/\s(?:TEMPO|BECMG|NOSIG|RMK)\b/)[0] + ' ';
   const cavok = /\bCAVOK\b/.test(raw);
   const v = cavok ? 9999 : Number(raw.match(/\s(\d{4})(?:NDV)?\s/)?.[1] ?? 9999);
   const pl = [...raw.matchAll(/\b(?:BKN|OVC|VV)(\d{3})/g)].map((m) => Number(m[1]) * 100);
   const c = pl.length ? Math.min(...pl) : 99999;
   return c < 500 || v < 1500 ? 'LIFR' : c < 1000 || v < 5000 ? 'IFR' : c <= 3000 || v <= 8000 ? 'MVFR' : 'VFR';
 }
+
+export const nomCategorie = (c: string) => (c === 'VFR' ? 'Conditions VFR' : c === 'MVFR' ? 'VFR marginal' : c === 'IFR' ? 'Conditions IFR' : c === 'LIFR' ? 'IFR bas' : '');
 
 export const legendeVoisins = () => ['VFR', 'MVFR', 'IFR', 'LIFR'].map((c) => `<span class="lgc ${c}"><i></i>${c}</span>`).join('');
 

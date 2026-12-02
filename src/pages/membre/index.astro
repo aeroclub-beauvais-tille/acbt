@@ -651,7 +651,12 @@ const outilsAdmin = [
   .lvp-logo { flex: none; font-weight: 900; font-size: .78rem; letter-spacing: .04em; color: #c4161c; background: #fff; border-radius: 7px; padding: 6px 7px; line-height: 1; }
   .maa-pdf { flex: none; font-size: .7rem; font-weight: 700; background: rgba(255,255,255,.2); padding: 5px 8px; border-radius: 8px; }
 
-  .carte-metar { padding: 15px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; }
+  .carte-metar { padding: 15px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; }
+  /* Bord gauche du METAR LFOB = couleur de sa catégorie (comme les METAR voisins) ; le TAF garde un bord neutre */
+  :global(.carte-metar:has(.metar[data-cat='VFR'])) { border-left-color: var(--ok); }
+  :global(.carte-metar:has(.metar[data-cat='MVFR'])) { border-left-color: var(--accent); }
+  :global(.carte-metar:has(.metar[data-cat='IFR'])) { border-left-color: var(--bad); }
+  :global(.carte-metar:has(.metar[data-cat='LIFR'])) { border-left-color: #c050ff; }
   .carte-taf { margin-top: 14px; }
 
   /* Vent et pistes : même rose des vents et mêmes composantes que le tableau de bord TV */
