@@ -1,7 +1,7 @@
 ---
 // Coquille autonome de l'appli « Espace membre » : sa propre identité, sans l'en-tête ni le pied du site public.
 // Même langage visuel que « Perfs ACBT » (le calculateur de performances) : police Manrope, codes en JetBrains Mono,
-// palette bleu/marine, accent jaune, mode sombre automatique.
+// palette bleu/marine, accent bleu ciel du logo, mode sombre automatique.
 import manropeUrl from '../fonts/membre/manrope-var.woff2?url';
 import monoUrl from '../fonts/membre/jetbrains-mono-500.woff2?url';
 import { url } from '../lib/utils';
@@ -76,7 +76,7 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     --navy: #082B50;           /* marine : bandeau du haut, boutons forts */
     --on-navy: #ffffff;
     --on-navy-dim: #9aa8cc;
-    --yellow: #ffad00;         /* accent de l'onglet actif */
+    --yellow: #00A8EF;         /* accent (bleu ciel du logo, ex-jaune) : onglet actif */
     /* Bandeau du haut : fond marine, logo et icônes en blanc (icônes à la taille de Perfs) */
     --bar: var(--navy);
     --bar-ink: #ffffff;
@@ -98,7 +98,7 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     :root:not([data-theme="light"]) {
       --bg: #0a1124; --surface: #121b33; --surface-2: #18233f; --ink: #eef2fa; --ink-2: #c7d0e4; --muted: #8792ad; --line: #202c4a;
       --accent: #8fa6ff; --accent-ink: #0a1124; --accent-soft: rgba(143,166,255,.14); --accent-line: #2e3c60; --accent-text: #afc0ff;
-      --navy: #16245a; --on-navy: #ffffff; --on-navy-dim: #9aa8cc; --yellow: #ffb81f; --bar: #0a1124; --bar-ink: #eef2fa; --bar-ic: #eef2fa; --bar-rouge: #FF2020;
+      --navy: #16245a; --on-navy: #ffffff; --on-navy-dim: #9aa8cc; --yellow: #00A8EF; --bar: #0a1124; --bar-ink: #eef2fa; --bar-ic: #eef2fa; --bar-rouge: #FF2020;
       --ok: #40c97f; --ok-bg: rgba(64,201,127,.14); --ok-line: #22543a;
       --warn: #ffb81f; --warn-bg: rgba(255,184,31,.14); --warn-line: #5a4618;
       --bad: #ff6464; --bad-bg: rgba(255,100,100,.14); --bad-line: #5e2723;
@@ -108,7 +108,7 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
   :root[data-theme="dark"] {
     --bg: #0a1124; --surface: #121b33; --surface-2: #18233f; --ink: #eef2fa; --ink-2: #c7d0e4; --muted: #8792ad; --line: #202c4a;
     --accent: #8fa6ff; --accent-ink: #0a1124; --accent-soft: rgba(143,166,255,.14); --accent-line: #2e3c60; --accent-text: #afc0ff;
-    --navy: #16245a; --on-navy: #ffffff; --on-navy-dim: #9aa8cc; --yellow: #ffb81f; --bar: #0a1124; --bar-ink: #eef2fa; --bar-ic: #eef2fa; --bar-rouge: #FF2020;
+    --navy: #16245a; --on-navy: #ffffff; --on-navy-dim: #9aa8cc; --yellow: #00A8EF; --bar: #0a1124; --bar-ink: #eef2fa; --bar-ic: #eef2fa; --bar-rouge: #FF2020;
     --ok: #40c97f; --ok-bg: rgba(64,201,127,.14); --ok-line: #22543a;
     --warn: #ffb81f; --warn-bg: rgba(255,184,31,.14); --warn-line: #5a4618;
     --bad: #ff6464; --bad-bg: rgba(255,100,100,.14); --bad-line: #5e2723;
