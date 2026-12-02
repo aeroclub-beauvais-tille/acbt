@@ -147,8 +147,9 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
   [hidden] { display: none !important; }
   .anti-flou { display: none; }
   @media (display-mode: standalone) {
-    .anti-flou { display: block; position: fixed; inset: 0 0 auto; height: 11px; z-index: 2147483647; pointer-events: none;
-      background: var(--bar); -webkit-background-clip: text; background-clip: text; }
+    /* Bande peinte (pas transparente) couvrant la barre d'état : iOS reprend sa couleur, sans flou */
+    .anti-flou { display: block; position: fixed; inset: 0 0 auto; height: max(11px, env(safe-area-inset-top, 0px)); z-index: 2147483647; pointer-events: none;
+      background: var(--anti-flou, var(--bar)); }
   }
   ::selection { background: var(--accent-soft); }
 </style>
