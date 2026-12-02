@@ -13,7 +13,7 @@ export const GET: APIRoute = async () => {
     membre: url('/membre/'),
     connexion: url('/membre/connexion/'),
     docs: url('/uploads/membre/'),
-    coquille: [url('/membre/'), url('/membre/connexion/'), url('/membre/manifest.webmanifest'), url('/icones/acbt-192.png'), url('/icones/acbt-512.png'), url('/uploads/logo/logo-acbt.png')],
+    coquille: [url('/membre/'), url('/membre/checklists/'), url('/membre/connexion/'), url('/membre/manifest.webmanifest'), url('/icones/acbt-192.png'), url('/icones/acbt-512.png'), url('/uploads/logo/logo-acbt.png')],
     fichiers: liste,
   };
   const code = `const C = ${JSON.stringify(conf)};
@@ -28,7 +28,8 @@ self.addEventListener('install', (e) => {
     // « reload » : on va chercher la version en ligne, jamais une copie ancienne du navigateur
     await cache.addAll(C.coquille.map((u) => new Request(u, { cache: 'reload' })));
     // Styles et scripts de la page, pour qu'elle s'affiche correctement hors ligne
-    const html = await (await cache.match(C.membre)).text();
+    // (page d'accueil de l'appli et outil Checklists et ATIS, utilisé en vol)
+    const html = (await Promise.all([C.membre, C.membre + 'checklists/'].map(async (p) => { const r = await cache.match(p); return r ? r.text() : ''; }))).join('');
     const assets = [...new Set([
       ...[...html.matchAll(/(?:href|src)="([^"]*\\/_astro\\/[^"]+)"/g)].map((m) => m[1]),
       // Photos de la page (en-tête, avions, logos des outils)
