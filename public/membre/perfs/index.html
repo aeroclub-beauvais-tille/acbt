@@ -624,7 +624,7 @@ select.inp{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xm
 .app-footer .btn-link{font-size:12px;padding:0}
 /* Avertissement */
 .disc-sheet{display:flex;flex-direction:column;gap:16px}
-.disc-band{border-left:4px solid var(--warn-line);padding:2px 0 2px 12px}
+.disc-band{border-left:4px solid var(--yellow);padding:2px 0 2px 12px}
 .disc-band .lbl{display:block;margin-bottom:6px}
 .disc-band h2{font-size:22px}
 .disc-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:12px}
@@ -745,7 +745,7 @@ select.inp{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xm
   --bg:#F2F4F7; --card:#FFFFFF; --field:#F4F6F9; --field-3:#E9EDF3; --ink:#082B50; --muted:#7D879C; --faint:#B5BDCB;
   --line:#E4E8EF; --line-strong:#CBD2DE;
   --accent:#082B50; --accent-ink:#FFFFFF; --accent-soft:rgba(0,42,90,.07); --accent-line:#CBD2DE; --accent-text:#082B50;
-  --navy:#082B50; --on-navy:#FFFFFF; --on-navy-dim:#9AA8CC; --yellow:#FFAD00; --red-on-navy:#FF7A7A; --ok-on-navy:#7BE3A8;
+  --navy:#082B50; --on-navy:#FFFFFF; --on-navy-dim:#9AA8CC; --yellow:#00A8EF; --red-on-navy:#FF7A7A; --ok-on-navy:#7BE3A8;
   --ok:#1F9D57; --ok-bg:#E7F6EE; --ok-line:#A6DDBF; --ok-text:#17804A;
   --err:#D93636; --err-bg:#FDECEC; --err-line:#F3B4B4; --err-text:#B42323;
   --warn:#C98300; --warn-bg:#FFF4D9; --warn-line:#F2D58F;
@@ -758,7 +758,7 @@ select.inp{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xm
   --bg:#0A1124; --card:#121B33; --field:#18233F; --field-3:#202C4A; --ink:#EEF2FA; --muted:#8792AD; --faint:#56627D;
   --line:#202C4A; --line-strong:#2E3C60;
   --accent:#8FA6FF; --accent-ink:#0A1124; --accent-soft:rgba(143,166,255,.12); --accent-line:#2E3C60; --accent-text:#AFC0FF;
-  --navy:#16245A; --yellow:#FFB81F; --red-on-navy:#FF8A8A;
+  --navy:#16245A; --yellow:#00A8EF; --red-on-navy:#FF8A8A;
   --ok:#40C97F; --ok-bg:rgba(64,201,127,.12); --ok-line:#22543A; --ok-text:#7FDCAA;
   --err:#FF6464; --err-bg:rgba(255,100,100,.14); --err-line:#5E2723; --err-text:#FF9A9A;
   --warn:#FFB81F; --warn-bg:rgba(255,184,31,.14); --warn-line:#5A4618;
@@ -767,7 +767,7 @@ select.inp{padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xm
   --bg:#0A1124; --card:#121B33; --field:#18233F; --field-3:#202C4A; --ink:#EEF2FA; --muted:#8792AD; --faint:#56627D;
   --line:#202C4A; --line-strong:#2E3C60;
   --accent:#8FA6FF; --accent-ink:#0A1124; --accent-soft:rgba(143,166,255,.12); --accent-line:#2E3C60; --accent-text:#AFC0FF;
-  --navy:#16245A; --yellow:#FFB81F; --red-on-navy:#FF8A8A;
+  --navy:#16245A; --yellow:#00A8EF; --red-on-navy:#FF8A8A;
   --ok:#40C97F; --ok-bg:rgba(64,201,127,.12); --ok-line:#22543A; --ok-text:#7FDCAA;
   --err:#FF6464; --err-bg:rgba(255,100,100,.14); --err-line:#5E2723; --err-text:#FF9A9A;
   --warn:#FFB81F; --warn-bg:rgba(255,184,31,.14); --warn-line:#5A4618;
@@ -7234,7 +7234,23 @@ if ('serviceWorker' in navigator) {
     const r = e.target.closest('.rwy-btn');
     if (r) { const side = r.id.startsWith('rwy-dep') ? 'dep' : 'arr'; rwyManual[side] = false; setTimeout(refreshLight, 0); }
     const w = e.target.closest('[data-wxmore]');
-    if (w) { wxOpen[w.dataset.wxmore] = true; refreshLight(); setTimeout(() => { try { $id(w.dataset.wxmore + 'WindGust').focus(); } catch (_) {} }, 50); }
+    if (w) {
+      const sd = w.dataset.wxmore;
+      if ($id(sd + 'WxExtra').hidden) {
+        wxOpen[sd] = true; refreshLight();
+        setTimeout(() => { try { $id(sd + 'WindGust').focus(); } catch (_) {} }, 50);
+      } else {
+        // Replier : on vide rafale et secteur variable pour qu'aucune valeur cachée ne compte dans le calcul
+        wxOpen[sd] = false;
+        ['WindGust', 'VrbFrom', 'VrbTo'].forEach(k => {
+          const el = $id(sd + k); if (!el || el.value === '') return;
+          el.value = '';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        refreshLight();
+      }
+    }
   });
 
   // Rafale / vent variable : ouverts si renseignés, si demandés, ou si la météo n'a pas pu être utilisée
@@ -7280,7 +7296,8 @@ if ('serviceWorker' in navigator) {
       const filled = (+val(side + 'WindGust') > 0) || !!val(side + 'VrbFrom') || !!val(side + 'VrbTo');
       const open = filled || wxOpen[side];
       $id(side + 'WxExtra').hidden = !open;
-      $id(side + 'WxMore').hidden = open;
+      $id(side + 'WxMore').textContent = !open ? '+ Rafale / vent variable'
+        : (filled ? '− Effacer et masquer rafale / vent variable' : '− Masquer rafale / vent variable');
     });
 
     // État de piste à l'arrivée : « très courte » visible mais grisée hors « sans freins »
