@@ -229,8 +229,10 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-vrb .qa-box:last-child { border-radius: 0 9px 9px 0; }
   .qa-vrb .v { height: 52px; padding: 0 10px; display: flex; align-items: center; font-weight: 800; font-size: 15px; color: #86a0bf; background: #06203b; border-top: 1.5px solid #1b3a60; border-bottom: 1.5px solid #1b3a60; }
   .qa-vrb.off { opacity: .3; pointer-events: none; }
-  .qa-nuages { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: start; }
-  .qa-nh { flex-wrap: nowrap; grid-row: 1 / span 4; }
+  .qa-nuages { display: grid; grid-template-columns: minmax(0, 600px) auto; justify-content: start; gap: 6px; align-items: start; }
+  .qa-nh { flex-wrap: nowrap; grid-column: 2; grid-row: 1 / span 4; }
+  .qa-couche { grid-column: 1; }
+  .qa-nuages.cav { grid-template-columns: auto; } .qa-nuages.cav .qa-nh { grid-column: 1; }
   .qa-plus { white-space: nowrap; border: 1.5px dashed var(--ciel) !important; color: var(--ciel) !important; background: rgba(0,168,239,.1) !important; }
   .qa-couche { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(80px, 1.4fr) 40px; gap: 6px; align-items: center; max-width: 600px; min-width: 0; }
   .qa-couche .qa-c { min-width: 0; padding: 0 4px !important; }
@@ -313,7 +315,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
 
   /* ---------- Responsive ---------- */
   @media (max-width: 999px) {
-    .qa-nuages { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; } .qa-nh .qa-c { flex: 1; } .qa-couche .qa-c { font-size: 15px; }
+    .qa-nuages, .qa-nuages.cav { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; grid-column: 1; } .qa-nh .qa-c { flex: 1; } .qa-couche .qa-c { font-size: 15px; }
     .ql-phases.cl-liste { display: none; }
     .ql-puces { display: flex; }
     .ql-ops { grid-template-columns: 1fr; }
@@ -355,7 +357,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-box { height: 46px; font-size: 20px; } .qa-c { height: 42px; min-width: 44px; font-size: 15px; padding: 0 8px !important; }
     .qa-lettre { width: 60px; height: 60px; font-size: 34px; }
     .qa-paire .qa-c { min-width: 46px; } .qa-pz .qa-c { min-width: 95px; font-size: 18px; }
-    .qa-nuages { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; } .qa-nh .qa-c { flex: 1; }
+    .qa-nuages, .qa-nuages.cav { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; grid-column: 1; } .qa-nh .qa-c { flex: 1; }
     .qa-couche { grid-template-columns: repeat(4, minmax(0, 1fr)) 84px 34px; gap: 5px; }
     .qa-couche .qa-c { min-width: 0; padding: 0 2px !important; font-size: 14px; }
     .qa-couche .qa-x { font-size: 18px; }
