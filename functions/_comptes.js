@@ -17,6 +17,11 @@ export const maintenant = () => new Date().toISOString();
 export const UNE_HEURE = 3600e3;
 export const DUREE = { reinit: 24 * UNE_HEURE, invitation: 14 * 24 * UNE_HEURE };
 
+// NOM en majuscules ; Prénom avec une majuscule à chaque partie (HUGO → Hugo, françois-xavier → François-Xavier)
+const propreNom = (v) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+export const majNom = (v) => propreNom(v).toUpperCase();
+export const majPrenom = (v) => propreNom(v).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+
 export async function tablesComptes(db) {
   await db.batch([
     db.prepare(`CREATE TABLE IF NOT EXISTS membres (
@@ -44,6 +49,14 @@ export async function tablesComptes(db) {
   }
   await db.prepare('CREATE TABLE IF NOT EXISTS cles_admin (jeton TEXT PRIMARY KEY, membre TEXT NOT NULL, cree TEXT NOT NULL)').run();
   // Présence : une ligne par membre et par jour (heure de Paris) où il a ouvert l'espace membres (statistiques)
+  // Une seule fois : remet au propre le NOM et le Prénom des comptes déjà enregistrés
+  if (!(await db.prepare("SELECT 1 FROM reglages WHERE cle = 'noms_normalises'").first())) {
+    const tous = (await db.prepare('SELECT id, prenom, nom FROM membres').all()).results || [];
+    const maj = tous.filter((m) => majPrenom(m.prenom) !== (m.prenom || '') || majNom(m.nom) !== (m.nom || ''))
+      .map((m) => db.prepare('UPDATE membres SET prenom = ?1, nom = ?2 WHERE id = ?3').bind(majPrenom(m.prenom), majNom(m.nom), m.id));
+    maj.push(db.prepare("INSERT OR IGNORE INTO reglages (cle, valeur) VALUES ('noms_normalises', ?1)").bind(maintenant()));
+    await db.batch(maj);
+  }
   await db.prepare('CREATE TABLE IF NOT EXISTS presence (membre TEXT NOT NULL, jour TEXT NOT NULL, PRIMARY KEY (membre, jour))').run();
 }
 

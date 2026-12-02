@@ -11,10 +11,8 @@
 //     mdpCommun  { actif }                    → accepter ou non le mot de passe commun du club
 // Quand le mail n'a pas pu partir, le lien est renvoyé à l'admin pour qu'il le transmette lui-même (SMS, WhatsApp…).
 import { estAdmin, json } from '../../_alertes.js';
-import { tablesComptes, normEmail, emailValide, envoyerLien, mdpCommunActif, mailPret, maintenant, normIdentifiant, identifiantValide, proposerIdentifiant, identifiantLibre, ROLES, nouveauHash, mdpAcceptable, MDP_REGLE } from '../../_comptes.js';
+import { tablesComptes, majPrenom, majNom, normEmail, emailValide, envoyerLien, mdpCommunActif, mailPret, maintenant, normIdentifiant, identifiantValide, proposerIdentifiant, identifiantLibre, ROLES, nouveauHash, mdpAcceptable, MDP_REGLE } from '../../_comptes.js';
 
-const propre = (v, n = 60) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
-const majPrenom = (p) => propre(p).toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 
 /** « Jean DUPONT jean@x.fr », « jean@x.fr; Dupont; Jean », « DUPONT Jean <jean@x.fr> »… */
 function lireLigne(ligne) {
@@ -28,7 +26,7 @@ function lireLigne(ligne) {
   if (caps.length && caps.length < mots.length) { nom = caps.join(' '); prenom = mots.filter((w) => !caps.includes(w)).join(' '); }
   else if (/[,;\t]/.test(ligne) && mots.length >= 2) { nom = mots[0]; prenom = mots.slice(1).join(' '); } // « email; Nom; Prénom »
   else { prenom = mots[0] || ''; nom = mots.slice(1).join(' '); }
-  return { email, nom: propre(nom).toUpperCase(), prenom: majPrenom(prenom) };
+  return { email, nom: majNom(nom), prenom: majPrenom(prenom) };
 }
 
 const LISTE = `SELECT id, identifiant, email, role, prenom, nom, actif, cree, derniere, invite, (hash IS NOT NULL) AS a_mdp,
@@ -56,7 +54,7 @@ export async function onRequestPost({ request, env }) {
     case 'creer':
     case 'importer': {
       const fiches = d.action === 'creer'
-        ? [{ email: normEmail(d.email), nom: propre(d.nom).toUpperCase(), prenom: majPrenom(d.prenom) }]
+        ? [{ email: normEmail(d.email), nom: majNom(d.nom), prenom: majPrenom(d.prenom) }]
         : String(d.lignes || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 500).map((l) => lireLigne(l) || { erreur: l });
       const crees = [], refus = [], liens = [];
       for (const f of fiches) {
@@ -110,7 +108,7 @@ export async function onRequestPost({ request, env }) {
       const nouveauRole = ROLES.includes(d.role) ? d.role : m.role;
       await db.batch([
         db.prepare('UPDATE membres SET email = ?1, prenom = ?2, nom = ?3, identifiant = ?4, role = ?5, maj = ?6 WHERE id = ?7')
-          .bind(email, majPrenom(d.prenom), propre(d.nom).toUpperCase(), identifiant, nouveauRole, t, m.id),
+          .bind(email, majPrenom(d.prenom), majNom(d.nom), identifiant, nouveauRole, t, m.id),
         // Plus administrateur : ses clés admin ne servent plus (il se reconnecte pour perdre l'onglet Admin)
         ...(nouveauRole !== 'admin' ? [db.prepare('DELETE FROM cles_admin WHERE membre = ?1').bind(m.id)] : []),
       ]);

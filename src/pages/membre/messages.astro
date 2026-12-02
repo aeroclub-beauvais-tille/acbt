@@ -42,9 +42,11 @@ import { url } from '../../lib/utils';
         <button class="pri" type="submit" id="envoyer">Publier</button>
       </form>
 
-      <h2 class="titre-liste">Messages en cours</h2>
-      <p class="etat" id="etat">Chargement…</p>
-      <ol class="liste" id="liste"></ol>
+      <section class="en-cours">
+        <h2 class="titre-liste">Messages en cours</h2>
+        <p class="etat" id="etat">Chargement…</p>
+        <ol class="liste" id="liste"></ol>
+      </section>
     </main>
   </div>
 </MembreApp>
@@ -122,6 +124,7 @@ import { url } from '../../lib/utils';
   .corps { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
   .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
   h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .en-cours { display: grid; gap: 14px; align-content: start; min-width: 0; }
   .titre-liste { margin-top: 10px; }
   .sous { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
   label { display: block; font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 0 6px; }
@@ -157,5 +160,6 @@ import { url } from '../../lib/utils';
     .haut span { font-size: 1.2rem; }
     .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
     .carte { padding: 26px 26px; }
+    .titre-liste { margin-top: 0; }
   }
 </style>

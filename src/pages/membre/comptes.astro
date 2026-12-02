@@ -31,12 +31,12 @@ import { url } from '../../lib/utils';
           <p class="sous" id="f-sous">Le membre reçoit un mail pour choisir son mot de passe. Il se connecte avec son identifiant ou son adresse e-mail.</p>
           <div class="deux">
             <div>
-              <label class="lbl" for="prenom">Prénom</label>
-              <input id="prenom" type="text" autocomplete="off" autocapitalize="words" />
-            </div>
-            <div>
               <label class="lbl" for="nom">Nom</label>
               <input id="nom" type="text" autocomplete="off" autocapitalize="characters" />
+            </div>
+            <div>
+              <label class="lbl" for="prenom">Prénom</label>
+              <input id="prenom" type="text" autocomplete="off" autocapitalize="words" />
             </div>
           </div>
           <div class="deux">
@@ -189,7 +189,15 @@ import { url } from '../../lib/utils';
   const choisirRole = (r: string) => { const el = document.querySelector<HTMLInputElement>(`input[name=role][value="${r === 'admin' ? 'admin' : 'membre'}"]`); if (el) el.checked = true; };
   const proposer = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, '.').replace(/[^a-z0-9._-]/g, '').replace(/\.{2,}/g, '.').replace(/^[._-]+|[._-]+$/g, '').slice(0, 40);
   const majIdentifiant = () => { if (!idTouche) identifiant.value = proposer([prenom.value, nom.value].filter((x) => x.trim()).join('.')); };
-  prenom.addEventListener('input', majIdentifiant); nom.addEventListener('input', majIdentifiant);
+  // NOM toujours en majuscules ; Prénom avec une majuscule à chaque partie (HUGO → Hugo, françois-xavier → François-Xavier)
+  const majNom = (v: string) => v.toUpperCase();
+  const majPrenom = (v: string) => v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+  const forcer = (el: HTMLInputElement, f: (v: string) => string) => {
+    const v = f(el.value); if (v === el.value) return;
+    const d = el.selectionStart, e = el.selectionEnd; el.value = v; if (d !== null) el.setSelectionRange(d, e);
+  };
+  prenom.addEventListener('input', () => { forcer(prenom, majPrenom); majIdentifiant(); });
+  nom.addEventListener('input', () => { forcer(nom, majNom); majIdentifiant(); });
   identifiant.addEventListener('input', () => { idTouche = !!identifiant.value.trim(); });
   identifiant.addEventListener('change', () => { identifiant.value = proposer(identifiant.value); });
   // Mot de passe saisi : pas besoin d'invitation
@@ -281,7 +289,7 @@ import { url } from '../../lib/utils';
         return;
       }
       if (b.dataset.action === 'modifier') {
-        edition = m.id; prenom.value = m.prenom || ''; nom.value = m.nom || ''; email.value = m.email; identifiant.value = m.identifiant || ''; idTouche = true; choisirRole(m.role);
+        edition = m.id; prenom.value = majPrenom(m.prenom || ''); nom.value = majNom(m.nom || ''); email.value = m.email; identifiant.value = m.identifiant || ''; idTouche = true; choisirRole(m.role);
         $('f-titre').textContent = `Modifier le compte`; $('f-sous').textContent = 'Le mot de passe du membre ne change pas.';
         envoyer.textContent = 'Enregistrer'; abandon.hidden = false; $('z-inviter').hidden = true; $('z-mdp-saisi').hidden = true;
         montrer(ok, ''); montrer(erreur, '');
