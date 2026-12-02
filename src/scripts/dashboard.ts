@@ -853,13 +853,15 @@ const AR = { dLat: 1.6, dLon: 2.45 };
 const AR_NORD = 54;
 const AR_RATIO = (AR_NORD - (LFOB.lat - AR.dLat)) / (2 * AR.dLat); // hauteur de l'image demandée / hauteur du cadre
 const AR_BBOX = [LFOB.lat - AR.dLat, LFOB.lon - AR.dLon, AR_NORD, LFOB.lon + AR.dLon].map((v) => v.toFixed(4)).join(',');
+// Fond de carte : le carré LFOB seul (sans le prolongement nord)
+const AR_CADRE = [LFOB.lat - AR.dLat, LFOB.lon - AR.dLon, LFOB.lat + AR.dLat, LFOB.lon + AR.dLon].map((v) => v.toFixed(4)).join(',');
 let aromePret = false;
 function arome() {
   if (!D?.meteofrance) return;
   $('aro-p').hidden = false;
   document.querySelector('.e4')!.classList.add('trois');
   if (!aromePret) {
-    const fond = (ton: string) => `https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=osmgray:${ton},osmgray:${ton}_labels&styles=&crs=EPSG:4326&bbox=${AR_BBOX}&width=1024&height=1024&format=image/png`;
+    const fond = (ton: string) => `https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=osmgray:${ton},osmgray:${ton}_labels&styles=&crs=EPSG:4326&bbox=${AR_CADRE}&width=1024&height=1024&format=image/png`;
     const c = $('aro');
     const k = TAILLE_IMG / 2;
     const villes = VILLES.map(([nm, la, lo]) => `<span class="pt" style="left:calc(50% + ${(((lo - LFOB.lon) / AR.dLon) * k).toFixed(0)}px);top:calc(50% - ${(((la - LFOB.lat) / AR.dLat) * k).toFixed(0)}px)">${nm}</span>`).join('');
