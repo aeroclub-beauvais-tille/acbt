@@ -216,6 +216,13 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-tick i { width: 28px; height: 28px; border-radius: 7px; border: 2.5px solid #4b6d95; flex: none; }
   .qa-tick.on { border-color: var(--vert) !important; background: rgba(47,211,107,.12) !important; }
   .qa-tick.on i { background: var(--vert) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/20px no-repeat; border-color: var(--vert); }
+  /* Autre piste : champ libre de la taille d'une paire 04/22, rempli au pavé */
+  .qa-pz .qa-c { min-width: 123px; flex-direction: row; gap: 4px; font-family: var(--mono); font-size: 22px; }
+  .qa-pz .qa-c .ph { font-family: var(--font); font-size: 15px; letter-spacing: .5px; color: #3c5a80; }
+  .qa-pz .qa-c.act { background: #0f2e52 !important; box-shadow: inset 0 0 0 2px var(--ciel); }
+  .qa-pz .qa-c .cur { display: inline-block; width: 2px; height: 24px; background: var(--ciel); animation: qa-cl 1s steps(1) infinite; }
+  .ql.clair .qa-pz .qa-c .ph { color: #a9b6c4; }
+  .ql.clair .qa-pz .qa-c.act { background: #fff !important; }
   .qa-vrb { display: flex; align-items: center; }
   .qa-vrb .qa-box { border-radius: 0; justify-content: center; flex: 1; min-width: 0; }
   .qa-vrb .qa-box:first-child { border-radius: 9px 0 0 9px; }
@@ -347,7 +354,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-pan { padding: 10px; gap: 8px; }
     .qa-box { height: 46px; font-size: 20px; } .qa-c { height: 42px; min-width: 44px; font-size: 15px; padding: 0 8px !important; }
     .qa-lettre { width: 60px; height: 60px; font-size: 34px; }
-    .qa-paire .qa-c { min-width: 46px; }
+    .qa-paire .qa-c { min-width: 46px; } .qa-pz .qa-c { min-width: 95px; font-size: 18px; }
     .qa-nuages { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; } .qa-nh .qa-c { flex: 1; }
     .qa-couche { grid-template-columns: repeat(4, minmax(0, 1fr)) 84px 34px; gap: 5px; }
     .qa-couche .qa-c { min-width: 0; padding: 0 2px !important; font-size: 14px; }
