@@ -193,7 +193,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-vrb.off { opacity: .3; pointer-events: none; }
   .qa-nuages { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: start; }
   .qa-nh { flex-wrap: nowrap; grid-row: 1 / span 4; }
-  .qa-plus { opacity: .75; white-space: nowrap; }
+  .qa-plus { white-space: nowrap; border: 1.5px dashed var(--ciel) !important; color: var(--ciel) !important; background: rgba(0,168,239,.1) !important; }
   .qa-couche { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(80px, 1.4fr) 40px; gap: 6px; align-items: center; max-width: 600px; min-width: 0; }
   .qa-couche .qa-c { min-width: 0; padding: 0 4px !important; }
   .qa-couche .qa-x { padding: 0 !important; }
@@ -208,17 +208,67 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-ecran span { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--ciel); text-transform: uppercase; }
   .qa-ecran span small { display: block; color: #86a0bf; letter-spacing: 0; text-transform: none; font-weight: 600; margin-top: 2px; }
   .qa-ecran b { font-family: var(--mono); font-size: 34px; font-weight: 500; white-space: nowrap; }
-  .qa-touches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: 1; min-height: 0; }
+  .qa-touches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 0; }
   .qa-touches button { background: #123459 !important; border-radius: 12px; font-family: var(--mono) !important; font-size: 32px; min-height: 50px; color: #fff !important; }
   .qa-touches button:active { background: #1d4e80 !important; }
   .qa-touches .ok { grid-column: 1 / 4; background: var(--ciel) !important; color: #04182e !important; font-family: var(--font) !important; font-weight: 800; font-size: 20px; min-height: 64px; }
   .qa-touches .eff { font-family: var(--font) !important; font-weight: 800; font-size: 18px; color: #ffb4b4 !important; }
-  .qa-touches.abc { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .qa-touches.abc { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .qa-touches.abc button { font-family: var(--font) !important; font-weight: 800; font-size: 26px; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
   .qa-touches.abc button small { font-size: 10px; font-weight: 600; color: #86a0bf; margin-top: 3px; }
   .qa-touches.abc .on { background: #1d4e80 !important; }
   .qa-touches.abc .eff { grid-column: 3 / 5; }
   .qa-touches.abc .ok { grid-column: 1 / 5; min-height: 54px; }
+
+  /* ---------- Mode clair (bouton soleil / lune) : barre du haut et onglets restent marine ---------- */
+  html:has(.ql.clair), html:has(.ql.clair) body { background: #eef1f4; }
+  .ql.clair { --fond: #fff; --panneau: #f3f6f9; --texte: #15212c; --gris: #5d6b78; --trait: #d5dce2; --cadre: #9fb0c3; --vert: #1d8a4e; --bleu: #0a6fb0; }
+  .ql.clair .ql-ph { color: var(--bleu) !important; }
+  .ql.clair .ql-ph.ok { color: var(--vert) !important; }
+  .ql.clair .ql-ph .st { border-color: #b5c2d0; }
+  .ql.clair .ql-ph.cur { background: #e3f2fc !important; color: #082B50 !important; }
+  .ql.clair .ql-ph.abn-ph { color: #15212c !important; }
+  .ql.clair .ql-ph.abn-ph.cur { background: #fde3e3 !important; color: #8a1010 !important; }
+  .ql.clair .ql-puce { background: #e6ecf2 !important; color: var(--bleu) !important; }
+  .ql.clair .ql-puce.ok { color: var(--vert) !important; }
+  .ql.clair .ql-puce.cur { background: var(--ciel) !important; color: #04182e !important; }
+  .ql.clair .ql-clh.r { background: #fdeaea; color: #b3261e; }
+  .ql.clair .ql-it { color: var(--bleu) !important; }
+  .ql.clair .ql-it.ok { color: var(--vert) !important; }
+  .ql.clair .ql-it.cur { background: #e8f5fd !important; --f: #e8f5fd; }
+  .ql.clair .ql-si { color: #15212c; }
+  .ql.clair .ql-note { color: #3a4a5c; } .ql.clair .ql-note.fort { color: #b3261e; }
+  .ql.clair .ql-termine { background: #c9d1da !important; color: #15212c !important; }
+  .ql.clair .ql-termine.fait { background: var(--vert) !important; color: #fff !important; }
+  .ql.clair .ql-carte td + td, .ql.clair .ql-carte th + th { color: var(--bleu); }
+  .ql.clair .ql-carte td.f { color: var(--gris); }
+  .ql.clair .ql-carte tr.rouge td:last-child { color: #b3261e; }
+  .ql.clair .ql-carte p { color: #3a4a5c; }
+  .ql.clair .ql-dlg { background: #fff; }
+  .ql.clair .ql-dlg button { background: #e6ecf2 !important; }
+  .ql.clair .qa { background: #eef1f4; }
+  .ql.clair .qa-pan { background: #fff; border-color: #d5dce2; }
+  .ql.clair .qa-pan h3, .ql.clair .qa-f > label, .ql.clair .qa-rcc em, .ql.clair .qa-box .u, .ql.clair .qa-c small, .ql.clair .qa-ecran span small { color: #5d6b78; }
+  .ql.clair .qa-box, .ql.clair .qa-c, .ql.clair .qa-tick { background: #f4f6f8 !important; border-color: #cfd8e1 !important; color: #15212c !important; }
+  .ql.clair .qa-box .vide { color: #a9b6c4; }
+  .ql.clair .qa-box.act { border-color: var(--ciel) !important; }
+  .ql.clair .qa-c.on { background: var(--ciel) !important; border-color: var(--ciel) !important; color: #04182e !important; }
+  .ql.clair .qa-c.cav.on { background: var(--vert) !important; border-color: var(--vert) !important; color: #fff !important; }
+  .ql.clair .qa-plus { background: #e8f5fd !important; border-color: var(--ciel) !important; color: var(--bleu) !important; }
+  .ql.clair .qa-paire { background: #e9eef3; border-color: #cfd8e1; }
+  .ql.clair .qa-paire .qa-c { background: transparent !important; }
+  .ql.clair .qa-paire .qa-c.on { background: var(--ciel) !important; }
+  .ql.clair .qa-lettre.vide { background: #f4f6f8 !important; color: #a9b6c4 !important; border-color: #cfd8e1 !important; }
+  .ql.clair .qa-lettre.act { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ciel); }
+  .ql.clair .qa-tick i { border-color: #9fb0c3; }
+  .ql.clair .qa-tick.on { border-color: var(--vert) !important; background: rgba(29,138,78,.1) !important; }
+  .ql.clair .qa-tick.on i { border-color: var(--vert); }
+  .ql.clair .qa-vrb .v { background: #e9eef3; color: #5d6b78; border-color: #cfd8e1; }
+  .ql.clair .qa-ecran { background: #fff; }
+  .ql.clair .qa-touches button { background: #e3eaf1 !important; color: #15212c !important; }
+  .ql.clair .qa-touches button:active, .ql.clair .qa-touches.abc .on { background: #cde6f7 !important; }
+  .ql.clair .qa-touches .eff { color: #b3261e !important; }
+  .ql.clair .qa-touches .ok { background: var(--ciel) !important; color: #04182e !important; }
 
   /* ---------- Responsive ---------- */
   @media (max-width: 999px) {
@@ -227,11 +277,11 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-puces { display: flex; }
     .ql-ops { grid-template-columns: 1fr; }
     .qa { display: flex; flex-direction: column; }
-    .qa-pave { flex: none; display: grid; grid-template-columns: 220px 1fr; }
-    .qa-touches { grid-template-columns: repeat(6, 1fr); }
+    .qa-pave { flex: none; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .qa-touches { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .qa-touches button { min-height: 60px; }
     .qa-touches .ok { grid-column: 5 / 7; min-height: 60px; }
-    .qa-touches.abc { grid-template-columns: repeat(10, 1fr); }
+    .qa-touches.abc { grid-template-columns: repeat(10, minmax(0, 1fr)); }
     .qa-touches.abc button { min-height: 52px; font-size: 20px; }
     .qa-touches.abc .eff { grid-column: auto / span 2; }
     .qa-touches.abc .ok { grid-column: auto / span 2; }
@@ -274,7 +324,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-ecran b { font-size: 24px; }
     .qa-touches button { min-height: 44px; font-size: 22px; }
     .qa-touches .ok { grid-column: 1 / 7; min-height: 48px; }
-    .qa-touches.abc { grid-template-columns: repeat(7, 1fr); }
+    .qa-touches.abc { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .qa-touches.abc button { min-height: 42px; } .qa-touches.abc button small { display: none; }
     .qa-touches.abc .ok { grid-column: auto / span 3; } .qa-touches.abc .eff { grid-column: auto / span 2; }
   }
@@ -289,7 +339,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa { display: grid; grid-template-columns: 1fr 250px; padding: 6px; gap: 6px; }
     .qa-pave { display: flex; }
     .qa-touches { grid-template-columns: repeat(4, 1fr); gap: 5px; } .qa-touches button { min-height: 0; font-size: 20px; } .qa-touches .ok { grid-column: 3 / 5; min-height: 0; font-size: 15px; }
-    .qa-touches.abc { grid-template-columns: repeat(6, 1fr); } .qa-touches.abc button { font-size: 16px; } .qa-touches.abc button small { display: none; }
+    .qa-touches.abc { grid-template-columns: repeat(6, minmax(0, 1fr)); } .qa-touches.abc button { font-size: 16px; } .qa-touches.abc button small { display: none; }
     .qa-touches.abc .ok, .qa-touches.abc .eff { grid-column: auto / span 2; }
     .qa-ecran { padding: 4px 10px; } .qa-ecran b { font-size: 22px; } .qa-ecran span small { display: none; }
     .qa-pan { padding: 8px; gap: 6px; } .qa-box { height: 40px; font-size: 18px; } .qa-c { height: 38px; font-size: 14px; min-width: 42px; }

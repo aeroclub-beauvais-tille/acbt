@@ -19,6 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 };
 const svg = (n: string, w = '') => `<svg viewBox="0 0 24 24" ${w}>${ICO[n]}</svg>`;
 
@@ -34,7 +35,7 @@ export function demarrer() {
   const D: Donnees = JSON.parse(brut);
   const q = new URLSearchParams(location.search);
 
-  const etat = lire(CLE_ETAT, { av: '', onglet: 'cl' as Onglet, sel: {} as Record<string, string> });
+  const etat = lire(CLE_ETAT, { av: '', onglet: 'cl' as Onglet, sel: {} as Record<string, string>, clair: false });
   const demande = q.get('avion');
   if (demande && D.avions.some((a) => a.im === demande)) etat.av = demande;
   if (!D.avions.some((a) => a.im === etat.av)) etat.av = D.avions[0]?.im || '';
@@ -72,6 +73,7 @@ export function demarrer() {
     // On garde la position de défilement de chaque zone (sinon l'écran remonte en haut à chaque toucher)
     const ZONES = ['.qa-g', '.ql-items', '.ql-phases', '.ql-ops', '.ql-puces'];
     const garde = ZONES.map((z) => { const el = racine!.querySelector(z); return el ? [el.scrollTop, el.scrollLeft] : null; });
+    racine!.classList.toggle('clair', !!etat.clair);
     racine!.innerHTML = `
     <div class="ql-haut">
       <div class="ql-avw"><button class="ql-avion" data-a="menu" aria-haspopup="listbox"><b>${esc(a.im)}</b><small>${esc(a.type)} ${svg('bas', 'width="12" height="12" fill="none" stroke="#fff" stroke-width="3"')}</small></button>
@@ -79,6 +81,7 @@ export function demarrer() {
       </div>
       <span class="ql-sp"></span>
       ${enAtis ? `<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>` : ''}
+      <button class="ql-ic" data-a="theme" aria-label="${etat.clair ? 'Mode sombre' : 'Mode clair'}">${svg(etat.clair ? 'lune' : 'soleil')}</button>
       <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg(enAtis ? 'gomme' : 'reset')}</button>
       ${nav ? `<button class="ql-ic" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
       <button class="ql-ic x" data-a="fermer" aria-label="Fermer">${svg('x')}</button>
@@ -205,7 +208,7 @@ export function demarrer() {
       <div class="qa-rang">
         <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p1', '04', '22')}${paire('p2', '12', '30')}</div>`)}
+        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}</div>`)}
       </div>
       <div class="qa-rang">
         ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
@@ -231,7 +234,7 @@ export function demarrer() {
     const aide = LONG[k] ? (lettres ? T('1 lettre → case suivante', '1 letter → next box') : T(`${LONG[k]} chiffres → case suivante`, `${LONG[k]} digits → next box`)) : (k === 't' || k === 'td' ? T('± pour une valeur négative', '± for a negative value') : T('Suivant pour valider', 'Next to confirm'));
     const ecranVal = montre(k) || '_';
     const touches = lettres
-      ? `<div class="qa-touches abc">${ALPHA.map((w, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}<small>${w}</small></button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">EFF</button><button class="ok" data-a="t" data-v="ok">${T('Suivant', 'Next')} ›</button></div>`
+      ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">EFF</button><button class="ok" data-a="t" data-v="ok">${T('Suivant', 'Next')} ›</button></div>`
       : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button class="eff" data-a="t" data-v="pm">±</button><button data-a="t" data-v="0">0</button><button class="eff" data-a="t" data-v="eff">EFF</button><button class="ok" data-a="t" data-v="ok">${T('Suivant', 'Next')} ›</button></div>`;
     return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave"><div class="qa-ecran"><span>${esc(nom(k))}<small>${aide}</small></span><b>${esc(ecranVal)}</b></div>${touches}</section></div>`;
   }
@@ -268,6 +271,7 @@ export function demarrer() {
     const o = etat.onglet;
     const avant = A.act;
     switch (a) {
+      case 'theme': etat.clair = !etat.clair; break;
       case 'menu': menuOuvert = !menuOuvert; break;
       case 'avion':
         etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
