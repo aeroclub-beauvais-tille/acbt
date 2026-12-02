@@ -211,7 +211,7 @@ export function demarrer() {
       <div class="qa-rang">
         <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${chip(A.pz ? T('Piste ', 'RWY ') + esc(A.pz) : T('Autre', 'Other'), !!A.pz || A.act === 'pz', 'pz-autre')}</div>`)}
+        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}<div class="qa-paire qa-pz"><button class="qa-c ${A.act === 'pz' ? 'act' : ''}" data-a="champ" data-v="pz">${A.pz ? esc(A.pz) : A.act === 'pz' ? '' : `<span class="ph">${T('AUTRE', 'OTHER')}</span>`}${A.act === 'pz' ? '<span class="cur"></span>' : ''}</button></div></div>`)}
       </div>
       <div class="qa-rang">
         ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
@@ -342,7 +342,6 @@ export function demarrer() {
       case 'tl': A.tl = A.tl === v ? '' : v; break;
       case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
       // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
-      case 'pz-autre': if (A.pz || A.act === 'pz') { A.pz = ''; if (A.act === 'pz') A.act = 'rcc'; } else A.act = 'pz'; break;
       case 'pa-autre': if (A.pa && !PA.includes(A.pa)) A.pa = ''; else A.act = 'pa'; break;
       case 'pa': A.pa = A.pa === v ? '' : v; break;
     }
