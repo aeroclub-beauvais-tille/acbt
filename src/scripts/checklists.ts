@@ -18,7 +18,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', bas: '<path d="M6 9l6 6 6-6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>',
 };
 const svg = (n: string, w = '') => `<svg viewBox="0 0 24 24" ${w}>${ICO[n]}</svg>`;
 
@@ -75,7 +75,7 @@ export function demarrer() {
       </div>
       <span class="ql-sp"></span>
       ${enAtis ? `<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>` : ''}
-      <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg('reset')}</button>
+      <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg(enAtis ? 'gomme' : 'reset')}</button>
       ${nav ? `<button class="ql-ic" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
       <button class="ql-ic x" data-a="fermer" aria-label="Fermer">${svg('x')}</button>
     </div>
@@ -154,11 +154,12 @@ export function demarrer() {
   const sauverAtis = () => ecrire(CLE_ATIS, A);
   const T = (fr: string, en: string) => A.lang === 'en' ? en : fr;
   const NUAGES: [string, string][] = [['FEW', 'Peu'], ['SCT', 'Épars'], ['BKN', 'Fragm.'], ['OVC', 'Couvert']];
+  const PA = ['P', 'A', 'N1', 'H', 'H04'];
   const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
   // Champs remplis au pavé : nombre de chiffres qui fait passer tout seul à la case suivante (0 = bouton Suivant)
   const LONG: Record<string, number> = { heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
   const LETTRES = new Set(['info', 'pa']);
-  const ordre = () => ['info', 'heure', 'tl', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'cqnh', 'xpdr', 'pa'];
+  const ordre = () => ['info', 'heure', 'tl', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
   const NOMS: Record<string, [string, string]> = {
@@ -184,19 +185,19 @@ export function demarrer() {
   const chip = (txt: string, on: boolean, a: string, v = '', cls = '', sous = '') => `<button class="qa-c ${cls} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${txt}${sous ? `<small>${sous}</small>` : ''}</button>`;
 
   function atis() {
-    const lettre = A.info ? `${A.info}<small>${ALPHA[A.info.charCodeAt(0) - 65]?.slice(0, 3).toUpperCase() || ''}</small>` : '?';
+    const lettre = A.info || '?';
     const paire = (k: 'p1' | 'p2', a: string, b: string) => `<div class="qa-paire">${chip(a, A[k] === a, 'piste', k + ':' + a)}${chip(b, A[k] === b, 'piste', k + ':' + b)}</div>`;
     const rcc = A.rcc.padEnd(3, ' ').split('').map((c, k) => {
       const act = A.act === 'rcc' && k === A.rcc.length;
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
-    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr.toUpperCase() : en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
+    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
     const gauche = `<section class="qa-pan">
       <h3><span>ATIS Beauvais · 118.380</span><small>${T('Touchez une case pour y revenir', 'Tap a box to go back')}</small></h3>
       <div class="qa-rang">
         <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service · 1 sens par piste', 'Runways in use · 1 direction per runway'), `<div class="qa-rang" style="gap:8px">${paire('p1', '04', '22')}${paire('p2', '12', '30')}</div>`)}
+        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p1', '04', '22')}${paire('p2', '12', '30')}</div>`)}
       </div>
       <div class="qa-rang">
         ${F(T('Niv. transition', 'Trans. level'), box('tl'), 'width:120px')}
@@ -213,10 +214,8 @@ export function demarrer() {
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
       <div class="qa-clr">
-        ${F(T('Mise en route', 'Start-up'), `<button class="qa-tick ${A.mer ? 'on' : ''}" data-a="mer"><i></i>${T('Approuvée', 'Approved')}</button>`)}
-        ${F('QNH', box('cqnh'))}
         ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${chip('3430', A.xpdr === '3430', 'xpdr3430', '', '', '')}</div>`)}
-        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${chip('P', A.pa === 'P', 'pa', 'P')}${chip('A', A.pa === 'A', 'pa', 'A')}${chip(A.pa && A.pa !== 'P' && A.pa !== 'A' ? A.pa : T('Autre', 'Other'), A.act === 'pa' || (!!A.pa && A.pa !== 'P' && A.pa !== 'A'), 'champ', 'pa')}</div>`)}
+        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${PA.map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), A.act === 'pa' || (!!A.pa && !PA.includes(A.pa)), 'champ', 'pa')}</div>`)}
       </div>
     </section>`;
     const k = A.act;
@@ -233,13 +232,16 @@ export function demarrer() {
     const l = ordre();
     const i = l.indexOf(A.act);
     A.act = l[(i + 1) % l.length];
-    // Le QNH de la clairance reprend celui de l'ATIS tant qu'il n'est pas saisi
-    if (A.act === 'cqnh' && !A.cqnh && A.qnh) A.cqnh = A.qnh;
+    neuf = true;
   }
+  // Revenir sur une case déjà remplie : la première touche remplace l'ancienne valeur au lieu de s'ajouter derrière
+  let neuf = true;
   function touche(t: string) {
     const k = A.act;
     let v = val(k);
     if (t === 'ok') { suivant(); return; }
+    if (t === 'pm' || t === 'eff') neuf = false;
+    else if (neuf) { v = ''; neuf = false; }
     if (t === 'eff') { poser(k, v.slice(0, -1).replace(/^-$/, '')); return; }
     if (t === 'pm') { if (k === 't' || k === 'td') poser(k, v.startsWith('-') ? v.slice(1) : '-' + v); return; }
     if (LETTRES.has(k)) { poser(k, t); suivant(); return; }
@@ -256,6 +258,7 @@ export function demarrer() {
   /* ---------- Actions ---------- */
   function action(a: string, v: string) {
     const o = etat.onglet;
+    const avant = A.act;
     switch (a) {
       case 'menu': menuOuvert = !menuOuvert; break;
       case 'avion':
@@ -300,7 +303,7 @@ export function demarrer() {
       }
       // ATIS
       case 'lang': A.lang = v; break;
-      case 'champ': A.act = v; if (v === 'cqnh' && !A.cqnh && A.qnh) A.cqnh = A.qnh; break;
+      case 'champ': A.act = v; neuf = true; break;
       case 't': touche(v); break;
       case 'piste': { const [k, p] = v.split(':') as ['p1' | 'p2', string]; A[k] = A[k] === p ? '' : p; break; }
       case 'vrb': A.vrb = !A.vrb; if (A.vrb) A.act = 'vf'; else { A.vf = ''; A.vt = ''; if (A.act === 'vf' || A.act === 'vt') A.act = 'visi'; } break;
@@ -310,10 +313,10 @@ export function demarrer() {
       case 'nuage': { const [k, t] = v.split(':'); const c = A.couches[+k]; if (c) { c.t = c.t === t ? '' : t; A.cavok = false; A.nsc = false; A.act = 'h' + k; } break; }
       case 'plus-couche': A.couches.push({ t: '', h: '' }); A.act = 'h' + (A.couches.length - 1); break;
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
-      case 'mer': A.mer = !A.mer; break;
       case 'xpdr3430': A.xpdr = A.xpdr === '3430' ? '' : '3430'; break;
       case 'pa': A.pa = A.pa === v ? '' : v; break;
     }
+    if (a !== 't' && A.act !== avant) neuf = true;
     sauver(); sauverAtis(); rendre();
   }
 
