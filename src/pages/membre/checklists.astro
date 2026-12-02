@@ -97,7 +97,11 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   /* Checklist */
   .ql-cl { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px 16px; gap: 10px; }
   .ql-clh { display: flex; align-items: center; border: 1.5px solid var(--cadre); min-height: 58px; padding: 0 10px; gap: 10px; flex: none; }
-  .ql-clh h2 { flex: 1; text-align: center; font-size: 24px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin: 0; }
+  /* Titre centré sur toute la largeur du cadre (comme « C/L TERMINÉE »), les boutons posés par-dessus sur les côtés */
+  .ql-clh { position: relative; justify-content: space-between; }
+  .ql-clh > .ql-btn { position: relative; z-index: 1; }
+  .ql-clh > .ql-btn:only-of-type { margin-left: auto; }
+  .ql-clh h2 { position: absolute; left: 0; right: 0; padding: 0 var(--marge-titre, 140px); pointer-events: none; text-align: center; font-size: 24px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; margin: 0; }
   .ql-clh.r { background: #3a0b0b; border-color: var(--rouge); color: #ff6b6b; }
   .ql-btn { height: 42px; padding: 0 16px !important; border: 1.5px solid var(--cadre) !important; border-radius: 6px; font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; flex: none; }
   .ql-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; }
@@ -330,7 +334,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-bas .on { color: #fff !important; background: rgba(0,168,239,.25) !important; } .ql-bas .on i { background: var(--ciel); opacity: 1; }
     .ql-bas .abn { color: #ff7a6b !important; }
     .ql-cl { padding: 8px; }
-    .ql-clh { min-height: 48px; } .ql-clh h2 { font-size: 18px; }
+    .ql-clh { min-height: 48px; --marge-titre: 62px; } .ql-clh h2 { font-size: 18px; }
     .ql-btn span { display: none; }
     .ql-it { font-size: 15px; min-height: 44px; padding: 6px 8px !important; }
     .ql-si { font-size: 15px; }
