@@ -46,7 +46,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql .mono { font-family: var(--mono); }
 
   /* Barre du haut */
-  html:has(.ql) { --anti-flou: #082B50; }
+  /* Pas de bandeau fixe sur cette page : iOS a besoin d'un élément fixe opaque d'au moins 6 px en haut pour ne pas dessiner de flou
+     (sur l'accueil, c'est la barre bleue). 7 px, sous la marge du haut du bandeau, donc rien n'est masqué. */
+  html:has(.ql) { --anti-flou: #082B50; --anti-flou-h: 7px; }
   .ql-haut { display: flex; align-items: center; gap: 8px; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); background: var(--marine); color: #fff; flex: none; }
   .ql-avw { position: relative; flex: none; }
   .ql-avion { white-space: nowrap; display: flex; flex-direction: column; align-items: flex-start; background: rgba(255,255,255,.1); border-radius: 8px; padding: 5px 12px; line-height: 1.15; min-width: 112px; }
@@ -332,7 +334,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   }
   @media (max-width: 999px) and (orientation: portrait) { .ql-abn .ql-phases { width: 40%; } }
   @media (max-width: 599px) {
-    .ql-haut { padding: 6px 8px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); gap: 6px; }
+    .ql-haut { padding: 6px 8px; padding-top: calc(9px + env(safe-area-inset-top, 0px)); gap: 6px; }
     .ql-avion { min-width: 0; padding: 4px 10px; } .ql-avion b { font-size: 17px; }
     .ql-ic { width: 38px; height: 38px; } .ql-ic svg { width: 20px; height: 20px; }
     .ql-lang { height: 38px; } .ql-lang button { width: 38px; font-size: 13px; }
@@ -376,7 +378,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   @media (max-width: 379px) { .ql-ic { width: 35px; height: 35px; } .ql-lang button { width: 34px; } .ql-avion b { font-size: 15px; } }
   @media (max-height: 500px) and (min-width: 600px) {
     .ql-onglets { padding-top: 4px; } .ql-onglets button { height: 38px; font-size: 15px; }
-    .ql-haut { padding: 4px 8px; padding-top: calc(4px + env(safe-area-inset-top, 0px)); } .ql-ic { width: 38px; height: 38px; } .ql-avion { padding: 2px 10px; } .ql-avion b { font-size: 16px; } .ql-lang { height: 38px; }
+    .ql-haut { padding: 4px 8px; padding-top: calc(9px + env(safe-area-inset-top, 0px)); } .ql-ic { width: 38px; height: 38px; } .ql-avion { padding: 2px 10px; } .ql-avion b { font-size: 16px; } .ql-lang { height: 38px; }
     .ql-clh { min-height: 42px; } .ql-clh h2 { font-size: 17px; }
     .ql-it { min-height: 38px; font-size: 15px; padding: 4px 10px !important; }
     .ql-termine { height: 46px; font-size: 17px; }
