@@ -2,18 +2,23 @@
 // METAR brut de LFOB : lu sur AVWX à chaque publication du site, puis rafraîchi par le navigateur toutes les 5 min
 // (les publications automatiques de GitHub sont souvent retardées de plusieurs heures).
 // Pastille verte clignotante : METAR de moins de 2 h. Pastille rouge : plus de 2 h ou indisponible.
+// Catégorie VFR / MVFR / IFR / LIFR : même calcul et mêmes couleurs que les METAR voisins (src/lib/aero.ts).
 import { metar, AVWX_CLE } from '../lib/metar';
+import { categorie, nomCategorie } from '../lib/aero';
 interface Props { sombre?: boolean }
 const { sombre = false } = Astro.props;
 const m = await metar();
+const cat = m?.raw ? categorie(m.raw) : '';
 ---
-<div class:list={['metar', { sombre }]} data-heure={m?.heure ?? ''} data-cle={AVWX_CLE}>
+<div class:list={['metar', { sombre }]} data-heure={m?.heure ?? ''} data-cle={AVWX_CLE} data-cat={cat}>
   <span class:list={['etat', m ? 'attente' : 'rouge']}><i></i><b>{m ? 'En direct' : 'Indisponible'}</b></span>
   <span class="station">METAR LFOB</span>
+  <span class="cat" title={nomCategorie(cat)} hidden={!cat}><i></i><b>{cat}</b></span>
   <code class="raw" title="Dernier METAR publié pour Beauvais-Tillé" hidden={!m}>{m?.raw}</code>
   <span class="raw vide" hidden={!!m}>Pas de METAR reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</span>
 </div>
 <script>
+  import { categorie, nomCategorie } from '../lib/aero';
   const metars = () => document.querySelectorAll<HTMLElement>('.metar');
   const maj = () => metars().forEach((el) => {
     const t = new Date(el.dataset.heure!).getTime();
@@ -49,6 +54,10 @@ const m = await metar();
       el.dataset.heure = m.heure;
       const code = el.querySelector<HTMLElement>('code.raw')!;
       code.textContent = m.raw; code.hidden = false;
+      const c = categorie(m.raw);
+      el.dataset.cat = c;
+      const pc = el.querySelector<HTMLElement>('.cat')!;
+      pc.querySelector('b')!.textContent = c; pc.title = nomCategorie(c); pc.hidden = !c;
       el.querySelector<HTMLElement>('.raw.vide')!.hidden = true;
     });
     maj();
@@ -62,6 +71,12 @@ const m = await metar();
   .metar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
   .station { font-weight: 700; letter-spacing: .06em; font-size: .75rem; color: var(--ink); }
   .raw { font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: .83rem; letter-spacing: 0; color: var(--ink); overflow-wrap: anywhere; }
+  /* Pastille de catégorie, couleurs de la légende des METAR voisins */
+  .cat { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 99px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; color: var(--k); background: color-mix(in srgb, var(--k) 15%, transparent); }
+  .cat[hidden] { display: none; }
+  .cat i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+  .metar { --k: var(--muted); }
+  .metar[data-cat='VFR'] { --k: var(--ok); } .metar[data-cat='MVFR'] { --k: var(--accent); } .metar[data-cat='IFR'] { --k: var(--bad); } .metar[data-cat='LIFR'] { --k: #c050ff; }
   .raw.vide { font-family: inherit; color: var(--muted); }
   .etat { display: inline-flex; align-items: center; gap: 7px; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .etat i { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #9aa5b4; }
