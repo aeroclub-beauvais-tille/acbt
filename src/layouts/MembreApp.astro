@@ -33,7 +33,8 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ACBT Membres" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Pas de apple-mobile-web-app-status-bar-style : depuis iOS 26 « black-translucent » fait dessiner à iOS un flou/dégradé
+         par-dessus la page. Sans cette balise (consigne d'Apple, WebKit bug 317153), la barre d'état prend la couleur de la page. -->
     <script is:inline>
       /* Flèche retour (‹ en haut des pages) : revient à la page d'où l'on vient (ex. Admin),
          comme le bouton retour du téléphone. Le lien de la flèche ne sert que si la page a été
