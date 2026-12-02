@@ -7,7 +7,8 @@ import Logo from '../../components/Logo.astro';
 import { getCollection } from 'astro:content';
 import { RUBRIQUES_AVION, TYPES_AVION } from '../../content.config';
 import AdminDocs from '../../components/AdminDocs.astro';
-import { titreDoc, marquerHistorique, estOfficiel, type Doc } from '../../lib/documents';
+import { titreDoc, marquerHistorique, type Doc } from '../../lib/documents';
+import { rangerAvion } from '../../lib/flotte-docs';
 import { baseClub } from '../../lib/docs-club';
 import outils from '../../data/outils.json';
 import club from '../../data/club.json';
@@ -20,43 +21,15 @@ const vivants = (c: string) => docs.filter((d) => d.categorie === c && !d.archiv
 
 const avions = (await getCollection('avions', (a) => a.data.actif)).sort((a, b) => a.data.ordre - b.data.ordre);
 const docsAvion = docs.filter((d) => d.categorie === 'Documentation avion');
-const rangType = (d: Doc) => { const i = TYPES_AVION.indexOf((d.type ?? '') as (typeof TYPES_AVION)[number]); return i < 0 ? 99 : i; };
-const rangRub = (d: Doc) => RUBRIQUES_AVION.indexOf((d.rubrique ?? 'Autre') as (typeof RUBRIQUES_AVION)[number]);
 const modele = (t: string) => t.replace(/-\d+.*$| Petit Prince| Paris-Nice/g, '').trim();
 
-// Documents à emporter lors d'un vol (« le minimum exigé »), dans cet ordre.
-const REQUIS: { nom: string; place: string; types?: string[]; rubrique?: string; pesee?: boolean }[] = [
-  { place: 'immat', nom: 'Certificat d’immatriculation', types: ["Certificat d'immatriculation"] },
-  { place: 'cdn', nom: 'Certificat de navigabilité', types: ['Certificat de navigabilité (CDN)'] },
-  { place: 'cen', nom: 'Certificat d’examen de navigabilité', types: ["Certificat d'examen de navigabilité (CEN)"] },
-  { place: 'lsa', nom: 'Licence station radio (LSA)', types: ['Licence station radio', 'Autorisation radio'] },
-  { place: 'acoustique', nom: 'Certificat de limitation de nuisance', types: ['Certificat acoustique'] },
-  { place: 'assurance', nom: 'Attestation d’assurance RC', types: ['Assurance'] },
-  { place: 'pesee', nom: 'Fiche de pesée et centrage', pesee: true },
-  { place: 'mdv', nom: 'Manuel de vol', rubrique: 'Manuel de vol' },
-];
 // Pièces à avoir sur soi (texte voulu par le club, 25/11)
 const PIECES = [['Pilote', 'Licence, Classe 2, CNI, CB'], ['Passager(s)', 'CNI']];
-const estPesee = (d: Doc) => d.type === 'Fiche de pesée et centrage' || /pes[ée]e/i.test(d.titre ?? '');
 
+// Rangement des documents de chaque avion : partagé avec l'admin « Documents des avions » (src/lib/flotte-docs.ts)
 const flotte = avions.map((a) => {
   const im = a.data.immatriculation ?? a.data.nom;
-  const mine = docsAvion.filter((d) => d.avions.includes(im));
-  const vivants = mine.filter((d) => !d.archive);
-  const pris = new Set<string>();
-  const requis = REQUIS.map((r) => {
-    const doc = vivants.find((d) => !pris.has(d.id) && (r.pesee ? estPesee(d) : r.types ? r.types.includes(d.type ?? '') : !estOfficiel(d) && d.rubrique === r.rubrique));
-    if (doc) pris.add(doc.id);
-    return { nom: r.nom, place: r.place, doc };
-  });
-  // Autres documents officiels de l'avion (type non listé ci-dessus) : à la suite, avec leur badge
-  const autres = vivants.filter((d) => estOfficiel(d) && !pris.has(d.id)).sort((p, q) => rangType(p) - rangType(q));
-  return {
-    id: a.id, im, modele: modele(a.data.type), photo: a.data.photos[0],
-    requis, autres,
-    techniques: vivants.filter((d) => !estOfficiel(d) && !pris.has(d.id)).sort((p, q) => rangRub(p) - rangRub(q)),
-    historique: mine.filter((d) => d.archive).sort((p, q) => rangType(p) - rangType(q)),
-  };
+  return { id: a.id, im, modele: modele(a.data.type), photo: a.data.photos[0], ...rangerAvion(docsAvion, im) };
 });
 
 // Bulletins météo (MAA) — gérés à part (horaires précis, pas « à renouveler »)
