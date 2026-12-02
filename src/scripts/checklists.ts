@@ -167,7 +167,7 @@ export function demarrer() {
   // Champs remplis au pavé : nombre de chiffres qui fait passer tout seul à la case suivante (0 = bouton Suivant)
   const LONG: Record<string, number> = { heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
   const LETTRES = new Set(['info', 'pa']);
-  const ordre = () => ['info', 'heure', 'tl', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
+  const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
   const NOMS: Record<string, [string, string]> = {
@@ -208,7 +208,7 @@ export function demarrer() {
         ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p1', '04', '22')}${paire('p2', '12', '30')}</div>`)}
       </div>
       <div class="qa-rang">
-        ${F(T('Niv. transition', 'Trans. level'), box('tl'), 'width:120px')}
+        ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
         ${F('RWYCC', `<div class="qa-rcc">${rcc}</div>`)}
       </div>
       <div class="qa-g3">${F(T('Vent °', 'Wind °'), box('wd'))}${F(T('Force', 'Speed'), box('wf'))}${F(T('Rafales', 'Gusts'), box('wg'))}</div>
@@ -322,6 +322,7 @@ export function demarrer() {
       case 'nuage': { const [k, t] = v.split(':'); const c = A.couches[+k]; if (c) { c.t = c.t === t ? '' : t; A.cavok = false; A.nsc = false; A.act = 'h' + k; } break; }
       case 'plus-couche': A.couches.push({ t: '', h: '' }); A.act = 'h' + (A.couches.length - 1); break;
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
+      case 'tl': A.tl = A.tl === v ? '' : v; break;
       case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
       // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
       case 'pa-autre': if (A.pa && !PA.includes(A.pa)) A.pa = ''; else A.act = 'pa'; break;
