@@ -847,7 +847,12 @@ async function radar() {
 // Prévision AROME-PI de Météo-France, animée de +30 min à +6 h par pas de 30 min (WMS en EPSG:4326, via /dashboard/api/mf).
 // Cadre presque carré au sol autour de LFOB (1° de longitude ≈ 0,65° de latitude à 49° N).
 const AR = { dLat: 1.6, dLon: 2.45 };
-const AR_BBOX = [LFOB.lat - AR.dLat, LFOB.lon - AR.dLon, LFOB.lat + AR.dLat, LFOB.lon + AR.dLon].map((v) => v.toFixed(4)).join(',');
+// Le serveur WMS de Météo-France perd une bande de pluie en haut de chaque image demandée (bug constaté le 02/12/2026 :
+// tout était coupé juste au-dessus d'Amiens). On demande donc une zone prolongée jusqu'à 54° N et on n'affiche que le bas,
+// qui correspond exactement au carré autour de LFOB ; la bande perdue tombe en mer du Nord, hors du cadre.
+const AR_NORD = 54;
+const AR_RATIO = (AR_NORD - (LFOB.lat - AR.dLat)) / (2 * AR.dLat); // hauteur de l'image demandée / hauteur du cadre
+const AR_BBOX = [LFOB.lat - AR.dLat, LFOB.lon - AR.dLon, AR_NORD, LFOB.lon + AR.dLon].map((v) => v.toFixed(4)).join(',');
 let aromePret = false;
 function arome() {
   if (!D?.meteofrance) return;
@@ -865,9 +870,14 @@ function arome() {
   const cadres = [];
   for (let k = 1; k <= 12; k++) {
     const t = base + k * 1800000;
-    cadres.push({ t, src: `/dashboard/api/mf?chemin=${encodeURIComponent(`/public/aromepi/1.0/wms/MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS/GetMap?service=WMS&version=1.3.0&request=GetMap&layers=REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE&styles=&crs=EPSG:4326&bbox=${AR_BBOX}&width=800&height=800&format=image/png&transparent=true&time=${new Date(t).toISOString().replace('.000', '')}`)}` });
+    cadres.push({ t, src: `/dashboard/api/mf?chemin=${encodeURIComponent(`/public/aromepi/1.0/wms/MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS/GetMap?service=WMS&version=1.3.0&request=GetMap&layers=REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE&styles=&crs=EPSG:4326&bbox=${AR_BBOX}&width=800&height=${Math.round(800 * AR_RATIO)}&format=image/png&transparent=true&time=${new Date(t).toISOString().replace('.000', '')}`)}` });
   }
   animer('aro', cadres);
+  // Image plus haute que le cadre : son bas est calé sur le bas du carré LFOB, le surplus nord sort du cadre (masqué)
+  $('aro').querySelectorAll<HTMLImageElement>('.cadres img').forEach((img) => {
+    img.style.height = `${(TAILLE_IMG * AR_RATIO).toFixed(0)}px`;
+    img.style.transform = `translate(-50%, calc(-100% + ${TAILLE_IMG / 2}px))`;
+  });
 }
 
 function imagesInit() {
