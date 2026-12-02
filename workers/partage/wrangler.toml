@@ -1,0 +1,14 @@
+# Worker « acbt-partage » : partage en direct des checklists et de l'ATIS entre plusieurs tablettes (même code).
+# Publié automatiquement par .github/workflows/partage.yml quand ce dossier change.
+name = "acbt-partage"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "SALLES"
+class_name = "Salle"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salle"]
