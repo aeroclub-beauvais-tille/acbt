@@ -222,8 +222,8 @@ export function demarrer() {
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
       <div class="qa-clr">
-        ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${chip('3430', A.xpdr === '3430', 'xpdr3430', '', '', '')}</div>`)}
-        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${PA.map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), A.act === 'pa' || (!!A.pa && !PA.includes(A.pa)), 'champ', 'pa')}</div>`)}
+        ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${['3430', '7040'].map((x) => chip(x, A.xpdr === x, 'xpdr-pre', x, 'qa-pre')).join('')}</div>`)}
+        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${PA.map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), !!A.pa && !PA.includes(A.pa), 'pa-autre')}</div>`)}
       </div>
     </section>`;
     const k = A.act;
@@ -322,7 +322,9 @@ export function demarrer() {
       case 'nuage': { const [k, t] = v.split(':'); const c = A.couches[+k]; if (c) { c.t = c.t === t ? '' : t; A.cavok = false; A.nsc = false; A.act = 'h' + k; } break; }
       case 'plus-couche': A.couches.push({ t: '', h: '' }); A.act = 'h' + (A.couches.length - 1); break;
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
-      case 'xpdr3430': A.xpdr = A.xpdr === '3430' ? '' : '3430'; break;
+      case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
+      // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
+      case 'pa-autre': if (A.pa && !PA.includes(A.pa)) A.pa = ''; else A.act = 'pa'; break;
       case 'pa': A.pa = A.pa === v ? '' : v; break;
     }
     if (a !== 't' && A.act !== avant) neuf = true;
