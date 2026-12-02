@@ -2,7 +2,7 @@
 // - WINTEM du club : vent (barbules) et température à FL020, FL050, FL100 sur le nord de la France ;
 // - carte des fronts du DWD, recadrée sur la France.
 // Données préparées par functions/_cartes.js (Open-Meteo, modèles Météo-France ; DWD).
-// Couleurs réglables par page : --cm-mer, --cm-terre, --cm-voisin, --cm-trait, --cm-encre, --cm-chaud, --cm-froid.
+// Couleurs réglables par page : --cm-mer, --cm-terre, --cm-voisin, --cm-trait, --cm-encre, --cm-barbule, --cm-halo (liseré), --cm-chaud, --cm-froid.
 import { FOND, FRANCE, VOISINS } from './fond-carte';
 
 export type Grille = {
@@ -28,9 +28,10 @@ const VILLES: [string, number, number][] = [
 const STYLE = `<style>
 .cm-mer{fill:var(--cm-mer,#cfdcec)}.cm-fr{fill:var(--cm-terre,#f6f8fb);stroke:var(--cm-trait,#8f9bb0);stroke-width:1.3}
 .cm-vo{fill:var(--cm-voisin,#e4e8ef);stroke:var(--cm-trait,#8f9bb0);stroke-width:.8}
-.cm-v{fill:var(--cm-encre,#55607a);font-size:12px;opacity:.85}.cm-vp{fill:var(--cm-encre,#55607a)}
-.cm-b{stroke:var(--cm-barbule,#0b2a5b);fill:var(--cm-barbule,#0b2a5b);stroke-width:2;stroke-linecap:round}
-.cm-tc,.cm-tf{font-weight:800;font-size:15px;paint-order:stroke;stroke:var(--cm-terre,#f6f8fb);stroke-width:4px;stroke-linejoin:round}.cm-tc{fill:var(--cm-chaud,#c0141f)}.cm-tf{fill:var(--cm-froid,#1f4fd1)}
+.cm-v{fill:var(--cm-encre,#55607a);font-size:13px;font-weight:600}.cm-vp{fill:var(--cm-encre,#55607a)}
+.cm-b{stroke:var(--cm-barbule,#0b2a5b);fill:var(--cm-barbule,#0b2a5b);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.cm-bh{stroke:var(--cm-halo,#ffffff);fill:var(--cm-halo,#ffffff);stroke-width:6.9;stroke-linecap:round;stroke-linejoin:round}
+.cm-tc,.cm-tf{font-weight:800;font-size:22px;paint-order:stroke;stroke:var(--cm-halo,#ffffff);stroke-width:5px;stroke-linejoin:round}.cm-tc{fill:var(--cm-chaud,#c0141f)}.cm-tf{fill:var(--cm-froid,#1f4fd1)}
 </style>`;
 
 const DEFS = `<defs>
@@ -62,47 +63,52 @@ function points(g: Grille, ech: number) {
 }
 
 // Barbule de vent : hampe vers la direction d'où vient le vent, barbe = 10 kt, demi-barbe = 5 kt, fanion = 50 kt
-function barbule(x: number, y: number, dir: number, kt: number) {
+// Dessinée deux fois : liseré (cm-bh, couleur du fond) puis trait (cm-b), pour rester lisible sur la mer comme sur la terre.
+const L = 44; // longueur de la hampe (choix C d'Hugo, 02/12 : symboles environ 1,5 fois plus grands)
+function barbule(x: number, y: number, dir: number, kt: number, cls: string) {
   const k0 = Math.round(kt / 5) * 5;
-  if (k0 < 5) return `<circle class="cm-b" cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="none"/>`;
-  const a = (dir * Math.PI) / 180, L = 28;
+  if (k0 < 5) return `<circle class="${cls}" cx="${f1(x)}" cy="${f1(y)}" r="7" fill="none"/>`;
+  const a = (dir * Math.PI) / 180, b = L * 0.43, e = L / 5.6;
   const ux = Math.sin(a), uy = -Math.cos(a), px = -uy, py = ux;
   const ex = x + ux * L, ey = y + uy * L;
   const pt = (t: number) => [ex - ux * t, ey - uy * t];
-  let s = `<line class="cm-b" x1="${f1(x)}" y1="${f1(y)}" x2="${f1(ex)}" y2="${f1(ey)}"/><circle class="cm-b" cx="${f1(x)}" cy="${f1(y)}" r="2.2"/>`;
+  let s = `<line class="${cls}" x1="${f1(x)}" y1="${f1(y)}" x2="${f1(ex)}" y2="${f1(ey)}"/><circle class="${cls}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(L / 12)}"/>`;
   let k = k0, pos = 0;
   while (k >= 50) {
-    const [x1, y1] = pt(pos), [x2, y2] = pt(pos + 7);
-    s += `<polygon class="cm-b" points="${f1(x1)},${f1(y1)} ${f1(x1 + px * 12)},${f1(y1 + py * 12)} ${f1(x2)},${f1(y2)}"/>`;
-    k -= 50; pos += 9;
+    const [x1, y1] = pt(pos), [x2, y2] = pt(pos + e * 1.4);
+    s += `<polygon class="${cls}" points="${f1(x1)},${f1(y1)} ${f1(x1 + px * b)},${f1(y1 + py * b)} ${f1(x2)},${f1(y2)}"/>`;
+    k -= 50; pos += e * 1.8;
   }
   while (k >= 10) {
     const [x1, y1] = pt(pos);
-    s += `<line class="cm-b" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x1 + px * 12 + ux * 4)}" y2="${f1(y1 + py * 12 + uy * 4)}"/>`;
-    k -= 10; pos += 5;
+    s += `<line class="${cls}" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x1 + px * b + (ux * b) / 3)}" y2="${f1(y1 + py * b + (uy * b) / 3)}"/>`;
+    k -= 10; pos += e;
   }
   if (k >= 5) {
-    if (pos === 0) pos = 5;
+    if (pos === 0) pos = e;
     const [x1, y1] = pt(pos);
-    s += `<line class="cm-b" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x1 + px * 6 + ux * 2)}" y2="${f1(y1 + py * 6 + uy * 2)}"/>`;
+    s += `<line class="${cls}" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x1 + (px * b) / 2 + (ux * b) / 6)}" y2="${f1(y1 + (py * b) / 2 + (uy * b) / 6)}"/>`;
   }
   return s;
 }
 
 /** WINTEM du club : niveau 0 = FL020 (950 hPa), 1 = FL050 (850 hPa), 2 = FL100 (700 hPa) */
 export function wintem(g: Grille, ech: number, niveau: number) {
-  let s = fond() + villes();
+  let s = fond() + villes(), liseres = '', traits = '', temps = '';
   for (const p of points(g, ech)) {
+    // Un point sur deux, en damier (choix C d'Hugo, 02/12) : moins chargé, lisible de loin
+    if ((p.i + p.j) % 2) continue;
     const [d, ff, t] = [p.v[niveau * 3], p.v[niveau * 3 + 1], p.v[niveau * 3 + 2]];
     if (d == null || ff == null || t == null) continue;
     const [x, y] = P(p.lon, p.lat);
-    s += barbule(x, y, d, ff);
-    // Température du côté opposé à la hampe (sous le vent), pour ne jamais chevaucher la barbule
+    liseres += barbule(x, y, d, ff, 'cm-bh');
+    traits += barbule(x, y, d, ff, 'cm-b');
+    // Température du côté opposé à la hampe (sous le vent), pour ne jamais chevaucher la barbule ; jamais coupée au bord
     const tt = Math.round(t), a = (d * Math.PI) / 180, k = ff < 2.5 ? 0 : 1;
-    const tx = x - Math.sin(a) * 18 * k, ty = y + Math.cos(a) * 18 * k + (k ? 0 : 20);
-    s += `<text class="${tt < 0 ? 'cm-tf' : 'cm-tc'}" x="${f1(tx)}" y="${f1(ty)}" text-anchor="middle" dominant-baseline="central">${tt > 0 ? '+' : ''}${tt}°</text>`;
+    const tx = Math.max(29, Math.min(W - 29, x - Math.sin(a) * 30 * k)), ty = y + Math.cos(a) * 30 * k + (k ? 0 : 30);
+    temps += `<text class="${tt < 0 ? 'cm-tf' : 'cm-tc'}" x="${f1(tx)}" y="${f1(ty)}" text-anchor="middle" dominant-baseline="central">${tt > 0 ? '+' : ''}${tt}°</text>`;
   }
-  return svg(s, `Vent et température ${NIVEAUX[niveau]}`);
+  return svg(s + liseres + traits + temps, `Vent et température ${NIVEAUX[niveau]}`);
 }
 
 // Carte des fronts du DWD, recadrée sur LFOB aux proportions de la case de la TV (608 × 830)
