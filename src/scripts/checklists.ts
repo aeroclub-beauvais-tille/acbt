@@ -4,7 +4,7 @@
 import type { Famille, Checklist, Element, Ligne, Bloc, Note, Groupe, Tableau } from '../data/checklists';
 
 type Avion = { im: string; type: string; f: string };
-type Donnees = { avions: Avion[]; familles: Record<string, Famille>; retour: string };
+type Donnees = { avions: Avion[]; familles: Record<string, Famille>; retour: string; partage: string };
 type Onglet = 'abn' | 'prevol' | 'ops' | 'cl' | 'atis';
 
 const ONGLETS: [Onglet, string][] = [['abn', 'ABN'], ['prevol', 'PRÉVOL'], ['ops', 'OPS'], ['cl', 'C/L'], ['atis', 'ATIS']];
@@ -19,6 +19,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>',
+  lien: '<rect x="2" y="6" width="8" height="13" rx="1.5"/><rect x="14" y="6" width="8" height="13" rx="1.5"/><path d="M10 12.5h4"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 };
 const svg = (n: string, w = '') => `<svg viewBox="0 0 24 24" ${w}>${ICO[n]}</svg>`;
@@ -81,6 +82,7 @@ export function demarrer() {
       </div>
       <span class="ql-sp"></span>
       ${enAtis ? `<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>` : ''}
+      <button class="ql-ic ql-part ${P.code ? (enLigne ? (nb > 1 ? 'vert' : 'bleu') : 'orange') : ''}" data-a="partage" aria-label="Partager entre tablettes">${svg('lien')}${P.code ? `<b>${nb > 1 ? nb : ''}</b>` : ''}</button>
       <button class="ql-ic" data-a="theme" aria-label="${etat.clair ? 'Mode sombre' : 'Mode clair'}">${svg(etat.clair ? 'lune' : 'soleil')}</button>
       <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg(enAtis ? 'gomme' : 'reset')}</button>
       ${nav ? `<button class="ql-ic" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
@@ -91,6 +93,7 @@ export function demarrer() {
     ${o === 'cl' || o === 'prevol' || o === 'ops' ? puces(o) : ''}
     <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : ''}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? ops() : checklist(o))}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${l}</button>`).join('')}</div>
+    ${fenetrePartage ? fenetre() : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">Annuler</button><button class="go" data-a="oui">Effacer</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
@@ -156,7 +159,7 @@ export function demarrer() {
   /* ---------- ATIS ---------- */
   type Couche = { t: string; h: string };
   const ATIS0 = {
-    lang: 'fr', act: 'info', info: '', heure: '', p1: '', p2: '', tl: '', rcc: '', wd: '', wf: '', wg: '', vrb: false, vf: '', vt: '',
+    lang: 'fr', act: 'info', info: '', heure: '', p1: '', p2: '', tl: '', rcc: '', wd: '', wf: '', wg: '', vrb: false, vf: '', vt: '', pz: '',
     visi10: false, visi: '', cavok: false, nsc: false, couches: [{ t: '', h: '' }] as Couche[], t: '', td: '', qnh: '',
     mer: false, cqnh: '', xpdr: '', pa: '',
   };
@@ -168,7 +171,7 @@ export function demarrer() {
   const PA = ['P', 'A', 'N1', 'H', 'H04'];
   const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
   // Champs remplis au pavé : nombre de chiffres qui fait passer tout seul à la case suivante (0 = bouton Suivant)
-  const LONG: Record<string, number> = { heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
+  const LONG: Record<string, number> = { pz: 2, heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
   const LETTRES = new Set(['info', 'pa']);
   const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
@@ -177,7 +180,7 @@ export function demarrer() {
     info: ['Information', 'Information'], heure: ['Heure', 'Time'], tl: ['Niveau de transition', 'Transition level'], rcc: ['RWYCC', 'RWYCC'],
     wd: ['Vent', 'Wind'], wf: ['Force', 'Speed'], wg: ['Rafales', 'Gusts'], vf: ['Variable de', 'Varying from'], vt: ['Variable à', 'Varying to'],
     visi: ['Visibilité (m)', 'Visibility (m)'], t: ['Température', 'Temperature'], td: ['Point de rosée', 'Dew point'], qnh: ['QNH', 'QNH'],
-    cqnh: ['QNH clairance', 'Clearance QNH'], xpdr: ['Transpondeur', 'Squawk'], pa: ['Point d’attente', 'Holding point'],
+    cqnh: ['QNH clairance', 'Clearance QNH'], xpdr: ['Transpondeur', 'Squawk'], pz: ['Autre piste', 'Other runway'], pa: ['Point d’attente', 'Holding point'],
   };
   const nom = (k: string) => /^h\d$/.test(k) ? T('Base nuages', 'Cloud base') + (A.couches.length > 1 ? ' ' + (+k.slice(1) + 1) : '') : T(...NOMS[k]);
   const montre = (k: string, v = val(k)): string => {
@@ -208,7 +211,7 @@ export function demarrer() {
       <div class="qa-rang">
         <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}</div>`)}
+        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${chip(A.pz ? T('Piste ', 'RWY ') + esc(A.pz) : T('Autre', 'Other'), !!A.pz || A.act === 'pz', 'pz-autre')}</div>`)}
       </div>
       <div class="qa-rang">
         ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
@@ -241,6 +244,7 @@ export function demarrer() {
 
   function suivant() {
     const l = ordre();
+    if (A.act === 'pz') { A.act = 'rcc'; neuf = true; return; }
     const i = l.indexOf(A.act);
     A.act = l[(i + 1) % l.length];
     neuf = true;
@@ -271,6 +275,15 @@ export function demarrer() {
     const o = etat.onglet;
     const avant = A.act;
     switch (a) {
+      case 'partage': fenetrePartage = !fenetrePartage; saisieCode = ''; break;
+      case 'p-fermer': fenetrePartage = false; break;
+      case 'p-creer': partager(nouveauCode(), true); break;
+      case 'p-rejoindre': {
+        const c = (racine!.querySelector<HTMLInputElement>('#ql-code')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (c.length < 4) { saisieCode = c; erreurCode = 'Code trop court'; break; }
+        erreurCode = ''; partager(c, false); break;
+      }
+      case 'p-arreter': arreter(); break;
       case 'theme': etat.clair = !etat.clair; break;
       case 'menu': menuOuvert = !menuOuvert; break;
       case 'avion':
@@ -329,11 +342,12 @@ export function demarrer() {
       case 'tl': A.tl = A.tl === v ? '' : v; break;
       case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
       // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
+      case 'pz-autre': if (A.pz || A.act === 'pz') { A.pz = ''; if (A.act === 'pz') A.act = 'rcc'; } else A.act = 'pz'; break;
       case 'pa-autre': if (A.pa && !PA.includes(A.pa)) A.pa = ''; else A.act = 'pa'; break;
       case 'pa': A.pa = A.pa === v ? '' : v; break;
     }
     if (a !== 't' && A.act !== avant) neuf = true;
-    sauver(); sauverAtis(); rendre();
+    sauver(); sauverAtis(); envoyer(); rendre();
   }
 
   racine.addEventListener('click', (e) => {
@@ -344,7 +358,7 @@ export function demarrer() {
   });
   // Clavier physique (ordinateur) dans l'onglet ATIS
   addEventListener('keydown', (e) => {
-    if (etat.onglet !== 'atis' || confirmer) return;
+    if (etat.onglet !== 'atis' || confirmer || fenetrePartage) return;
     const k = e.key;
     if (/^[0-9]$/.test(k) && !LETTRES.has(A.act)) touche(k);
     else if (/^[a-z]$/i.test(k) && LETTRES.has(A.act)) touche(k.toUpperCase());
@@ -352,7 +366,137 @@ export function demarrer() {
     else if (k === 'Enter' || k === 'Tab') { e.preventDefault(); touche('ok'); }
     else if (k === '-') touche('pm');
     else return;
-    sauverAtis(); rendre();
+    sauverAtis(); envoyer(); rendre();
   });
+
+  /* ---------- Partage entre tablettes (même code = mêmes coches et même ATIS, en direct) ----------
+     Chaque valeur partagée a une clé (« c:F-GCAL:cl:roulage » pour les coches, « a:qnh » pour l'ATIS) et l'heure
+     de sa dernière modification : la plus récente gagne. Sans réseau, chaque tablette continue seule et
+     renvoie ses changements à la reconnexion. Le serveur est le Worker Cloudflare « acbt-partage » (workers/partage). */
+  const CLE_PARTAGE = 'acbt-ql-partage';
+  const P = lire(CLE_PARTAGE, { code: '', ts: {} as Record<string, number> });
+  const sauverP = () => ecrire(CLE_PARTAGE, P);
+  const LOCAUX = new Set(['act', 'lang']); // ce qui reste propre à chaque tablette
+  const CHAMPS = Object.keys(ATIS0).filter((k) => !LOCAUX.has(k));
+  let ws: WebSocket | null = null, enLigne = false, nb = 0, essai = 0, minuterie = 0, rejoindre = false, creer = false;
+  let fenetrePartage = false, saisieCode = '', erreurCode = '';
+
+  function plat(): Record<string, string> {
+    const o: Record<string, string> = {};
+    for (const [k, v] of Object.entries(coches)) if (v?.length) o[`c:${etat.av}:${k}`] = JSON.stringify([...v].sort((x, y) => x - y));
+    for (const k of CHAMPS) o['a:' + k] = JSON.stringify((A as Record<string, unknown>)[k]);
+    return o;
+  }
+  let base = plat(), baseAv = etat.av;
+  function envoyer() {
+    if (baseAv !== etat.av) { base = plat(); baseAv = etat.av; return; } // changement d'avion : rien à envoyer
+    const n = plat(), now = Date.now(), e: [string, unknown, number][] = [];
+    for (const k of new Set([...Object.keys(base), ...Object.keys(n)])) {
+      if (base[k] === n[k]) continue;
+      P.ts[k] = now; e.push([k, n[k] === undefined ? null : JSON.parse(n[k]), now]);
+    }
+    base = n;
+    if (!e.length || !P.code) return;
+    sauverP();
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ t: 'set', e }));
+  }
+  function valeurLocale(k: string): unknown {
+    if (k.startsWith('a:')) return (A as Record<string, unknown>)[k.slice(2)] ?? null;
+    const [, im, ...r] = k.split(':'); const cle = r.join(':');
+    const m = im === etat.av ? coches : lire<Record<string, number[]>>(cleCoches(im), {});
+    return m[cle]?.length ? m[cle] : null;
+  }
+  function poserValeur(k: string, v: unknown) {
+    if (k.startsWith('a:')) {
+      const f = k.slice(2);
+      if (CHAMPS.includes(f)) (A as Record<string, unknown>)[f] = v ?? structuredClone((ATIS0 as Record<string, unknown>)[f]);
+      return;
+    }
+    const [, im, ...r] = k.split(':'); const cle = r.join(':');
+    if (!im || !cle) return;
+    if (im === etat.av) { if (Array.isArray(v) && v.length) coches[cle] = v; else delete coches[cle]; return; }
+    const m = lire<Record<string, number[]>>(cleCoches(im), {});
+    if (Array.isArray(v) && v.length) m[cle] = v as number[]; else delete m[cle];
+    ecrire(cleCoches(im), m);
+  }
+  function recevoir(m: { t: string; e?: [string, unknown, number][]; n?: number }) {
+    if (typeof m.n === 'number') nb = m.n;
+    if (m.t === 'tout' && m.e) {
+      const serveur = new Map(m.e.map(([k, , ts]) => [k, ts]));
+      for (const [k, v, ts] of m.e) if ((P.ts[k] || 0) < ts || rejoindre) { poserValeur(k, v); P.ts[k] = ts; }
+      if (rejoindre) {
+        // Nouvelle tablette dans le partage : elle prend l'état des autres (ATIS et coches de l'avion affiché)
+        for (const k of Object.keys(plat())) if (!serveur.has(k)) poserValeur(k, null);
+      }
+      // Ce que cette tablette a de plus récent (fait hors ligne, ou tout si elle vient de créer le code) part vers les autres
+      const now = Date.now(), e: [string, unknown, number][] = [];
+      if (creer) for (const k of Object.keys(plat())) P.ts[k] = Math.max(P.ts[k] || 0, now);
+      for (const [k, ts] of Object.entries(P.ts)) if (ts > (serveur.get(k) || 0)) e.push([k, valeurLocale(k), ts]);
+      if (e.length) ws?.send(JSON.stringify({ t: 'set', e }));
+      rejoindre = false; creer = false;
+    } else if (m.t === 'set' && m.e) {
+      for (const [k, v, ts] of m.e) if ((P.ts[k] || 0) <= ts) { poserValeur(k, v); P.ts[k] = ts; }
+    }
+    sauverP(); sauver(); sauverAtis(); base = plat(); baseAv = etat.av;
+    if (fenetrePartage) { const el = racine!.querySelector('#ql-petat'); if (el) el.textContent = texteEtat(); } else rendre();
+  }
+  function connecter() {
+    clearTimeout(minuterie);
+    if (!P.code || ws) return;
+    const u = new URL(D.partage + P.code, location.href); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
+    let s: WebSocket;
+    try { s = new WebSocket(u.href); } catch { return relancer(); }
+    ws = s;
+    s.onopen = () => { enLigne = true; essai = 0; rendreSiPossible(); };
+    s.onmessage = (ev) => { try { recevoir(JSON.parse(ev.data)); } catch { /* message illisible */ } };
+    s.onclose = () => { if (ws === s) { ws = null; enLigne = false; nb = 0; rendreSiPossible(); relancer(); } };
+    s.onerror = () => { try { s.close(); } catch { /* */ } };
+  }
+  function relancer() { clearTimeout(minuterie); if (P.code) minuterie = window.setTimeout(connecter, Math.min(10000, 1000 * 2 ** essai++)); }
+  function rendreSiPossible() {
+    if (fenetrePartage) { const el = racine!.querySelector('#ql-petat'); if (el) el.textContent = texteEtat(); }
+    const b = racine!.querySelector('.ql-part');
+    if (b) { b.className = `ql-ic ql-part ${P.code ? (enLigne ? (nb > 1 ? 'vert' : 'bleu') : 'orange') : ''}`; const n = b.querySelector('b'); if (n) n.textContent = nb > 1 ? String(nb) : ''; }
+  }
+  function partager(code: string, nouveau: boolean) {
+    arreter(false);
+    P.code = code; P.ts = {}; sauverP();
+    creer = nouveau; rejoindre = !nouveau; essai = 0;
+    connecter();
+  }
+  function arreter(effacer = true) {
+    const s = ws; ws = null; enLigne = false; nb = 0; clearTimeout(minuterie);
+    try { s?.close(); } catch { /* */ }
+    if (effacer) { P.code = ''; P.ts = {}; sauverP(); }
+  }
+  function nouveauCode() {
+    const L = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint32Array(6);
+    crypto.getRandomValues(r);
+    return Array.from(r, (x) => L[x % L.length]).join('');
+  }
+  const texteEtat = () => !P.code ? '' : !enLigne ? (navigator.onLine ? 'Connexion en cours…' : 'Hors connexion : reprise automatique dès que le réseau revient')
+    : nb > 1 ? `Connecté · ${nb} tablettes reliées` : 'Connecté · en attente d’une autre tablette';
+  function fenetre() {
+    if (P.code) return `<div class="ql-voile"><div class="ql-dlg ql-pdlg" role="dialog">
+      <p>Partage entre tablettes</p>
+      <div class="ql-code">${P.code}</div>
+      <small class="ql-pinfo">Tapez ce code sur l’autre tablette (bouton Partager › Rejoindre). Les coches et l’ATIS s’affichent en direct sur toutes.</small>
+      <small class="ql-petat" id="ql-petat">${texteEtat()}</small>
+      <div><button data-a="p-creer">Nouveau code</button><button class="go" data-a="p-arreter">Arrêter</button></div>
+      <div><button data-a="p-fermer">Fermer</button></div></div></div>`;
+    return `<div class="ql-voile"><div class="ql-dlg ql-pdlg" role="dialog">
+      <p>Partage entre tablettes</p>
+      <small class="ql-pinfo">Reliez 2 tablettes ou plus : chaque coche et chaque case ATIS apparaît aussitôt sur les autres (Internet nécessaire).</small>
+      <div><button class="bleu" data-a="p-creer">Créer un code</button></div>
+      <label class="ql-plab" for="ql-code">Ou rejoindre avec le code d’une autre tablette</label>
+      <input id="ql-code" class="ql-pin" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="EX. HSLD14" value="${esc(saisieCode)}">
+      ${erreurCode ? `<small class="ql-perr">${esc(erreurCode)}</small>` : ''}
+      <div><button data-a="p-fermer">Annuler</button><button class="bleu" data-a="p-rejoindre">Rejoindre</button></div></div></div>`;
+  }
+  racine.addEventListener('keydown', (e) => { if ((e.target as HTMLElement).id === 'ql-code' && e.key === 'Enter') action('p-rejoindre', ''); });
+  addEventListener('online', () => { essai = 0; if (!ws) connecter(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.code && !ws) { essai = 0; connecter(); } });
+  setInterval(() => { if (ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
+  connecter();
   rendre();
 }
