@@ -264,21 +264,17 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-clr .qa-pre { flex: none; min-width: 68px; }
   /* Pavé */
   .qa-pave { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-  .qa-ecran { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #000; border: 1.5px solid var(--ciel); border-radius: 10px; padding: 8px 12px; flex: none; }
-  .qa-ecran span { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--ciel); text-transform: uppercase; }
-  .qa-ecran span small { display: block; color: #8b95a4; letter-spacing: 0; text-transform: none; font-weight: 600; margin-top: 2px; }
-  .qa-ecran b { font-family: var(--mono); font-size: 34px; font-weight: 500; white-space: nowrap; }
   .qa-touches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 0; }
   .qa-touches button { background: #1e242d !important; border-radius: 12px; font-family: var(--mono) !important; font-size: 32px; min-height: 50px; color: #fff !important; }
   .qa-touches button:active { background: #2c3542 !important; }
-  .qa-touches .ok { grid-column: 1 / 4; background: var(--ciel) !important; color: #000 !important; font-family: var(--font) !important; font-weight: 800; font-size: 20px; min-height: 64px; }
+  .qa-touches .ok { background: var(--ciel) !important; color: #000 !important; font-family: var(--font) !important; font-weight: 800; font-size: 18px; }
+  .qa-sg { display: flex; gap: 6px; } .qa-sg .qa-box { flex: 1; min-width: 0; }
+  .qa-neg { flex: none; width: 46px; height: 46px; padding: 0 !important; font-size: 24px; font-weight: 800; }
   .qa-touches .eff { font-family: var(--font) !important; font-weight: 800; font-size: 18px; color: #ffb4b4 !important; }
   .qa-touches.abc { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .qa-touches.abc button { font-family: var(--font) !important; font-weight: 800; font-size: 26px; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
   .qa-touches.abc button small { font-size: 10px; font-weight: 600; color: #8b95a4; margin-top: 3px; }
   .qa-touches.abc .on { background: #2c3542 !important; }
-  .qa-touches.abc .eff { grid-column: 3 / 5; }
-  .qa-touches.abc .ok { grid-column: 1 / 5; min-height: 54px; }
 
   /* ---------- Mode clair (bouton soleil / lune) : barre du haut et onglets restent marine ---------- */
   html:has(.ql.clair), html:has(.ql.clair) body { background: #eef1f4; }
@@ -311,7 +307,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql.clair .ql-dlg button.bleu { background: var(--ciel) !important; }
   .ql.clair .qa { background: #eef1f4; }
   .ql.clair .qa-pan { background: #fff; border-color: #d5dce2; }
-  .ql.clair .qa-pan h3, .ql.clair .qa-f > label, .ql.clair .qa-rcc em, .ql.clair .qa-box .u, .ql.clair .qa-c small, .ql.clair .qa-ecran span small { color: #5d6b78; }
+  .ql.clair .qa-pan h3, .ql.clair .qa-f > label, .ql.clair .qa-rcc em, .ql.clair .qa-box .u, .ql.clair .qa-c small { color: #5d6b78; }
   .ql.clair .qa-box, .ql.clair .qa-c, .ql.clair .qa-tick { background: #f4f6f8 !important; border-color: #cfd8e1 !important; color: #15212c !important; }
   .ql.clair .qa-box .vide { color: #a9b6c4; }
   .ql.clair .qa-box.act { border-color: var(--ciel) !important; }
@@ -327,7 +323,6 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql.clair .qa-tick.on { border-color: var(--vert) !important; background: rgba(29,138,78,.1) !important; }
   .ql.clair .qa-tick.on i { border-color: var(--vert); }
   .ql.clair .qa-vrb .v { background: #e9eef3; color: #5d6b78; border-color: #cfd8e1; }
-  .ql.clair .qa-ecran { background: #fff; }
   .ql.clair .qa-touches button { background: #e3eaf1 !important; color: #15212c !important; }
   .ql.clair .qa-touches button:active, .ql.clair .qa-touches.abc .on { background: #cde6f7 !important; }
   .ql.clair .qa-touches .eff { color: #b3261e !important; }
@@ -345,14 +340,11 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-clh h2 { position: static; flex: 1; min-width: 0; padding: 6px 0; line-height: 1.15; overflow-wrap: anywhere; }
     .ql-ops { grid-template-columns: 1fr; }
     .qa { display: flex; flex-direction: column; }
-    .qa-pave { flex: none; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+    .qa-pave { flex: none; }
     .qa-touches { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .qa-touches button { min-height: 60px; }
-    .qa-touches .ok { grid-column: 5 / 7; min-height: 60px; }
     .qa-touches.abc { grid-template-columns: repeat(10, minmax(0, 1fr)); }
     .qa-touches.abc button { min-height: 52px; font-size: 20px; }
-    .qa-touches.abc .eff { grid-column: auto / span 2; }
-    .qa-touches.abc .ok { grid-column: auto / span 2; }
   }
   @media (max-width: 999px) and (orientation: portrait) { .ql-abn .ql-phases { width: 40%; } }
   @media (max-width: 599px) {
@@ -389,13 +381,11 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-couche .qa-box { font-size: 18px; padding: 0 8px !important; }
     .qa-g4 { grid-template-columns: 1fr 1fr; } .qa-g4 > :last-child { grid-column: 1 / 3; }
     .qa-clr { grid-template-columns: 1fr; } .qa-clr .qa-c { height: 46px; }
-    .qa-pave { grid-template-columns: 1fr; }
-    .qa-ecran b { font-size: 24px; }
     .qa-touches button { min-height: 44px; font-size: 22px; }
-    .qa-touches .ok { grid-column: 1 / 7; min-height: 48px; }
+    .qa-touches .ok, .qa-touches .eff { font-size: 13px; letter-spacing: 0; padding: 0 !important; }
+    .qa-sg { gap: 4px; } .qa-neg { width: 32px; } .qa-sg .qa-box { padding: 0 6px !important; font-size: 20px; gap: 3px; }
     .qa-touches.abc { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .qa-touches.abc button { min-height: 42px; } .qa-touches.abc button small { display: none; }
-    .qa-touches.abc .ok { grid-column: auto / span 3; } .qa-touches.abc .eff { grid-column: auto / span 2; }
   }
   @media (max-width: 379px) { .ql-ic { width: 35px; height: 35px; } .ql-lang button { width: 34px; } .ql-avion b { font-size: 15px; } }
   @media (max-height: 500px) and (min-width: 600px) {
@@ -408,10 +398,8 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-cl { padding: 6px 10px; gap: 6px; }
     .qa { display: grid; grid-template-columns: 1fr 250px; padding: 6px; gap: 6px; }
     .qa-pave { display: flex; }
-    .qa-touches { grid-template-columns: repeat(4, 1fr); gap: 5px; } .qa-touches button { min-height: 0; font-size: 20px; } .qa-touches .ok { grid-column: 3 / 5; min-height: 0; font-size: 15px; }
+    .qa-touches { grid-template-columns: repeat(4, 1fr); gap: 5px; } .qa-touches button { min-height: 0; font-size: 20px; } .qa-touches .ok, .qa-touches .eff { font-size: 15px; }
     .qa-touches.abc { grid-template-columns: repeat(6, minmax(0, 1fr)); } .qa-touches.abc button { font-size: 16px; } .qa-touches.abc button small { display: none; }
-    .qa-touches.abc .ok, .qa-touches.abc .eff { grid-column: auto / span 2; }
-    .qa-ecran { padding: 4px 10px; } .qa-ecran b { font-size: 22px; } .qa-ecran span small { display: none; }
     .qa-pan { padding: 8px; gap: 6px; } .qa-box { height: 40px; font-size: 18px; } .qa-c { height: 38px; font-size: 14px; min-width: 42px; }
     .qa-lettre { width: 48px; height: 48px; font-size: 28px; } .qa-lettre small { display: none; }
     .qa-vrb .v { height: 40px; } .qa-tick { height: 40px; } .qa-clr .qa-c { height: 40px; }
