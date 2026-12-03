@@ -217,7 +217,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-g { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; overflow-y: auto; }
   .qa-pan { background: #12161c; border: 1px solid #1f252e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: none; }
   .qa-pan h3 { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #8b95a4; font-weight: 800; margin: 0; }
-  .qa-pan h3 span { flex: 1; }
+  .qa-pan h3 > span { flex: 1; }
   .qa-pan h3 small { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; }
   .qa-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .qa-f > label { font-size: 12px; color: #8b95a4; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -278,6 +278,28 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-clr .qa-ch { flex-wrap: nowrap; }
   .qa-clr .qa-pre { flex: none; min-width: 68px; }
   /* Pavé */
+  /* Terrain (LFOB ou autre code OACI), bouton Enregistrer et ATIS enregistrés (en réduit) */
+  .qa-pan h3 .qa-ter .qa-c { height: 36px; min-width: 64px; font-size: 15px; }
+  .qa-pan h3 .qa-ter .qa-c .ph { font-size: 13px; }
+  .qa-pan h3 .qa-ter .qa-c.act { background: #1e242d !important; color: #fff !important; box-shadow: inset 0 0 0 2px var(--ciel); }
+  .ql.clair .qa-pan h3 .qa-ter .qa-c.act { background: #fff !important; color: #000 !important; }
+  .qa-pan h3 .qa-ter .qa-c { flex-direction: row; gap: 3px; font-family: var(--mono); }
+  .qa-pan h3 .qa-ter .qa-c .cur { display: inline-block; width: 2px; height: 20px; background: var(--ciel); animation: qa-cl 1s steps(1) infinite; }
+  .qa-enr { height: 40px; padding: 0 14px !important; border-radius: 9px; background: var(--ciel) !important; color: #000 !important; font-weight: 800; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; flex: none; }
+  .qa-enr:disabled { opacity: .3; }
+  .qa-arch { display: flex; gap: 6px; align-items: center; overflow-x: auto; flex: none; padding-bottom: 2px; }
+  .qa-arch > span { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #8b95a4; flex: none; }
+  .qa-arch .qa-c { flex: none; height: 44px; font-size: 15px; }
+  .qa-arch .qa-c b { font-family: var(--mono); }
+  .qa-fiche { max-width: 480px; }
+  .qa-fiche .qa-fh { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .qa-fiche .qa-fh .qa-lettre { width: 58px; height: 58px; font-size: 34px; }
+  .qa-fiche .qa-fh div { display: block; } .qa-fiche .qa-fh b { display: block; font-size: 19px; } .qa-fiche .qa-fh small { color: #8b95a4; font-size: 13px; }
+  .qa-fiche dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0 0 18px; }
+  .qa-fiche dt { color: #8b95a4; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; align-self: center; }
+  .qa-fiche dd { margin: 0; font-family: var(--mono); font-size: 19px; font-weight: 700; }
+  .qa-touches button:disabled { opacity: .2; }
+  .ql.clair .qa-fiche .qa-fh small, .ql.clair .qa-fiche dt, .ql.clair .qa-arch > span { color: #5d6b78; }
   .qa-pave { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
   .qa-touches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: 1; min-height: 0; }
   .qa-touches button { background: #1e242d !important; border-radius: 12px; font-family: var(--mono) !important; font-size: 32px; min-height: 50px; color: #fff !important; }
@@ -430,6 +452,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-touches button { min-height: 44px; font-size: 22px; }
     /* Téléphone : place pour le bouton FR / EN, les flèches ‹ › du haut sont masquées (menu plein écran et SUIV. à la place) */
     .ql-nav { display: none !important; }
+    .qa-pan h3 { flex-wrap: wrap; } .qa-pan h3 > span { flex: 1 1 100%; } .qa-pan h3 .qa-ter { margin-right: auto; }
     .qa-touches .ok, .qa-touches .eff { font-size: 13px; letter-spacing: 0; padding: 0 !important; }
     .qa-sg { gap: 4px; } .qa-neg { width: 32px; } .qa-sg .qa-box { padding: 0 6px !important; font-size: 20px; gap: 3px; }
     .qa-touches.abc { grid-template-columns: repeat(7, minmax(0, 1fr)); }

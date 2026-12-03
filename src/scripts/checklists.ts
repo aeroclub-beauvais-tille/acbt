@@ -12,6 +12,7 @@ const ONGLETS: [Onglet, string][] = [['abn', 'ABN'], ['prevol', 'PRÉVOL'], ['op
 const CLE_ETAT = 'acbt-ql';
 const cleCoches = (im: string) => 'acbt-ql-coches-' + im;
 const CLE_ATIS = 'acbt-ql-atis';
+const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés sur l'appareil (feuilles papier rangées)
 
 const lire = <T>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? { ...def, ...JSON.parse(v) } : def; } catch { return def; } };
 const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou privé */ } };
@@ -56,7 +57,8 @@ export function demarrer() {
   let verifFin = false; // après une coche : si plus aucune ligne visible à cocher, retour au menu
   const finie = (o: string, _c: Checklist, _s: Set<number>) => { verifFin = o !== 'abn' && telephone(); };
   const ouverts = new Set<string>(); // blocs « Si … » dépliés (flèche bleue) ; repliés par défaut
-  let confirmer: null | { txt: string; ok: () => void } = null;
+  let confirmer: null | { txt: string; ok: () => void; bouton?: string } = null;
+  let vueAtis = 0; // ATIS enregistré affiché en grand (son numéro), 0 = aucun
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];
@@ -108,7 +110,8 @@ export function demarrer() {
     <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(tr(DONNEES.t))}</h2></div>${ops()}</div>` : checklist(o))}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${tr(l)}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
-    ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${T('Effacer', 'Clear')}</button></div></div></div>` : ''}`;
+    ${vueAtis && enAtis ? fiche() : ''}
+    ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${esc(confirmer.bouton || T('Effacer', 'Clear'))}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
     if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -176,13 +179,27 @@ export function demarrer() {
   /* ---------- ATIS ---------- */
   type Couche = { t: string; h: string };
   const ATIS0 = {
-    lang: 'fr', act: 'info', info: '', heure: '', p1: '', p2: '', tl: '', rcc: '', wd: '', wf: '', wg: '', vrb: false, vf: '', vt: '', pz: '',
+    lang: 'fr', act: 'info', id: 0, ter: '', info: '', heure: '', p1: '', p2: '', tl: '', rcc: '', wd: '', wf: '', wg: '', vrb: false, vf: '', vt: '', pz: '',
     visi10: false, visi: '', cavok: false, nsc: false, couches: [{ t: '', h: '' }] as Couche[], t: '', td: '', qnh: '',
     mer: false, cqnh: '', xpdr: '', pa: '',
   };
-  const A = lire(CLE_ATIS, ATIS0);
+  const A = lire(CLE_ATIS, structuredClone(ATIS0)); // copie : ATIS0 reste la feuille vierge
   if (!Array.isArray(A.couches) || !A.couches.length) A.couches = [{ t: '', h: '' }];
   const sauverAtis = () => ecrire(CLE_ATIS, A);
+  // Terrain : vide ou LFOB = Beauvais (pistes, niveaux et points d'attente proposés) ; autre code OACI = saisie libre
+  const autre = () => !!A.ter && A.ter !== 'LFOB';
+  type Fiche = typeof ATIS0 & { id: number };
+  let archive: Fiche[] = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_ARCHIVE) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
+  const sauverArchive = () => ecrire(CLE_ARCHIVE, archive);
+  const remplie = (x: Fiche) => !!(x.info || x.heure || x.qnh || x.wd || x.t);
+  const copie = (): Fiche => { const x = structuredClone(A) as Fiche; delete (x as Record<string, unknown>).act; delete (x as Record<string, unknown>).lang; return x; };
+  // Ranger la feuille en cours (la plus récente en premier, 30 au plus)
+  function ranger() {
+    const x = copie(); if (!remplie(x)) return false;
+    x.id = A.id || Date.now();
+    archive = [x, ...archive.filter((y) => y.id !== x.id)].slice(0, 30); sauverArchive(); return true;
+  }
+  const nouvelleFeuille = () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); };
   const T = (fr: string, en: string) => A.lang === 'en' ? en : fr;
   // Checklists en anglais : traduction tirée de src/data/checklists-en.ts (un texte absent reste en français)
   const tr = (s: string) => A.lang === 'en' ? (EN[s] ?? s) : s;
@@ -190,9 +207,18 @@ export function demarrer() {
   const PA = ['P', 'A', 'N1', 'H', 'H04'];
   const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
   // Champs remplis au pavé : nombre de chiffres qui fait passer tout seul à la case suivante (0 = bouton Suivant)
-  const LONG: Record<string, number> = { pz: 2, heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
-  const LETTRES = new Set(['info', 'pa']);
-  const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
+  const LONG: Record<string, number> = { tl: 3, pz: 2, heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
+  const LETTRES = new Set(['info', 'pa', 'ter']);
+  // Chiffres possibles à cette position (heure : 00:00 à 23:59 ; RWYCC : 0 à 6)
+  const permis = (k: string, w: string, t: string) => {
+    const n = +t;
+    if (k === 'rcc') return n <= 6;
+    if (k !== 'heure') return true;
+    return w.length === 0 ? n <= 2 : w.length === 1 ? (w[0] !== '2' || n <= 3) : w.length === 2 ? n <= 5 : true;
+  };
+  // Ce que la prochaine touche complète (case vide si on vient d'y revenir ou si elle est pleine)
+  const saisie = (k: string) => { const w = neuf ? '' : val(k).replace('-', ''); return w.length >= (LONG[k] || 5) ? '' : w; };
+  const ordre = () => ['info', 'heure', ...(autre() ? ['pz', 'tl'] : []), 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
   const NOMS: Record<string, [string, string]> = {
@@ -205,6 +231,7 @@ export function demarrer() {
   const montre = (k: string, v = val(k)): string => {
     if (!v) return '';
     if (k === 'heure') return v.length > 2 ? v.slice(0, 2) + ':' + v.slice(2) : v;
+    if (k === 'tl') return 'FL' + v;
     if (k === 'rcc') return v.split('').join('/');
     if (k === 't' || k === 'td') return v.startsWith('-') ? '−' + v.slice(1) : '+' + v;
     return v;
@@ -212,7 +239,7 @@ export function demarrer() {
   const unite: Record<string, string> = { heure: 'UTC', tl: 'FL', wd: '°', wf: 'kt', wg: 'kt', vf: '°', vt: '°', visi: 'm', t: '°C', td: '°C', qnh: 'hPa', cqnh: 'hPa' };
   const box = (k: string, extra = '', dis = false) => {
     const v = montre(k), act = A.act === k;
-    return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${/^h\d$/.test(k) ? '<span class="u">ft</span>' : unite[k] && !/^(vf|vt|rcc)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
+    return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${/^h\d$/.test(k) ? '<span class="u">ft</span>' : unite[k] && !/^(vf|vt|rcc|tl)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
   };
   // Température : bouton « − » à côté de la case pour une valeur négative (plus de touche ± sur le pavé)
   const signe = (k: string) => `<div class="qa-sg">${box(k)}<button class="qa-c qa-neg ${val(k).startsWith('-') ? 'on' : ''}" data-a="neg" data-v="${k}" aria-label="${T('Valeur négative', 'Negative value')}">−</button></div>`;
@@ -227,15 +254,23 @@ export function demarrer() {
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
     const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
-    const gauche = `<section class="qa-pan">
-      <h3><span>ATIS Beauvais · 118.380</span><small>${T('Touchez une case pour y revenir', 'Tap a box to go back')}</small></h3>
+    const ailleurs = autre();
+    // Case libre façon « AUTRE » (autre piste, autre terrain) remplie au pavé
+    const bouton = (k: 'pz' | 'ter') => {
+      const v = k === 'ter' && !ailleurs && A.act !== k ? '' : A[k];
+      return `<button class="qa-c ${A.act === k ? 'act' : ''}" data-a="champ" data-v="${k}">${v ? esc(v) : A.act === k ? '' : `<span class="ph">${T('AUTRE', 'OTHER')}</span>`}${A.act === k ? '<span class="cur"></span>' : ''}</button>`;
+    };
+    const libre = (k: 'pz' | 'ter') => `<div class="qa-paire qa-pz">${bouton(k)}</div>`;
+    const rangees = archive.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${archive.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.ter || 'LFOB')} ${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
+    const gauche = `${rangees}<section class="qa-pan">
+      <h3><span>ATIS ${ailleurs ? esc(A.ter) : 'Beauvais · 118.380'}</span><div class="qa-paire qa-ter">${chip('LFOB', !ailleurs && A.act !== 'ter', 'ter-lfob')}${bouton('ter')}</div><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button></h3>
       <div class="qa-rang">
         <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}<div class="qa-paire qa-pz"><button class="qa-c ${A.act === 'pz' ? 'act' : ''}" data-a="champ" data-v="pz">${A.pz ? esc(A.pz) : A.act === 'pz' ? '' : `<span class="ph">${T('AUTRE', 'OTHER')}</span>`}${A.act === 'pz' ? '<span class="cur"></span>' : ''}</button></div></div>`)}
+        ${ailleurs ? F(T('Piste en service', 'Runway in use'), libre('pz')) : F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${libre('pz')}</div>`)}
       </div>
       <div class="qa-rang">
-        ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
+        ${F(T('Niv. transition', 'Trans. level'), ailleurs ? box('tl') : `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`, ailleurs ? 'width:130px' : '')}
         ${F('RWYCC', `<div class="qa-rcc">${rcc}</div>`)}
       </div>
       <div class="qa-g3">${F(T('Vent °', 'Wind °'), box('wd'))}${F(T('Force', 'Speed'), box('wf'))}${F(T('Rafales', 'Gusts'), box('wg'))}</div>
@@ -247,23 +282,47 @@ export function demarrer() {
       ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages ${A.cavok ? 'cav' : ''}">${A.cavok ? '' : couches}<div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div></div>`)}
       <div class="qa-g3">${F('T°', signe('t'))}${F(T('Point de rosée', 'Dew point'), signe('td'))}${F('QNH', box('qnh'))}</div>
     </section>
-    <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
+    <section class="qa-pan"><h3><span>${ailleurs ? T('Clairance', 'Clearance') : T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
       <div class="qa-clr">
-        ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${['3430', '7040'].map((x) => chip(x, A.xpdr === x, 'xpdr-pre', x, 'qa-pre')).join('')}</div>`)}
-        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${PA.map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), !!A.pa && !PA.includes(A.pa), 'pa-autre')}</div>`)}
+        ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${(ailleurs ? [] : ['3430', '7040']).map((x) => chip(x, A.xpdr === x, 'xpdr-pre', x, 'qa-pre')).join('')}</div>`)}
+        ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${(ailleurs ? [] : PA).map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), !!A.pa && !PA.includes(A.pa), 'pa-autre')}</div>`)}
       </div>
     </section>`;
     const k = A.act;
     const lettres = LETTRES.has(k);
     const touches = lettres
       ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`
-      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button data-a="t" data-v="0">0</button><button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
+      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-a="t" data-v="${n}" ${permis(k, saisie(k), String(n)) ? '' : 'disabled'}>${n}</button>`).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
     return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave">${touches}</section></div>`;
+  }
+
+  // ATIS enregistré, relu en grand (comme la feuille papier)
+  function fiche() {
+    const x = archive.find((y) => y.id === vueAtis);
+    if (!x) return '';
+    const m = (k: string, v: string) => montre(k, v);
+    const loin = !!x.ter && x.ter !== 'LFOB';
+    const pistes = [x.p2, x.p1, x.pz].filter(Boolean).join(' / ');
+    const nuages = x.cavok ? 'CAVOK' : [...x.couches.filter((c) => c.t || c.h).map((c) => `${c.t || '?'} ${c.h ? c.h + ' ft' : ''}`.trim()), x.nsc ? 'NSC' : ''].filter(Boolean).join(' · ');
+    const vent = x.wd || x.wf ? `${x.wd || '---'}° ${x.wf || '--'} kt${x.wg ? ' G' + x.wg : ''}${x.vrb ? ` (${x.vf || '?'}V${x.vt || '?'})` : ''}` : '';
+    const L: [string, string][] = [
+      [T('Pistes', 'Runway'), pistes], [T('Niv. transition', 'Trans. level'), x.tl ? 'FL' + x.tl : ''], ['RWYCC', m('rcc', x.rcc)],
+      [T('Vent', 'Wind'), vent], [T('Visibilité', 'Visibility'), x.cavok ? '' : x.visi10 ? '≥ 10 km' : x.visi ? x.visi + ' m' : ''], [T('Nuages', 'Clouds'), nuages],
+      [T('T° / Point de rosée', 'Temp / Dew point'), x.t || x.td ? `${m('t', x.t) || '?'} / ${m('td', x.td) || '?'} °C` : ''], ['QNH', x.qnh ? x.qnh + ' hPa' : ''],
+      [T('Transpondeur', 'Squawk'), x.xpdr], [T('Point d’attente', 'Holding point'), x.pa],
+    ];
+    const d = new Date(x.id);
+    const quand = d.toLocaleString(A.lang === 'en' ? 'en-GB' : 'fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `<div class="ql-voile"><div class="ql-dlg qa-fiche" role="dialog">
+      <div class="qa-fh"><span class="qa-lettre">${esc(x.info || '?')}</span><div><b>ATIS ${loin ? esc(x.ter) : 'Beauvais'}</b><small>${x.heure ? m('heure', x.heure) + ' UTC' : ''}${T(' · enregistré le ', ' · saved ')}${quand}</small></div></div>
+      <dl>${L.filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <div><button data-a="atis-suppr">${T('Supprimer', 'Delete')}</button><button data-a="atis-rouvrir">${T('Rouvrir', 'Reopen')}</button><button class="bleu" data-a="atis-fermer">${T('Fermer', 'Close')}</button></div>
+    </div></div>`;
   }
 
   function suivant() {
     const l = ordre();
-    if (A.act === 'pz') { A.act = 'rcc'; neuf = true; return; }
+    if (A.act === 'pz' && !autre()) { A.act = 'rcc'; neuf = true; return; }
     const i = l.indexOf(A.act);
     A.act = l[(i + 1) % l.length];
     neuf = true;
@@ -274,15 +333,16 @@ export function demarrer() {
     const k = A.act;
     let v = val(k);
     if (t === 'ok') { suivant(); return; }
+    if (/^\d$/.test(t) && !permis(k, saisie(k), t)) return;
     if (t === 'pm' || t === 'eff') neuf = false;
     else if (neuf) { v = ''; neuf = false; }
     if (t === 'eff') { poser(k, v.slice(0, -1).replace(/^-$/, '')); return; }
     if (t === 'pm') { if (k === 't' || k === 'td') poser(k, v.startsWith('-') ? v.slice(1) : '-' + v); return; }
+    if (k === 'ter') { if (v.length >= 4) v = ''; A.ter = v + t; if (A.ter.length === 4) { A.act = 'info'; neuf = true; if (autre()) { A.p1 = ''; A.p2 = ''; } } return; }
     if (LETTRES.has(k)) { poser(k, t); suivant(); return; }
     const max = LONG[k] || 5;
     const chiffres = v.replace('-', '');
     if (chiffres.length >= max) v = v.startsWith('-') ? '-' : ''; // case pleine : on recommence la saisie
-    if (k === 'rcc' && Number(t) > 6) return; // codes de 0 à 6
     v += t;
     if (k === 'visi') A.visi10 = false;
     poser(k, v);
@@ -370,6 +430,23 @@ export function demarrer() {
       case 'plus-couche': A.couches.push({ t: '', h: '' }); A.act = 'h' + (A.couches.length - 1); break;
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
       case 'tl': A.tl = A.tl === v ? '' : v; break;
+      case 'ter-lfob': A.ter = ''; if (A.act === 'ter' || A.act === 'pz' || A.act === 'tl') A.act = 'info'; break;
+      // Enregistrer : la feuille est rangée (en réduit, en haut) et une nouvelle feuille vierge s'ouvre, comme sur papier
+      case 'atis-enr': if (ranger()) nouvelleFeuille(); break;
+      case 'atis-voir': vueAtis = +v; break;
+      case 'atis-fermer': vueAtis = 0; break;
+      case 'atis-rouvrir': {
+        const x = archive.find((y) => y.id === vueAtis); vueAtis = 0; if (!x) break;
+        ranger(); // la feuille en cours n'est pas perdue
+        archive = archive.filter((y) => y.id !== x.id); sauverArchive();
+        Object.assign(A, structuredClone(ATIS0), structuredClone(x), { lang: A.lang, act: 'info' });
+        break;
+      }
+      case 'atis-suppr': {
+        const id = vueAtis;
+        confirmer = { txt: T('Supprimer cet ATIS enregistré ?', 'Delete this saved ATIS?'), bouton: T('Supprimer', 'Delete'), ok: () => { archive = archive.filter((y) => y.id !== id); sauverArchive(); vueAtis = 0; } };
+        break;
+      }
       case 'neg': A.act = v; neuf = false; touche('pm'); break;
       case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
       // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
@@ -398,7 +475,7 @@ export function demarrer() {
   });
   // Clavier physique (ordinateur) dans l'onglet ATIS
   addEventListener('keydown', (e) => {
-    if (etat.onglet !== 'atis' || confirmer || fenetrePartage) return;
+    if (etat.onglet !== 'atis' || confirmer || fenetrePartage || vueAtis) return;
     const k = e.key;
     if (/^[0-9]$/.test(k) && !LETTRES.has(A.act)) touche(k);
     else if (/^[a-z]$/i.test(k) && LETTRES.has(A.act)) touche(k.toUpperCase());
