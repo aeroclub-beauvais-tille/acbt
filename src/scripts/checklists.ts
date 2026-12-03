@@ -14,6 +14,8 @@ const CLE_ATIS = 'acbt-ql-atis';
 
 const lire = <T>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? { ...def, ...JSON.parse(v) } : def; } catch { return def; } };
 const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou privé */ } };
+// Retour à la ligne voulu dans une ligne de checklist : \n dans le texte
+const br = (s: string) => esc(s).replace(/\n/g, '<br>');
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const ICO: Record<string, string> = {
@@ -147,7 +149,7 @@ export function demarrer() {
     ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${esc(k)}</span></span>${v ? `<span class="v"><span>${esc(v)}</span></span>` : ''}</span></button>`;
+      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(k)}</span></span>${v ? `<span class="v"><span>${br(v)}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
       : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()

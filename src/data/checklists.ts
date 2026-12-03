@@ -141,7 +141,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
     cl('Essais moteur', [
       ['Freins', 'Serrés'], ['Phare de roulage', 'OFF'], ['Pression et température huile', 'Contrôlées'],
       ['Réchauffage carburateur', 'OFF (poussée)'], ['Régime moteur', '1800 tr/min'], ['Dépression gyro', 'Contrôlée'],
-      ['Essais magnétos Both › L › Both › R › Both', 'Chute < 125 tr/min, delta max 50'],
+      ['Essais magnétos\nBoth › L › R › Both', 'Chute < 125 tr/min\nDelta max 50 tr/min'],
       ['Réchauffage carburateur', 'Essayé et repoussé froid'], ['Ralenti', 'Stable 600/800 tr/min'],
       ['Régime moteur', '1200 tr/min'], ['Freins', 'Desserrés'],
     ]),
