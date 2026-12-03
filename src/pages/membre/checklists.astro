@@ -155,6 +155,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-vide { flex: 1; display: grid; place-items: center; color: var(--gris); padding: 30px; text-align: center; font-size: 17px; }
 
   /* OPS */
+  .ql-menu-btn, .ql-clh.ql-tel { display: none; }
+  .ql-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .ql-col > .ql-clh { margin: 8px 8px 0; }
   .ql-ops { flex: 1; min-width: 0; padding: 14px 18px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0 16px; grid-auto-rows: max-content; align-content: start; align-items: start; }
   .ql-carte { background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; break-inside: avoid; margin-bottom: 16px; }
   .ql-carte h3 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gris); padding: 12px 14px 8px; margin: 0; }
@@ -330,8 +333,11 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   /* ---------- Responsive ---------- */
   @media (max-width: 999px) {
     .qa-nuages, .qa-nuages.cav { grid-template-columns: 1fr; } .qa-nh { grid-row: auto; grid-column: 1; } .qa-nh .qa-c { flex: 1; } .qa-couche .qa-c { font-size: 15px; }
-    .ql-phases.cl-liste { display: none; }
-    .ql-puces { display: flex; }
+    /* Liste des checklists en plein écran (bouton ‹ du titre), comme l'appli e-QRH */
+    .ql-lm:not(.menu) .ql-phases.cl-liste { display: none; }
+    .ql-lm.menu .ql-phases.cl-liste { width: 100%; border-right: 0; }
+    .ql-lm.menu > :not(.ql-phases) { display: none; }
+    .ql-menu-btn, .ql-clh.ql-tel { display: flex; }
     .ql-ops { grid-template-columns: 1fr; }
     .qa { display: flex; flex-direction: column; }
     .qa-pave { flex: none; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
