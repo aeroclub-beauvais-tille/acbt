@@ -265,12 +265,12 @@ export function demarrer() {
     const rangees = archive.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${archive.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
     const gauche = `${rangees}<section class="qa-pan">
       <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button></h3>
-      <div class="qa-rang">
-        <button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
-        ${F(T('Heure', 'Time'), box('heure'), 'width:150px')}
-        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${libre('pz')}</div>`)}
+      <div class="qa-rang qa-col3 qa-r1">
+        <div class="qa-lh"><button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
+        ${F(T('Heure', 'Time'), box('heure'))}</div>
+        ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang qa-pistes" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${libre('pz')}</div>`)}
       </div>
-      <div class="qa-rang">
+      <div class="qa-rang qa-col3">
         ${F(T('Niv. transition', 'Trans. level'), `<div class="qa-paire">${['060', '070'].map((x) => chip('FL' + x, A.tl === x, 'tl', x)).join('')}</div>`)}
         ${F('RWYCC', `<div class="qa-rcc">${rcc}</div>`)}
       </div>

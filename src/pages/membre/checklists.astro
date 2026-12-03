@@ -249,6 +249,25 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-c { white-space: nowrap; }
   .qa-paire .qa-c.on { background: var(--ciel) !important; }
   .qa-rcc { display: flex; align-items: center; gap: 4px; }
+  /* Lettre + heure, pistes, niveau de transition et RWYCC : mêmes 3 colonnes que Vent / Force / Rafales */
+  .qa-lh { display: flex; gap: 10px; align-items: flex-end; } .qa-lh .qa-f { width: 150px; }
+  /* Téléphone : lettre + heure sur une ligne, puis pistes sur les 3 colonnes ; RWYCC sous Force + Rafales */
+  @media (max-width: 599px) {
+    .qa-col3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+    .qa-r1 > * { grid-column: 1 / 4; } .qa-col3:not(.qa-r1) > :last-child { grid-column: 2 / 4; }
+    .qa-pistes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px !important; }
+    .qa-pistes .qa-paire .qa-c, .qa-col3 .qa-paire .qa-c { flex: 1; min-width: 0; padding: 0 2px !important; } .qa-pistes .qa-pz .qa-c { min-width: 0; }
+    .qa-col3 .qa-rcc .qa-box { flex: 1; width: auto; }
+  }
+  @media (min-width: 600px) {
+    .qa-col3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
+    .qa-r1 > :last-child { grid-column: 2 / 4; }
+    .qa-lh .qa-f { width: auto; flex: 1; min-width: 0; }
+    .qa-pistes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .qa-pistes .qa-paire .qa-c { flex: 1; min-width: 0; } .qa-pistes .qa-pz .qa-c { min-width: 0; }
+    .qa-col3 .qa-paire .qa-c { flex: 1; min-width: 0; }
+    .qa-col3 .qa-rcc .qa-box { flex: 1; width: auto; }
+  }
   .qa-rcc .qa-box { width: 48px; justify-content: center; padding: 0 !important; }
   .qa-rcc em { font-style: normal; color: #8b95a4; font-size: 22px; }
   .qa-tick { display: flex; align-items: center; gap: 10px; height: 46px; border-radius: 9px; padding: 0 12px !important; background: #1e242d !important; border: 1.5px solid #2b323c !important; font-weight: 700; font-size: 16px; width: 100%; white-space: nowrap; color: #fff !important; }
