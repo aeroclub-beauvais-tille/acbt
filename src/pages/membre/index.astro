@@ -1066,8 +1066,9 @@ const outilsAdmin = [
   .av-md .fiche > header { display: none; }
   .fiche-act { display: flex; gap: 10px; margin-bottom: 14px; }
   .ql-ouvrir { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 16px; border-radius: 12px; background: var(--navy); border: 1px solid var(--navy); color: #fff; text-decoration: none; box-shadow: var(--shadow); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ql-ouvrir { border-color: var(--accent-line); } }
-  :root[data-theme="dark"] .ql-ouvrir { border-color: var(--accent-line); }
+  /* Mode nuit : même style que les autres boutons de la fiche (Signalements en cours) */
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ql-ouvrir { background: var(--surface); border-color: var(--line); color: var(--ink); } }
+  :root[data-theme="dark"] .ql-ouvrir { background: var(--surface); border-color: var(--line); color: var(--ink); }
   .ql-ouvrir svg { width: 26px; height: 26px; flex: none; color: var(--yellow); }
   .ql-ouvrir b { display: block; font-size: 1rem; }
   .ql-ouvrir small { display: block; font-size: .78rem; opacity: .75; font-weight: 600; }
