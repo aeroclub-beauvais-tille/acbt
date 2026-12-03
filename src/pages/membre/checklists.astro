@@ -279,12 +279,6 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-clr .qa-pre { flex: none; min-width: 68px; }
   /* Pavé */
   /* Terrain (LFOB ou autre code OACI), bouton Enregistrer et ATIS enregistrés (en réduit) */
-  .qa-pan h3 .qa-ter .qa-c { height: 36px; min-width: 64px; font-size: 15px; }
-  .qa-pan h3 .qa-ter .qa-c .ph { font-size: 13px; }
-  .qa-pan h3 .qa-ter .qa-c.act { background: #1e242d !important; color: #fff !important; box-shadow: inset 0 0 0 2px var(--ciel); }
-  .ql.clair .qa-pan h3 .qa-ter .qa-c.act { background: #fff !important; color: #000 !important; }
-  .qa-pan h3 .qa-ter .qa-c { flex-direction: row; gap: 3px; font-family: var(--mono); }
-  .qa-pan h3 .qa-ter .qa-c .cur { display: inline-block; width: 2px; height: 20px; background: var(--ciel); animation: qa-cl 1s steps(1) infinite; }
   .qa-enr { height: 40px; padding: 0 14px !important; border-radius: 9px; background: var(--ciel) !important; color: #000 !important; font-weight: 800; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; flex: none; }
   .qa-enr:disabled { opacity: .3; }
   .qa-arch { display: flex; gap: 6px; align-items: center; overflow-x: auto; flex: none; padding-bottom: 2px; }
@@ -452,7 +446,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-touches button { min-height: 44px; font-size: 22px; }
     /* Téléphone : place pour le bouton FR / EN, les flèches ‹ › du haut sont masquées (menu plein écran et SUIV. à la place) */
     .ql-nav { display: none !important; }
-    .qa-pan h3 { flex-wrap: wrap; } .qa-pan h3 > span { flex: 1 1 100%; } .qa-pan h3 .qa-ter { margin-right: auto; }
+    .qa-pan h3 { flex-wrap: wrap; } .qa-pan h3 > span { flex: 1 1 100%; }
     .qa-touches .ok, .qa-touches .eff { font-size: 13px; letter-spacing: 0; padding: 0 !important; }
     .qa-sg { gap: 4px; } .qa-neg { width: 32px; } .qa-sg .qa-box { padding: 0 6px !important; font-size: 20px; gap: 3px; }
     .qa-touches.abc { grid-template-columns: repeat(7, minmax(0, 1fr)); }
