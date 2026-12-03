@@ -205,17 +205,21 @@ export function demarrer() {
   const PA = ['P', 'A', 'N1', 'H', 'H04'];
   const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
   // Champs remplis au pavé : nombre de chiffres qui fait passer tout seul à la case suivante (0 = bouton Suivant)
-  const LONG: Record<string, number> = { pz: 2, heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
+  const LONG: Record<string, number> = { t: 2, td: 2, pz: 2, heure: 4, rcc: 3, wd: 3, wf: 2, wg: 2, vf: 3, vt: 3, qnh: 4, cqnh: 4, xpdr: 4, info: 1, pa: 1 };
   const LETTRES = new Set(['info', 'pa']);
   // Chiffres possibles à cette position (heure : 00:00 à 23:59 ; RWYCC : 0 à 6)
   const permis = (k: string, w: string, t: string) => {
     const n = +t;
     if (k === 'rcc') return n <= 6;
+    if (k === 't' || k === 'td') return w.length > 0 || n <= 4; // −49 à +49 °C (signe avec le bouton « − »)
+    if (k === 'qnh') return w.length > 0 || [0, 1, 9].includes(n); // 1013, 0998 ou 998
     if (k !== 'heure') return true;
     return w.length === 0 ? n <= 2 : w.length === 1 ? (w[0] !== '2' || n <= 3) : w.length === 2 ? n <= 5 : true;
   };
   // Ce que la prochaine touche complète (case vide si on vient d'y revenir ou si elle est pleine)
-  const saisie = (k: string) => { const w = neuf ? '' : val(k).replace('-', ''); return w.length >= (LONG[k] || 5) ? '' : w; };
+  // QNH commençant par 9 : 3 chiffres (998) ; sinon 4 (1013, 0998)
+  const longueur = (k: string, w: string) => k === 'qnh' && w.startsWith('9') ? 3 : LONG[k] || 0;
+  const saisie = (k: string) => { const w = neuf ? '' : val(k).replace('-', ''); return w.length >= (longueur(k, w) || 5) ? '' : w; };
   const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
@@ -334,13 +338,13 @@ export function demarrer() {
     if (t === 'eff') { poser(k, v.slice(0, -1).replace(/^-$/, '')); return; }
     if (t === 'pm') { if (k === 't' || k === 'td') poser(k, v.startsWith('-') ? v.slice(1) : '-' + v); return; }
     if (LETTRES.has(k)) { poser(k, t); suivant(); return; }
-    const max = LONG[k] || 5;
+    const max = longueur(k, v.replace('-', '')) || 5;
     const chiffres = v.replace('-', '');
     if (chiffres.length >= max) v = v.startsWith('-') ? '-' : ''; // case pleine : on recommence la saisie
     v += t;
     if (k === 'visi') A.visi10 = false;
     poser(k, v);
-    if (LONG[k] && v.replace('-', '').length >= LONG[k]) suivant();
+    if (longueur(k, v.replace('-', '')) && v.replace('-', '').length >= longueur(k, v.replace('-', ''))) suivant();
   }
 
   /* ---------- Actions ---------- */
