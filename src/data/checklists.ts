@@ -125,7 +125,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Régime moteur', 'Maxi 1200 tr/min'], ['Pression d’huile monte', 'Vérifiée - OK'],
       [o.pompeApres, 'OFF, pression contrôlée'], ['Alternateur', 'ON, charge contrôlée'],
       { si: 'Si la pression d’huile ne monte pas dans les 30 secondes', l: [['Mixture', 'Étouffoir'], ['Magnétos', 'OFF'], ['Batterie', 'OFF']] },
-      { note: 'Si feu moteur : voir [[procédure d’urgence|feu-en-vol]]. Moteur noyé : voir [[onglet ABN|moteur-noye-au-demarrage]].' },
+      { note: 'Si feu moteur : voir [[procédure d’urgence|feu-moteur]]. Moteur noyé : voir [[onglet ABN|moteur-noye-au-demarrage]].' },
     ]),
     cl('Après mise en route', [
       ['Pression d’huile', 'Vérifiée'], ['Contact magnétos', 'Both'], ['Régime moteur', '1200 tr/min'], ['Alternateur', 'ON'],
@@ -235,14 +235,14 @@ const abnRobin: Groupe[] = [
     ]),
   ] },
   { g: 'Feu / fumée', cl: [
-    cl('Feu en vol', [
+    cl('Feu moteur', [
       ['Robinet essence', 'Fermé'], ['Régime', 'Plein gaz'], ['Contact magnétos', 'OFF dès l’arrêt moteur'],
       ['C/L Atterrissage moteur en panne', 'Effectuer'],
     ]),
     cl('Fumée en vol', [
       ['Disjoncteurs', 'Vérifier s’ils sont tous enclenchés'], ['Servitudes électriques', 'Toutes coupées'], ['Alternateur', 'OFF'], ['Batterie', 'OFF'],
       { si: 'Si la fumée disparaît', l: [['Servitudes', 'Rebrancher une à une'], ['Circuit en défaut détecté', 'OFF']] },
-      { si: 'Si la fumée ne disparaît pas', l: [['Batterie', 'ON'], ['Radio', 'ON'], ['Procédure feu en vol', 'Effectuer']] },
+      { si: 'Si la fumée ne disparaît pas', l: [['Batterie', 'ON'], ['Radio', 'ON'], ['Procédure feu moteur', 'Effectuer']] },
     ]),
   ] },
   { g: 'Électrique', cl: [
@@ -409,11 +409,11 @@ const d120: Famille = {
       ]),
     ] },
     { g: 'Feu / fumée', cl: [
-      cl('Feu en vol', [['Robinet essence', 'Fermé'], ['Régime', 'Plein gaz'], ['Contacts magnétos', 'OFF dès l’arrêt moteur'], ['C/L Atterrissage moteur en panne', 'Effectuer']]),
+      cl('Feu moteur', [['Robinet essence', 'Fermé'], ['Régime', 'Plein gaz'], ['Contacts magnétos', 'OFF dès l’arrêt moteur'], ['C/L Atterrissage moteur en panne', 'Effectuer']]),
       cl('Fumée en vol', [
         ['Servitudes électriques', 'Toutes coupées'], ['Batterie', 'OFF'], ['Cabine', 'Ventiler'],
         { si: 'Si la fumée disparaît', l: [['Servitudes', 'Rebrancher une à une'], ['Circuit en défaut détecté', 'OFF']] },
-        { si: 'Si la fumée ne disparaît pas', l: [['Batterie', 'ON'], ['Radio', 'ON'], ['Procédure feu en vol', 'Effectuer']] },
+        { si: 'Si la fumée ne disparaît pas', l: [['Batterie', 'ON'], ['Radio', 'ON'], ['Procédure feu moteur', 'Effectuer']] },
       ]),
     ] },
     { g: 'Électrique', cl: [
