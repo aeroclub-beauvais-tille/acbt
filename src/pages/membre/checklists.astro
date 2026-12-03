@@ -335,6 +335,15 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-lm:not(.menu) .ql-phases.cl-liste { display: none; }
     .ql-lm.menu .ql-phases.cl-liste { width: 100%; border-right: 0; }
     .ql-lm.menu > :not(.ql-phases) { display: none; }
+    /* Menu plein écran (façon e-QRH) : lignes hautes en tuiles séparées, checklist en cours en noir bien marquée */
+    .ql-lm.menu .ql-phases { padding: 4px 10px 20px; background: var(--marine); }
+    .ql-lm.menu .ql-ph { min-height: 58px; font-size: 17px; margin-bottom: 6px; background: var(--onglet) !important; border: 1.5px solid transparent !important; border-radius: 8px; padding: 0 14px !important; }
+    .ql-lm.menu .ql-ph .n { font-size: 13px; }
+    .ql-lm.menu .ql-ph.cur { background: #000 !important; border-color: var(--ciel) !important; }
+    .ql-lm.menu .ql-grp { padding-left: 4px; }
+    .ql.clair .ql-lm.menu .ql-phases { background: #f2f5f8; }
+    .ql.clair .ql-lm.menu .ql-ph { background: #fff !important; border-color: #d5dde6 !important; }
+    .ql.clair .ql-lm.menu .ql-ph.cur { background: #e3f2fc !important; border-color: var(--ciel) !important; }
     .ql-menu-btn, .ql-clh.ql-tel { display: flex; }
     /* Titre dans le flux : un titre long passe à la ligne sans déborder du cadre */
     .ql-clh h2 { position: static; flex: 1; min-width: 0; padding: 6px 0; line-height: 1.15; overflow-wrap: anywhere; }
