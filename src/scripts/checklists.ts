@@ -44,6 +44,10 @@ export function demarrer() {
   let abnDetail = false;
   // Téléphone / tablette en portrait : liste des checklists en plein écran (comme l'appli e-QRH), ouverte par le titre
   let menuCl = false;
+  // Téléphone (menu plein écran) : une checklist terminée ramène au menu, comme l'e-QRH
+  const telephone = () => matchMedia('(max-width: 999px)').matches;
+  let verifFin = false; // après une coche : si plus aucune ligne visible à cocher, retour au menu
+  const finie = (o: string, _c: Checklist, _s: Set<number>) => { verifFin = o !== 'abn' && telephone(); };
   const ouverts = new Set<string>(); // blocs « Si … » dépliés (flèche bleue) ; repliés par défaut
   let confirmer: null | { txt: string; ok: () => void } = null;
 
@@ -305,11 +309,13 @@ export function demarrer() {
         const c = choisie(o)!; const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); const n = +v;
         s.has(n) ? s.delete(n) : s.add(n);
         coches[cle] = [...s];
+        finie(o, c, s);
         break;
       }
       case 'item-suiv': {
         const c = choisie(o); if (!c || ligneCourante < 0) break;
         const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); s.add(ligneCourante); coches[cle] = [...s];
+        finie(o, c, s);
         break;
       }
       case 'raz-cl': { const c = choisie(o); if (c) delete coches[o + ':' + c.id]; break; }
@@ -317,6 +323,7 @@ export function demarrer() {
         const c = choisie(o)!; coches[o + ':' + c.id] = Array.from({ length: nbLignes(c) }, (_, k) => k);
         const l = toutes(o); const i = l.indexOf(c);
         if (o !== 'abn' && i < l.length - 1) etat.sel[o] = l[i + 1].id;
+        if (o !== 'abn' && telephone()) menuCl = true;
         break;
       }
       case 'prec': case 'suiv': {
@@ -359,6 +366,16 @@ export function demarrer() {
     }
     if (a !== 't' && A.act !== avant) neuf = true;
     sauver(); sauverAtis(); envoyer(); rendre();
+    if (verifFin) {
+      verifFin = false;
+      const c = choisie(o);
+      if (c && ligneCourante < 0) {
+        coches[o + ':' + c.id] = Array.from({ length: nbLignes(c) }, (_, k) => k); // blocs « Si … » repliés compris
+        const l = toutes(o); const i = l.indexOf(c);
+        if (i < l.length - 1) etat.sel[o] = l[i + 1].id;
+        menuCl = true; sauver(); rendre();
+      }
+    }
   }
 
   racine.addEventListener('click', (e) => {
