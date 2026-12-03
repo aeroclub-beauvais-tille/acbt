@@ -356,6 +356,8 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-touches.abc button { min-height: 52px; font-size: 20px; }
   }
   @media (max-width: 999px) and (orientation: portrait) { .ql-abn .ql-phases { width: 40%; } }
+  /* ABN : une procédure ouverte referme le volet de gauche ; la flèche ‹ ou l'onglet ABN le rouvre */
+  .ql-abn.detail .ql-phases { display: none; }
   @media (max-width: 599px) {
     .ql-haut { padding: 6px 8px; padding-top: calc(9px + env(safe-area-inset-top, 0px)); gap: 6px; }
     .ql-avion { min-width: 0; padding: 4px 10px; } .ql-avion b { font-size: 17px; }
