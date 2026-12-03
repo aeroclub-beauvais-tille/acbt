@@ -42,6 +42,8 @@ export function demarrer() {
   if (!D.avions.some((a) => a.im === etat.av)) etat.av = D.avions[0]?.im || '';
   let menuOuvert = false;
   let abnDetail = false;
+  // Téléphone / tablette en portrait : liste des checklists en plein écran (comme l'appli e-QRH), ouverte par le titre
+  let menuCl = false;
   const replies = new Set<string>(); // blocs « Si … » repliés (flèche bleue)
   let confirmer: null | { txt: string; ok: () => void } = null;
 
@@ -90,8 +92,7 @@ export function demarrer() {
     </div>
     <div class="ql-onglets" role="tablist">${ONGLETS.map(([k, l]) => `<button role="tab" data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="ql-bande ${o === 'abn' ? 'r' : ''}"></div>
-    ${o === 'cl' || o === 'prevol' || o === 'ops' ? puces(o) : ''}
-    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : ''}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? ops() : checklist(o))}</div>
+    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(DONNEES.t)}</h2></div>${ops()}</div>` : checklist(o))}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${l}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">Annuler</button><button class="go" data-a="oui">Effacer</button></div></div></div>` : ''}`;
@@ -145,7 +146,7 @@ export function demarrer() {
       : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note)}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
-      <div class="ql-clh ${o === 'abn' ? 'r' : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:#ff6b6b!important">${svg('prev')}</button>` : ''}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
+      <div class="ql-clh ${o === 'abn' ? 'r' : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:#ff6b6b!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
       <div class="ql-items">${corps}<div class="ql-fin">// FIN</div></div>
       <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? 'C/L TERMINÉE ✓' : 'C/L TERMINÉE'}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>SUIV.</button></div>
     </section>`;
@@ -293,8 +294,9 @@ export function demarrer() {
         etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
         history.replaceState(null, '', location.pathname + '?avion=' + encodeURIComponent(v));
         break;
-      case 'onglet': etat.onglet = v as Onglet; abnDetail = false; break;
-      case 'cl': etat.sel[o] = v; if (o === 'abn') abnDetail = true; break;
+      case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = false; break;
+      case 'cl': etat.sel[o] = v; if (o === 'abn') abnDetail = true; menuCl = false; break;
+      case 'liste-cl': menuCl = true; break;
       case 'replier': replies.has(v) ? replies.delete(v) : replies.add(v); break;
       case 'retour-abn': abnDetail = false; break;
       case 'coche': {
