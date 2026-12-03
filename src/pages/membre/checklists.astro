@@ -236,7 +236,8 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-c.cav.on { background: var(--vert) !important; border-color: var(--vert) !important; }
   .qa-rang { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .qa-g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .qa-g4 { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 1.8fr); gap: 10px; }
+  /* Même colonnes que Vent / Force / Rafales juste au-dessus */
+  .qa-g4 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .qa-lettre { width: 76px; height: 76px; border-radius: 12px; background: var(--ciel) !important; color: #000 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 44px; font-weight: 800; flex: none; line-height: 1; }
   .qa-lettre small { font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
   .qa-lettre.vide { background: #1e242d !important; color: #4d5664 !important; border: 1.5px solid #2b323c !important; }
@@ -442,7 +443,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .qa-couche .qa-c { min-width: 0; padding: 0 2px !important; font-size: 14px; }
     .qa-couche .qa-x { font-size: 18px; }
     .qa-couche .qa-box { font-size: 18px; padding: 0 8px !important; }
-    .qa-g4 { grid-template-columns: 1fr 1fr; } .qa-g4 > :last-child { grid-column: 1 / 3; }
+    .qa-g4 > :nth-child(2) { grid-column: 2 / 4; } .qa-g4 > :last-child { grid-column: 1 / 4; }
     .qa-clr { grid-template-columns: 1fr; } .qa-clr .qa-c { height: 46px; }
     .qa-touches button { min-height: 44px; font-size: 22px; }
     /* Téléphone : place pour le bouton FR / EN, les flèches ‹ › du haut sont masquées (menu plein écran et SUIV. à la place) */
