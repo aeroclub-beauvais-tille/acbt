@@ -1,6 +1,7 @@
 // Outil plein écran « Checklists et ATIS » de l'espace membre (page /membre/checklists/).
 // Les coches et le bloc-notes ATIS sont enregistrés sur l'appareil (localStorage) à chaque toucher :
 // rien ne se perd si l'appli se ferme, même sans réseau.
+import { EN } from '../data/checklists-en';
 import type { Famille, Checklist, Element, Ligne, Bloc, Note, Groupe, Tableau } from '../data/checklists';
 
 type Avion = { im: string; type: string; f: string };
@@ -95,19 +96,19 @@ export function demarrer() {
         ${menuOuvert ? `<div class="ql-menu" role="listbox">${D.avions.map((x) => `<button data-a="avion" data-v="${x.im}" class="${x.im === a.im ? 'on' : ''}"><span>${x.im}</span><small>${esc(x.type)}</small></button>`).join('')}</div>` : ''}
       </div>
       <span class="ql-sp"></span>
-      ${enAtis ? `<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>` : ''}
+      ${`<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>`}
       <button class="ql-ic ql-part ${P.code ? (enLigne ? (nb > 1 ? 'vert' : 'bleu') : 'orange') : ''}" data-a="partage" aria-label="Partager entre tablettes">${svg('lien')}${P.code ? `<b>${nb > 1 ? nb : ''}</b>` : ''}</button>
       <button class="ql-ic" data-a="theme" aria-label="${etat.clair ? 'Mode sombre' : 'Mode clair'}">${svg(etat.clair ? 'lune' : 'soleil')}</button>
       <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg(enAtis ? 'gomme' : 'reset')}</button>
-      ${nav ? `<button class="ql-ic" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
+      ${nav ? `<button class="ql-ic ql-nav" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic ql-nav" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
       <button class="ql-ic x" data-a="fermer" aria-label="Fermer">${svg('x')}</button>
     </div>
-    <div class="ql-onglets" role="tablist">${ONGLETS.map(([k, l]) => `<button role="tab" data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="ql-onglets" role="tablist">${ONGLETS.map(([k, l]) => `<button role="tab" data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}">${tr(l)}</button>`).join('')}</div>
     <div class="ql-bande ${o === 'abn' ? 'r' : ''}"></div>
-    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(DONNEES.t)}</h2></div>${ops()}</div>` : checklist(o))}</div>
-    <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${l}</button>`).join('')}</div>
+    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(tr(DONNEES.t))}</h2></div>${ops()}</div>` : checklist(o))}</div>
+    <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${tr(l)}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
-    ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">Annuler</button><button class="go" data-a="oui">Effacer</button></div></div></div>` : ''}`;
+    ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${T('Effacer', 'Clear')}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
     if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -121,19 +122,19 @@ export function demarrer() {
     const c = choisie(o);
     const l = groupesDe(o);
     if (!l.length) return '';
-    return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(g.g)}</div>` + g.cl.map((x) => {
+    return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(tr(g.g))}</div>` + g.cl.map((x) => {
       const n = nbLignes(x), f = faites(o, x).size;
-      if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n"></span></button>`;
-      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
+      if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(tr(x.t))}<span class="n"></span></button>`;
+      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(tr(x.t))}<span class="n">›</span></button>`;
       const cls = f >= n ? 'ok' : f > 0 ? 'en' : '';
-      return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n">${f}/${n}</span></button>`;
+      return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(tr(x.t))}<span class="n">${f}/${n}</span></button>`;
     }).join('')).join('')}</nav>`;
   }
   function puces(o: Onglet) {
     const c = choisie(o);
     return `<div class="ql-puces">${toutes(o).map((x) => {
       const ok = x !== DONNEES && faites(o, x).size >= nbLignes(x);
-      return `<button class="ql-puce ${ok ? 'ok' : ''} ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${ok ? '✓ ' : ''}${esc(x.t)}</button>`;
+      return `<button class="ql-puce ${ok ? 'ok' : ''} ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${ok ? '✓ ' : ''}${esc(tr(x.t))}</button>`;
     }).join('')}</div>`;
   }
   // Ligne en cours (première non cochée) : le bouton « Suiv. » la valide
@@ -151,24 +152,24 @@ export function demarrer() {
     ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(k)}</span></span>${v ? `<span class="v"><span>${br(v)}</span></span>` : ''}</span></button>`;
+      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(tr(k))}</span></span>${v ? `<span class="v"><span>${br(tr(v))}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
-      : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b, /^briefing/i.test(c.t)); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
-      : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note).replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<button class="ql-lien" data-a="aller-abn" data-v="$2">$1</button>')}</div>`).join('');
+      : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b, /^briefing/i.test(c.t)); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(tr(e.si))}${T(' :', ':')}</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
+      : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc(tr((e as Note).note)).replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<button class="ql-lien" data-a="aller-abn" data-v="$2">$1</button>')}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
-      <div class="ql-clh ${o === 'abn' ? 'r' + (ABN_JAUNE.has(c.id) ? ' j' : '') : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:currentColor!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
-      <div class="ql-items">${corps}<div class="ql-fin">// FIN</div></div>
-      <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? 'C/L TERMINÉE ✓' : 'C/L TERMINÉE'}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>SUIV.</button></div>
+      <div class="ql-clh ${o === 'abn' ? 'r' + (ABN_JAUNE.has(c.id) ? ' j' : '') : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:currentColor!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(tr(c.t))}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
+      <div class="ql-items">${corps}<div class="ql-fin">${T('// FIN', '// END')}</div></div>
+      <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? T('C/L TERMINÉE ✓', 'C/L COMPLETE ✓') : T('C/L TERMINÉE', 'C/L COMPLETE')}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>${T('SUIV.', 'NEXT')}</button></div>
     </section>`;
   }
   function ops() {
-    const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(x.t)}</h3><table>${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
+    const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table>${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
       // Tableau à 3 colonnes « nom / précision / valeur » : la précision en petit gris
       const trois = !x.tete && r.length === 3;
-      return `<tr class="${r[0] === 'Vne' ? 'rouge' : ''}">${r.map((c, k) => `<td class="${trois && k === 1 ? 'f' : ''}">${esc(c)}</td>`).join('')}</tr>`;
-    }).join('')}</table>${x.note ? `<p>${esc(x.note)}</p>` : ''}</div>`;
+      return `<tr class="${r[0] === 'Vne' ? 'rouge' : ''}">${r.map((c, k) => `<td class="${trois && k === 1 ? 'f' : ''}">${esc(tr(c))}</td>`).join('')}</tr>`;
+    }).join('')}</table>${x.note ? `<p>${esc(tr(x.note))}</p>` : ''}</div>`;
     return `<div class="ql-ops">${fam().ops.map(t).join('')}</div>`;
   }
 
@@ -183,6 +184,8 @@ export function demarrer() {
   if (!Array.isArray(A.couches) || !A.couches.length) A.couches = [{ t: '', h: '' }];
   const sauverAtis = () => ecrire(CLE_ATIS, A);
   const T = (fr: string, en: string) => A.lang === 'en' ? en : fr;
+  // Checklists en anglais : traduction tirée de src/data/checklists-en.ts (un texte absent reste en français)
+  const tr = (s: string) => A.lang === 'en' ? (EN[s] ?? s) : s;
   const NUAGES: [string, string][] = [['FEW', 'Peu'], ['SCT', 'Épars'], ['BKN', 'Fragm.'], ['OVC', 'Couvert']];
   const PA = ['P', 'A', 'N1', 'H', 'H04'];
   const ALPHA = 'Alfa Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett Kilo Lima Mike November Oscar Papa Quebec Romeo Sierra Tango Uniform Victor Whiskey X-ray Yankee Zulu'.split(' ');
@@ -342,8 +345,8 @@ export function demarrer() {
       }
       case 'raz':
         confirmer = o === 'atis'
-          ? { txt: 'Effacer tout le bloc-notes ATIS ?', ok: () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); sauverAtis(); } }
-          : { txt: `Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, ok: () => { coches = {}; etat.sel = {}; } };
+          ? { txt: T('Effacer tout le bloc-notes ATIS ?', 'Clear the whole ATIS notepad?'), ok: () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); sauverAtis(); } }
+          : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; etat.sel = {}; } };
         break;
       case 'non': confirmer = null; break;
       case 'oui': confirmer?.ok(); confirmer = null; break;
