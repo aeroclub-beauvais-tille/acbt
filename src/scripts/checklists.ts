@@ -239,11 +239,12 @@ export function demarrer() {
   };
   const unite: Record<string, string> = { heure: 'UTC', tl: 'FL', wd: '°', wf: 'kt', wg: 'kt', vf: '°', vt: '°', visi: 'm', t: '°C', td: '°C', qnh: 'hPa', cqnh: 'hPa' };
   const box = (k: string, extra = '', dis = false) => {
-    const v = montre(k), act = A.act === k;
+    const v = k === 't' || k === 'td' ? val(k).replace('-', '') : montre(k), act = A.act === k; // T° : le signe est sur le bouton devant
     return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${/^h\d$/.test(k) ? '<span class="u">ft</span>' : unite[k] && !/^(vf|vt|rcc)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
   };
   // Température : bouton « − » à côté de la case pour une valeur négative (plus de touche ± sur le pavé)
-  const signe = (k: string) => `<div class="qa-sg">${box(k)}<button class="qa-c qa-neg ${val(k).startsWith('-') ? 'on' : ''}" data-a="neg" data-v="${k}" aria-label="${T('Valeur négative', 'Negative value')}">−</button></div>`;
+  // Signe devant la case : « + » par défaut, un appui passe à « − » (et inversement)
+  const signe = (k: string) => { const n = val(k).startsWith('-'); return `<div class="qa-sg"><button class="qa-c qa-neg ${n ? 'on' : ''}" data-a="neg" data-v="${k}" aria-label="${T('Changer le signe', 'Toggle sign')}">${n ? '−' : '+'}</button>${box(k)}</div>`; };
   const F = (lab: string, inner: string, style = '') => `<div class="qa-f" ${style ? `style="${style}"` : ''}><label>${lab}</label>${inner}</div>`;
   const chip = (txt: string, on: boolean, a: string, v = '', cls = '', sous = '') => `<button class="qa-c ${cls} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${txt}${sous ? `<small>${sous}</small>` : ''}</button>`;
 
@@ -254,7 +255,7 @@ export function demarrer() {
       const act = A.act === 'rcc' && k === A.rcc.length;
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
-    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr : en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : ''}</div>`).join('');
+    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr : en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : A.couches.length < 4 ? `<button class="qa-c qa-plus" data-a="plus-couche" aria-label="${T('Ajouter une couche', 'Add a layer')}">+</button>` : '<span></span>'}</div>`).join('');
     // Case libre façon « AUTRE » (autre piste, autre terrain) remplie au pavé
     const bouton = (k: 'pz') => {
       const v = A[k];
@@ -279,7 +280,7 @@ export function demarrer() {
         ${F(T('Secteur variable', 'Variable sector'), `<div class="qa-vrb ${A.vrb ? '' : 'off'}">${box('vf', '', !A.vrb)}<span class="v">V</span>${box('vt', '', !A.vrb)}</div>`)}
         ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch" style="flex-wrap:nowrap">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
       </div>
-      ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages ${A.cavok ? 'cav' : ''}">${A.cavok ? '' : couches}<div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div></div>`)}
+      ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages"><div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}</div>${A.cavok ? '' : couches}</div>`)}
       <div class="qa-g3">${F('T°', signe('t'))}${F(T('Point de rosée', 'Dew point'), signe('td'))}${F('QNH', box('qnh'))}</div>
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
