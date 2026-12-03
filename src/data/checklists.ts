@@ -179,8 +179,8 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
     ]),
     cl('Briefing arrivée', [
       { si: 'Trajectoire', l: [['Début de descente', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'], ['Type d’intégration', 'Déterminé']] },
-      { si: 'Performances', l: [['Longueur de piste disponible', 'Déterminée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
-      { si: 'Remise de gaz', l: [['Trajectoire de remise des gaz', 'Déterminée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
+      { si: 'Performances', l: [['Longueur de piste disponible', 'Identifiée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
+      { si: 'Remise de gaz', l: [['Trajectoire de remise des gaz', 'Briefée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
     ]),
     cl('Avant descente', [['Altimètre', 'Réglé'], ['Mixture', 'Réglée']]),
     cl('Approche', [['Volets', '1 cran'], ['Pompe électrique', 'ON'], ['Phares', 'ON'], ['Réchauffage carburation', 'ON ou OFF'], ['Mixture', 'Poussée']]),
@@ -370,8 +370,8 @@ const d120: Famille = {
       ]),
       cl('Briefing arrivée', [
         { si: 'Trajectoire', l: [['Début de descente', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'], ['Type d’intégration', 'Déterminé']] },
-        { si: 'Performances', l: [['Longueur de piste disponible', 'Déterminée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
-        { si: 'Remise de gaz', l: [['Trajectoire de remise de gaz', 'Déterminée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
+        { si: 'Performances', l: [['Longueur de piste disponible', 'Identifiée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
+        { si: 'Remise de gaz', l: [['Trajectoire de remise de gaz', 'Briefée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
       ]),
       cl('Avant descente', [['Altimètres', 'Réglés'], ['Mixture', 'Riche']]),
       cl('Avant atterrissage', [['Réchauffe carbu', 'ON ou OFF'], ['Phares', 'ON ou OFF']]),
