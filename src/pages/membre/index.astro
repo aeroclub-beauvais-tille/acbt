@@ -408,6 +408,16 @@ const outilsAdmin = [
   maaEnLigne();
   soleil();
   setInterval(soleil, 60_000);
+  // Tablette en portrait (760 à 1099 px, ex. iPad) : « Vents en altitude » passe sous « Vent et pistes » pour remplir la colonne de gauche ;
+  // sur téléphone et en paysage/PC, il reste dans la colonne de droite (sous les METAR voisins)
+  {
+    const alt = document.querySelector<HTMLElement>('.bloc-alt');
+    const g = document.querySelector('.vue-terrain .col-g'), d = document.querySelector('.vue-terrain .col-d');
+    const mq = matchMedia('(min-width: 760px) and (max-width: 1099px)');
+    const placer = () => { if (alt && g && d) (mq.matches ? g : d).appendChild(alt); };
+    placer();
+    mq.addEventListener('change', placer);
+  }
   flotte();
   notam();
   vent();
