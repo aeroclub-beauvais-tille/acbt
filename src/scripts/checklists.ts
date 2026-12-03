@@ -17,7 +17,7 @@ const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.s
 // ABN : procédures jaunes sur la check-list papier (anormales, non urgentes) ; les autres sont rouges/orange (urgentes)
 const ABN_JAUNE = new Set(['moteur-noye-au-demarrage', 'panne-alternateur', 'panne-radio']);
 // Retour à la ligne voulu dans une ligne de checklist : \n dans le texte
-const br = (s: string) => esc(s).replace(/\n/g, '<br>');
+const br = (s: string) => esc(s).replace(/\n/g, '<br>').replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<span class="ql-lien" role="link" data-a="aller-abn" data-v="$2">$1</span>');
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 const ICO: Record<string, string> = {
@@ -50,8 +50,8 @@ export function demarrer() {
   let menuCl = false;
   // Téléphone (menu plein écran) : une checklist terminée ramène au menu, comme l'e-QRH
   const telephone = () => matchMedia('(max-width: 999px)').matches;
-  // Blocs « Si … » : repliés par défaut dans les checklists, dépliés dans ABN (urgences) ; un appui inverse
-  const replie = (o: string, cle: string) => (o === 'abn') === ouverts.has(cle);
+  // Blocs « Si … » : repliés par défaut dans les checklists, dépliés dans ABN (urgences) et dans les briefings ; un appui inverse
+  const replie = (o: string, cle: string, ouvertDefaut = false) => (o === 'abn' || ouvertDefaut) === ouverts.has(cle);
   let verifFin = false; // après une coche : si plus aucune ligne visible à cocher, retour au menu
   const finie = (o: string, _c: Checklist, _s: Set<number>) => { verifFin = o !== 'abn' && telephone(); };
   const ouverts = new Set<string>(); // blocs « Si … » dépliés (flèche bleue) ; repliés par défaut
@@ -146,7 +146,7 @@ export function demarrer() {
     const total = nbLignes(c);
     // Lignes cachées dans un bloc replié : la ligne en cours saute par-dessus
     const cachees = new Set<number>();
-    { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replie(o, c.id + ':' + b)) cachees.add(n); n++; } } }); }
+    { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replie(o, c.id + ':' + b, /^briefing/i.test(c.t))) cachees.add(n); n++; } } }); }
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
@@ -154,7 +154,7 @@ export function demarrer() {
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(k)}</span></span>${v ? `<span class="v"><span>${br(v)}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
-      : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
+      : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b, /^briefing/i.test(c.t)); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
       : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note).replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<button class="ql-lien" data-a="aller-abn" data-v="$2">$1</button>')}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">

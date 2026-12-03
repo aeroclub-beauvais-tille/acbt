@@ -147,7 +147,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
     ]),
     cl('Roulage', [['Freins', 'Essayés'], ['Instruments gyro', 'Vérifiés']]),
     cl('Briefing sécurité', [
-      ['Vitesse de décollage', '……'],
+      ['Vitesse de décollage', 'Déterminée'],
       ['Panne avant 100 km/h', 'Effectuer un ARRÊT'],
       { si: 'Panne après 100 km/h', l: [
         ['Panne mineure', 'Circuit adapté'],
@@ -178,9 +178,9 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Message radio', 'Effectué'], ['Nouvelle estimée', 'Calculée'], ['Gestion carburant', 'Vérifiée'], ['Paramètres moteur', 'Vérifiés'],
     ]),
     cl('Briefing arrivée', [
-      { si: 'Trajectoire', l: [['Début de descente', '……'], ['Altitude de sécurité', '…… ft'], ['Type d’intégration', '……']] },
-      { si: 'Performances', l: [['Longueur de piste disponible', '……'], ['Longueur de piste nécessaire', '……'], ['Vitesse d’approche', '…… km/h'], ['Sens de dégagement de la piste', '……']] },
-      { si: 'Emergency', l: [['Trajectoire de remise des gaz', '……'], ['Panne radio', 'C/L secours']] },
+      { si: 'Trajectoire', l: [['Début de descente', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'], ['Type d’intégration', 'Déterminé']] },
+      { si: 'Performances', l: [['Longueur de piste disponible', 'Déterminée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
+      { si: 'Remise de gaz', l: [['Trajectoire de remise des gaz', 'Déterminée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
     ]),
     cl('Avant descente', [['Altimètre', 'Réglé'], ['Mixture', 'Réglée']]),
     cl('Approche', [['Volets', '1 cran'], ['Pompe électrique', 'ON'], ['Phares', 'ON'], ['Réchauffage carburation', 'ON ou OFF'], ['Mixture', 'Poussée']]),
@@ -369,9 +369,9 @@ const d120: Famille = {
         ['Message radio', 'Effectué'], ['Nouvelle estimée', 'Calculée'], ['Gestion carburant', 'Vérifiée'], ['Paramètres moteur', 'Vérifiés'],
       ]),
       cl('Briefing arrivée', [
-        { si: 'Trajectoire', l: [['Début de descente', '……'], ['Altitude de sécurité', '…… ft'], ['Type d’intégration', '……']] },
-        { si: 'Performances', l: [['Longueur de piste disponible', '……'], ['Longueur de piste nécessaire', '……'], ['Vitesse d’approche', '…… km/h'], ['Sens de dégagement de la piste', '……']] },
-        { si: 'Emergency', l: [['Trajectoire de remise de gaz', '……'], ['Panne radio', 'C/L secours']] },
+        { si: 'Trajectoire', l: [['Début de descente', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'], ['Type d’intégration', 'Déterminé']] },
+        { si: 'Performances', l: [['Longueur de piste disponible', 'Déterminée'], ['Longueur de piste nécessaire', 'Déterminée'], ['Vitesse d’approche', 'Déterminée'], ['Sens de dégagement de la piste', 'Déterminé']] },
+        { si: 'Remise de gaz', l: [['Trajectoire de remise de gaz', 'Déterminée'], ['Panne radio', '[[C/L secours|panne-radio]]']] },
       ]),
       cl('Avant descente', [['Altimètres', 'Réglés'], ['Mixture', 'Riche']]),
       cl('Avant atterrissage', [['Réchauffe carbu', 'ON ou OFF'], ['Phares', 'ON ou OFF']]),
