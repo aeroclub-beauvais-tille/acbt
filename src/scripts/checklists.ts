@@ -220,7 +220,9 @@ export function demarrer() {
   // QNH commençant par 9 : 3 chiffres (998) ; sinon 4 (1013, 0998)
   const longueur = (k: string, w: string) => k === 'qnh' && w.startsWith('9') ? 3 : LONG[k] || 0;
   const saisie = (k: string) => { const w = neuf ? '' : val(k).replace('-', ''); return w.length >= (longueur(k, w) || 5) ? '' : w; };
-  const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', 'xpdr', 'pa'];
+  // Bloc « Clairance tour » (transpondeur, point d'attente) masqué à la demande d'Hugo (2026-12-03) : passer à true pour le réafficher
+  const CLAIRANCE = false;
+  const ordre = () => ['info', 'heure', 'rcc', 'wd', 'wf', 'wg', ...(A.vrb ? ['vf', 'vt'] : []), 'visi', ...A.couches.map((_, k) => 'h' + k), 't', 'td', 'qnh', ...(CLAIRANCE ? ['xpdr', 'pa'] : [])];
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
   const NOMS: Record<string, [string, string]> = {
@@ -283,12 +285,12 @@ export function demarrer() {
       ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages"><div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}</div>${A.cavok ? '' : couches}</div>`)}
       <div class="qa-g3">${F('T°', signe('t'))}${F(T('Point de rosée', 'Dew point'), signe('td'))}${F('QNH', box('qnh'))}</div>
     </section>
-    <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
+    ${CLAIRANCE ? `<section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
       <div class="qa-clr">
         ${F(T('Transpondeur', 'Squawk'), `<div style="display:flex;gap:6px">${box('xpdr')}${['3430', '7040'].map((x) => chip(x, A.xpdr === x, 'xpdr-pre', x, 'qa-pre')).join('')}</div>`)}
         ${F(T('Point d’attente', 'Holding point'), `<div class="qa-ch">${PA.map((x) => chip(x, A.pa === x, 'pa', x)).join('')}${chip(A.pa && !PA.includes(A.pa) ? A.pa : T('Autre', 'Other'), !!A.pa && !PA.includes(A.pa), 'pa-autre')}</div>`)}
       </div>
-    </section>`;
+    </section>` : ''}`;
     const k = A.act;
     const lettres = LETTRES.has(k);
     const touches = lettres
