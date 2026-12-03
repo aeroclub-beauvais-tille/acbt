@@ -44,7 +44,7 @@ export function demarrer() {
   let abnDetail = false;
   // Téléphone / tablette en portrait : liste des checklists en plein écran (comme l'appli e-QRH), ouverte par le titre
   let menuCl = false;
-  const replies = new Set<string>(); // blocs « Si … » repliés (flèche bleue)
+  const ouverts = new Set<string>(); // blocs « Si … » dépliés (flèche bleue) ; repliés par défaut
   let confirmer: null | { txt: string; ok: () => void } = null;
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
@@ -134,7 +134,7 @@ export function demarrer() {
     const total = nbLignes(c);
     // Lignes cachées dans un bloc replié : la ligne en cours saute par-dessus
     const cachees = new Set<number>();
-    { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replies.has(c.id + ':' + b)) cachees.add(n); n++; } } }); }
+    { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (!ouverts.has(c.id + ':' + b)) cachees.add(n); n++; } } }); }
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
@@ -142,7 +142,7 @@ export function demarrer() {
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${esc(k)}</span></span>${v ? `<span class="v"><span>${esc(v)}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
-      : estBloc(e) ? (() => { const r = replies.has(c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
+      : estBloc(e) ? (() => { const r = !ouverts.has(c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
       : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note)}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
@@ -297,7 +297,7 @@ export function demarrer() {
       case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = false; break;
       case 'cl': etat.sel[o] = v; if (o === 'abn') abnDetail = true; menuCl = false; break;
       case 'liste-cl': menuCl = true; break;
-      case 'replier': replies.has(v) ? replies.delete(v) : replies.add(v); break;
+      case 'replier': ouverts.has(v) ? ouverts.delete(v) : ouverts.add(v); break;
       case 'retour-abn': abnDetail = false; break;
       case 'coche': {
         const c = choisie(o)!; const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); const n = +v;
