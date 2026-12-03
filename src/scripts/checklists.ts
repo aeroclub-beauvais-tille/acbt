@@ -207,6 +207,8 @@ export function demarrer() {
     const v = montre(k), act = A.act === k;
     return `<button class="qa-box ${act ? 'act' : ''}" data-a="champ" data-v="${k}" ${dis ? 'disabled' : ''} ${extra}>${v ? esc(v) : act ? '' : '<span class="vide">–</span>'}${act ? '<span class="cur"></span>' : ''}${/^h\d$/.test(k) ? '<span class="u">ft</span>' : unite[k] && !/^(vf|vt|rcc)$/.test(k) ? `<span class="u">${unite[k]}</span>` : ''}</button>`;
   };
+  // Température : bouton « − » à côté de la case pour une valeur négative (plus de touche ± sur le pavé)
+  const signe = (k: string) => `<div class="qa-sg">${box(k)}<button class="qa-c qa-neg ${val(k).startsWith('-') ? 'on' : ''}" data-a="neg" data-v="${k}" aria-label="${T('Valeur négative', 'Negative value')}">−</button></div>`;
   const F = (lab: string, inner: string, style = '') => `<div class="qa-f" ${style ? `style="${style}"` : ''}><label>${lab}</label>${inner}</div>`;
   const chip = (txt: string, on: boolean, a: string, v = '', cls = '', sous = '') => `<button class="qa-c ${cls} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${txt}${sous ? `<small>${sous}</small>` : ''}</button>`;
 
@@ -236,7 +238,7 @@ export function demarrer() {
         ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch" style="flex-wrap:nowrap">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
       </div>
       ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages ${A.cavok ? 'cav' : ''}">${A.cavok ? '' : couches}<div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}${A.couches.length < 4 && !A.cavok ? `<button class="qa-c qa-plus" data-a="plus-couche">+ ${T('couche', 'layer')}</button>` : ''}</div></div>`)}
-      <div class="qa-g3">${F('T°', box('t'))}${F(T('Point de rosée', 'Dew point'), box('td'))}${F('QNH', box('qnh'))}</div>
+      <div class="qa-g3">${F('T°', signe('t'))}${F(T('Point de rosée', 'Dew point'), signe('td'))}${F('QNH', box('qnh'))}</div>
     </section>
     <section class="qa-pan"><h3><span>${T('Clairance tour · 121.400', 'Tower clearance · 121.400')}</span></h3>
       <div class="qa-clr">
@@ -246,12 +248,10 @@ export function demarrer() {
     </section>`;
     const k = A.act;
     const lettres = LETTRES.has(k);
-    const aide = LONG[k] ? (lettres ? T('1 lettre → case suivante', '1 letter → next box') : T(`${LONG[k]} chiffres → case suivante`, `${LONG[k]} digits → next box`)) : (k === 't' || k === 'td' ? T('± pour une valeur négative', '± for a negative value') : T('Suivant pour valider', 'Next to confirm'));
-    const ecranVal = montre(k) || '_';
     const touches = lettres
-      ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">EFF</button><button class="ok" data-a="t" data-v="ok">${T('Suivant', 'Next')} ›</button></div>`
-      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button class="eff" data-a="t" data-v="pm">±</button><button data-a="t" data-v="0">0</button><button class="eff" data-a="t" data-v="eff">EFF</button><button class="ok" data-a="t" data-v="ok">${T('Suivant', 'Next')} ›</button></div>`;
-    return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave"><div class="qa-ecran"><span>${esc(nom(k))}<small>${aide}</small></span><b>${esc(ecranVal)}</b></div>${touches}</section></div>`;
+      ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`
+      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button data-a="t" data-v="0">0</button><button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
+    return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave">${touches}</section></div>`;
   }
 
   function suivant() {
@@ -363,12 +363,13 @@ export function demarrer() {
       case 'plus-couche': A.couches.push({ t: '', h: '' }); A.act = 'h' + (A.couches.length - 1); break;
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
       case 'tl': A.tl = A.tl === v ? '' : v; break;
+      case 'neg': A.act = v; neuf = false; touche('pm'); break;
       case 'xpdr-pre': A.xpdr = A.xpdr === v ? '' : v; break;
       // « Autre » : un appui ouvre les lettres, un second appui efface le point d'attente choisi
       case 'pa-autre': if (A.pa && !PA.includes(A.pa)) A.pa = ''; else A.act = 'pa'; break;
       case 'pa': A.pa = A.pa === v ? '' : v; break;
     }
-    if (a !== 't' && A.act !== avant) neuf = true;
+    if (a !== 't' && a !== 'neg' && A.act !== avant) neuf = true;
     sauver(); sauverAtis(); envoyer(); rendre();
     if (verifFin) {
       verifFin = false;
