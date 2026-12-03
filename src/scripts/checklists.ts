@@ -72,6 +72,8 @@ export function demarrer() {
     return c || l[0];
   };
   const faites = (o: Onglet, c: Checklist) => new Set(coches[o + ':' + c.id] || []);
+  // Téléphone : un onglet dont la checklist n'est pas commencée s'ouvre sur la liste des checklists
+  const pasCommencee = (o: Onglet) => { if (o === 'abn' || o === 'atis' || !telephone()) return false; const c = choisie(o); return !c || !faites(o, c).size; };
 
   /* ---------- Rendu ---------- */
   function rendre() {
@@ -300,7 +302,7 @@ export function demarrer() {
         etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
         history.replaceState(null, '', location.pathname + '?avion=' + encodeURIComponent(v));
         break;
-      case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = false; break;
+      case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = pasCommencee(v as Onglet); break;
       case 'cl': etat.sel[o] = v; if (o === 'abn') abnDetail = true; menuCl = false; break;
       case 'liste-cl': menuCl = true; break;
       case 'replier': ouverts.has(v) ? ouverts.delete(v) : ouverts.add(v); break;
@@ -528,5 +530,6 @@ export function demarrer() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.code && !ws) { essai = 0; connecter(); } });
   setInterval(() => { if (ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
   connecter();
+  menuCl = pasCommencee(etat.onglet);
   rendre();
 }
