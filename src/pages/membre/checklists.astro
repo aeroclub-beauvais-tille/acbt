@@ -37,7 +37,8 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql {
     --marine: #082B50; --ciel: #00A8EF; --rouge: #FF2020; --vert: #2fd36b; --fond: #000; --panneau: #0b1626; --texte: #e8eef7;
     --gris: #8392a8; --trait: #22324a; --onglet: #2a3b55; --cadre: #c8d3e3;
-    position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--fond); color: var(--texte);
+    /* Fixé sur la zone visible (inset: 0) plutôt que 100dvh : sur Android (appli installée), 100dvh passait sous la barre de gestes et masquait les onglets du bas */
+    position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--fond); color: var(--texte);
     font-family: var(--font); padding: 0 env(safe-area-inset-right, 0) 0 env(safe-area-inset-left, 0); overflow: hidden;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
   }
