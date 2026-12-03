@@ -123,6 +123,8 @@ export function demarrer() {
       return `<button class="ql-puce ${ok ? 'ok' : ''} ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${ok ? '✓ ' : ''}${esc(x.t)}</button>`;
     }).join('')}</div>`;
   }
+  // Ligne en cours (première non cochée) : le bouton « Suiv. » la valide
+  let ligneCourante = -1;
   function checklist(o: Onglet) {
     const c = choisie(o);
     if (!c) return `<div class="ql-vide">${o === 'prevol' ? 'La check-list papier de cet avion n’a pas de visite pré-vol.' : 'Rien à afficher.'}</div>`;
@@ -133,6 +135,7 @@ export function demarrer() {
     const cachees = new Set<number>();
     { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replies.has(c.id + ':' + b)) cachees.add(n); n++; } } }); }
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
+    ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${esc(k)}</span></span>${v ? `<span class="v"><span>${esc(v)}</span></span>` : ''}</span></button>`;
@@ -144,7 +147,7 @@ export function demarrer() {
     return `<section class="ql-cl">
       <div class="ql-clh ${o === 'abn' ? 'r' : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:#ff6b6b!important">${svg('prev')}</button>` : ''}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
       <div class="ql-items">${corps}<div class="ql-fin">// FIN</div></div>
-      <button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? 'C/L TERMINÉE ✓' : 'C/L TERMINÉE'}</button>
+      <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? 'C/L TERMINÉE ✓' : 'C/L TERMINÉE'}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>SUIV.</button></div>
     </section>`;
   }
   function ops() {
@@ -298,6 +301,11 @@ export function demarrer() {
         const c = choisie(o)!; const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); const n = +v;
         s.has(n) ? s.delete(n) : s.add(n);
         coches[cle] = [...s];
+        break;
+      }
+      case 'item-suiv': {
+        const c = choisie(o); if (!c || ligneCourante < 0) break;
+        const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); s.add(ligneCourante); coches[cle] = [...s];
         break;
       }
       case 'raz-cl': { const c = choisie(o); if (c) delete coches[o + ':' + c.id]; break; }
