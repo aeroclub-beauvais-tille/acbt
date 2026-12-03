@@ -143,7 +143,7 @@ export function demarrer() {
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
       : estBloc(e) ? (() => { const r = !ouverts.has(c.id + ':' + b); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(e.si)} :</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
-      : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note)}</div>`).join('');
+      : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note).replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<button class="ql-lien" data-a="aller-abn" data-v="$2">$1</button>')}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
       <div class="ql-clh ${o === 'abn' ? 'r' : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:#ff6b6b!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
@@ -299,6 +299,8 @@ export function demarrer() {
       case 'liste-cl': menuCl = true; break;
       case 'replier': ouverts.has(v) ? ouverts.delete(v) : ouverts.add(v); break;
       case 'retour-abn': abnDetail = false; break;
+      // Lien dans une note (ex. « voir procédure d’urgence ») : ouvre la procédure dans l'onglet ABN
+      case 'aller-abn': etat.onglet = 'abn'; etat.sel.abn = v; abnDetail = true; menuCl = false; break;
       case 'coche': {
         const c = choisie(o)!; const cle = o + ':' + c.id; const s = new Set(coches[cle] || []); const n = +v;
         s.has(n) ? s.delete(n) : s.add(n);
