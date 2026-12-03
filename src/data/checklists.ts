@@ -125,7 +125,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Régime moteur', 'Maxi 1200 tr/min'], ['Pression d’huile monte', 'Vérifiée - OK'],
       [o.pompeApres, 'OFF, pression contrôlée'], ['Alternateur', 'ON, charge contrôlée'],
       { si: 'Si la pression d’huile ne monte pas dans les 30 secondes', l: [['Mixture', 'Étouffoir'], ['Magnétos', 'OFF'], ['Batterie', 'OFF']] },
-      { note: 'Si feu moteur : voir procédure d’urgence. Moteur noyé : voir onglet ABN.' },
+      { note: 'Si feu moteur : voir [[procédure d’urgence|feu-en-vol]]. Moteur noyé : voir [[onglet ABN|moteur-noye-au-demarrage]].' },
     ]),
     cl('Après mise en route', [
       ['Pression d’huile', 'Vérifiée'], ['Contact magnétos', 'Both'], ['Régime moteur', '1200 tr/min'], ['Alternateur', 'ON'],
