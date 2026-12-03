@@ -134,9 +134,10 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Transpondeur', 'Vérifié ON & 7000'], ['Ceintures', 'Attachées'], ['Feux de nav', 'ON ou OFF'],
     ]),
     cl('Briefing départ', [
-      ['Roulage vers la piste et zone de point fixe', 'Points sensibles'],
-      ['Montée vers', '…… ft'], ['Virage au cap', '…… °'], ['Altitude de sécurité', '…… ft'],
-      ['ETA 1er point de nav ou zone de travail', '……'],
+      ['Roulage vers la piste et zone de point fixe', 'Briefé'],
+      ['Altitude de montée initiale', 'Déterminée'], ['Virage au cap', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'],
+      ['ETA 1er point de nav ou zone de travail', 'Déterminé'],
+      { si: 'Si présence de passager(s)', l: [['Briefing passagers', 'Effectué']] },
     ]),
     cl('Essais moteur', [
       ['Freins', 'Serrés'], ['Phare de roulage', 'OFF'], ['Pression et température huile', 'Contrôlées'],
@@ -347,7 +348,8 @@ const d120: Famille = {
           ['Panne mineure après 70 km/h', 'Circuit adapté (conditions du jour)'], ['Panne majeure après 70 km/h', 'C/L urgence adaptée'],
           ['Panne radio', 'C/L secours, circuit adapté et atterrissage'],
         ] },
-        { si: 'Trajectoire', l: [['Montée vers', '…… ft'], ['Virage au cap', '…… °'], ['Altitude de sécurité', '…… ft'], ['ETA 1er point de nav', '……']] },
+        { si: 'Trajectoire', l: [['Altitude de montée initiale', 'Déterminée'], ['Virage au cap', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'], ['ETA 1er point de nav', 'Déterminé']] },
+        { si: 'Si présence de passager(s)', l: [['Briefing passagers', 'Effectué']] },
       ]),
       cl('Roulage', [['Freins', 'Essayés'], ['Compas', 'Vérifié'], ['Heure bloc', 'Notée']]),
       cl('Avant décollage', [
