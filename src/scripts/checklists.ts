@@ -165,12 +165,12 @@ export function demarrer() {
     </section>`;
   }
   function ops() {
-    const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table>${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
+    const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table class="${Math.max(x.tete?.length || 0, ...x.l.map((r) => r.length)) >= 4 ? 'large' : ''}">${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
       // Tableau à 3 colonnes « nom / précision / valeur » : la précision en petit gris
       const trois = !x.tete && r.length === 3;
-      return `<tr class="${r[0] === 'Vne' ? 'rouge' : ''}">${r.map((c, k) => `<td class="${trois && k === 1 ? 'f' : ''}">${esc(tr(c))}</td>`).join('')}</tr>`;
+      return `<tr class="${r[0] === 'Vne' ? 'rouge' : ''}">${r.map((c, k) => `<td class="${trois && k === 1 ? 'f' : ''} ${k > 0 && tr(c).length > 8 ? 'w' : ''}">${esc(tr(c))}</td>`).join('')}</tr>`;
     }).join('')}</table>${x.note ? `<p>${esc(tr(x.note))}</p>` : ''}</div>`;
-    return `<div class="ql-ops">${fam().ops.map(t).join('')}</div>`;
+    return `<div class="ql-ops"><div class="ql-ops-in">${fam().ops.map(t).join('')}</div></div>`;
   }
 
   /* ---------- ATIS ---------- */

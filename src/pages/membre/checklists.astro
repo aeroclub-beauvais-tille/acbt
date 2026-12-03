@@ -167,14 +167,23 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-menu-btn, .ql-clh.ql-tel { display: none; }
   .ql-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .ql-col > .ql-clh { margin: 8px 8px 0; }
-  .ql-ops { flex: 1; min-width: 0; padding: 14px 18px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0 16px; grid-auto-rows: max-content; align-content: start; align-items: start; }
-  .ql-carte { background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; break-inside: avoid; margin-bottom: 16px; }
+  /* Cartes rangées en colonnes (comme un mur) : chaque carte remonte sous la précédente, sans trou */
+  .ql-ops { flex: 1; min-width: 0; padding: 14px 18px; overflow-y: auto; }
+  .ql-ops-in { column-width: 380px; column-gap: 16px; }
+  .ql-carte { background: var(--panneau); border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; break-inside: avoid; margin-bottom: 16px; display: inline-block; width: 100%; }
   .ql-carte h3 { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gris); padding: 12px 14px 8px; margin: 0; }
   .ql-carte table { width: 100%; border-collapse: collapse; }
   .ql-carte td, .ql-carte th { border-top: 1px solid var(--trait); padding: 10px 14px; font-size: 16px; text-align: left; }
   .ql-carte th { font-size: 12px; color: var(--gris); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
   .ql-carte td + td, .ql-carte th + th { text-align: right; font-family: var(--mono); color: var(--ciel); white-space: nowrap; }
   .ql-carte td.f { color: var(--gris); font-family: var(--font); font-size: 13px; }
+  /* Valeurs longues (« Plein gaz (2200 mini) ») : passent à la ligne (aux espaces) au lieu de sortir de la carte */
+  .ql-carte td.w { white-space: normal; }
+  /* Tableaux à 4 colonnes ou plus : plus serrés pour tenir dans la colonne */
+  .ql-carte table.large td, .ql-carte table.large th { padding: 10px 8px; }
+  .ql-carte table.large td:first-child, .ql-carte table.large th:first-child { padding-left: 14px; }
+  .ql-carte table.large td:last-child, .ql-carte table.large th:last-child { padding-right: 14px; }
+  .ql-carte table.large td + td { font-size: 15px; }
   .ql-carte tr.rouge td:last-child { color: #ff6b6b; }
   .ql-carte p { margin: 0; padding: 10px 14px; border-top: 1px solid var(--trait); color: #c9d4e4; font-size: 14px; }
 
@@ -357,7 +366,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-menu-btn, .ql-clh.ql-tel { display: flex; }
     /* Titre dans le flux : un titre long passe à la ligne sans déborder du cadre */
     .ql-clh h2 { position: static; flex: 1; min-width: 0; padding: 6px 0; line-height: 1.15; overflow-wrap: anywhere; }
-    .ql-ops { grid-template-columns: 1fr; }
+    .ql-ops-in { column-count: 1; }
     .qa { display: flex; flex-direction: column; min-height: 0; }
     /* Clavier collé en bas de l’écran, le formulaire défile au-dessus */
     .qa-g { flex: 1 1 auto; }
