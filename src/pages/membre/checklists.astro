@@ -146,6 +146,12 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-fin { text-align: center; color: var(--gris); font-size: 14px; padding: 10px 0 4px; }
   .ql-termine { height: 62px; background: #5c6574 !important; color: #fff !important; font-size: 24px; font-weight: 600; letter-spacing: 1px; border-radius: 4px; flex: none; }
   .ql-termine.fait { background: #1f6b3d !important; }
+  /* C/L TERMINÉE (3/4) + Suiv. (1/4) : Suiv. valide la ligne en cours et passe à la suivante */
+  .ql-actions { display: grid; grid-template-columns: 3fr 1fr; gap: 8px; flex: none; }
+  .ql-suiv { height: 62px; background: #5c6574 !important; color: #fff !important; font-size: 24px; font-weight: 600; letter-spacing: 1px; border-radius: 4px; }
+  .ql.clair .ql-suiv { background: #c9d1da !important; color: #15212c !important; }
+  .ql-suiv:disabled { opacity: .35; }
+  .ql-suiv:active:not(:disabled) { filter: brightness(.9); }
   .ql-vide { flex: 1; display: grid; place-items: center; color: var(--gris); padding: 30px; text-align: center; font-size: 17px; }
 
   /* OPS */
@@ -355,7 +361,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-btn span { display: none; }
     .ql-it { font-size: 15px; min-height: 44px; padding: 6px 8px !important; }
     .ql-si { font-size: 15px; }
-    .ql-termine { height: 54px; font-size: 19px; }
+    .ql-termine, .ql-suiv { height: 54px; font-size: 19px; }
     .ql-abn .ql-phases { width: 100%; border-right: 0; }
     .ql-abn.detail .ql-phases { display: none; }
     .ql-abn:not(.detail) .ql-cl { display: none; }
@@ -386,7 +392,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-haut { padding: 4px 8px; padding-top: calc(9px + env(safe-area-inset-top, 0px)); } .ql-ic { width: 38px; height: 38px; } .ql-avion { padding: 2px 10px; } .ql-avion b { font-size: 16px; } .ql-lang { height: 38px; }
     .ql-clh { min-height: 42px; } .ql-clh h2 { font-size: 17px; }
     .ql-it { min-height: 38px; font-size: 15px; padding: 4px 10px !important; }
-    .ql-termine { height: 46px; font-size: 17px; }
+    .ql-termine, .ql-suiv { height: 46px; font-size: 17px; }
     .ql-puces { padding: 5px 8px; } .ql-puce { height: 32px; font-size: 13px; }
     .ql-cl { padding: 6px 10px; gap: 6px; }
     .qa { display: grid; grid-template-columns: 1fr 250px; padding: 6px; gap: 6px; }
