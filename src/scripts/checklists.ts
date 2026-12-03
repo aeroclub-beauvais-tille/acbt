@@ -293,7 +293,7 @@ export function demarrer() {
     const lettres = LETTRES.has(k);
     const touches = lettres
       ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`
-      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-a="t" data-v="${n}" ${permis(k, saisie(k), String(n)) ? '' : 'disabled'}>${n}</button>`).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
+      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
     return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave">${touches}</section></div>`;
   }
 
