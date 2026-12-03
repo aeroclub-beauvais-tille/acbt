@@ -358,8 +358,10 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     /* Titre dans le flux : un titre long passe à la ligne sans déborder du cadre */
     .ql-clh h2 { position: static; flex: 1; min-width: 0; padding: 6px 0; line-height: 1.15; overflow-wrap: anywhere; }
     .ql-ops { grid-template-columns: 1fr; }
-    .qa { display: flex; flex-direction: column; }
-    .qa-pave { flex: none; }
+    .qa { display: flex; flex-direction: column; min-height: 0; }
+    /* Clavier collé en bas de l’écran, le formulaire défile au-dessus */
+    .qa-g { flex: 1 1 auto; }
+    .qa-pave { flex: none; margin-top: auto; }
     .qa-touches { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .qa-touches button { min-height: 60px; }
     .qa-touches.abc { grid-template-columns: repeat(10, minmax(0, 1fr)); }
