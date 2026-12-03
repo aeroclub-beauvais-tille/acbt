@@ -12,7 +12,7 @@ import { url, asset } from '../../lib/utils';
 const actus = (await getCollection('actualites', (a) => a.data.publie)).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 const locaux = [
   { img: '/uploads/historique/2012-locaux-01.jpg', legende: 'Le club-house' },
-  { img: '/uploads/historique/2012-locaux-04.jpg', legende: 'La salle de cours' },
+  { img: '/uploads/historique/2012-locaux-04.jpg', legende: "L'espace de travail" },
   { img: '/uploads/historique/2012-locaux-05.jpg', legende: 'Le bar' },
   { img: '/uploads/historique/2012-locaux-02.jpg', legende: "L'espace détente" },
 ];
