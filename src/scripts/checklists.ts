@@ -14,6 +14,8 @@ const CLE_ATIS = 'acbt-ql-atis';
 
 const lire = <T>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? { ...def, ...JSON.parse(v) } : def; } catch { return def; } };
 const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou privé */ } };
+// ABN : procédures jaunes sur la check-list papier (anormales, non urgentes) ; les autres sont rouges/orange (urgentes)
+const ABN_JAUNE = new Set(['moteur-noye-au-demarrage', 'panne-alternateur', 'panne-radio']);
 // Retour à la ligne voulu dans une ligne de checklist : \n dans le texte
 const br = (s: string) => esc(s).replace(/\n/g, '<br>');
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -122,7 +124,7 @@ export function demarrer() {
     return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(g.g)}</div>` + g.cl.map((x) => {
       const n = nbLignes(x), f = faites(o, x).size;
       if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n"></span></button>`;
-      if (o === 'abn') return `<button class="ql-ph abn-ph ${x === c && abnDetail ? 'cur' : x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
+      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
       const cls = f >= n ? 'ok' : f > 0 ? 'en' : '';
       return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n">${f}/${n}</span></button>`;
     }).join('')).join('')}</nav>`;
@@ -156,7 +158,7 @@ export function demarrer() {
       : `<div class="ql-note ${(e as Note).fort ? 'fort' : ''}">${esc((e as Note).note).replace(/\[\[([^|\]]+)\|([a-z0-9-]+)\]\]/g, '<button class="ql-lien" data-a="aller-abn" data-v="$2">$1</button>')}</div>`).join('');
     const fini = f.size >= total;
     return `<section class="ql-cl">
-      <div class="ql-clh ${o === 'abn' ? 'r' : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:#ff6b6b!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
+      <div class="ql-clh ${o === 'abn' ? 'r' + (ABN_JAUNE.has(c.id) ? ' j' : '') : ''}">${o === 'abn' ? `<button class="ql-btn" data-a="retour-abn" style="border-color:currentColor!important">${svg('prev')}</button>` : `<button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button>`}<h2>${esc(c.t)}</h2><button class="ql-btn" data-a="raz-cl">${svg('reset')}<span>Reset</span></button></div>
       <div class="ql-items">${corps}<div class="ql-fin">// FIN</div></div>
       <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? 'C/L TERMINÉE ✓' : 'C/L TERMINÉE'}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>SUIV.</button></div>
     </section>`;

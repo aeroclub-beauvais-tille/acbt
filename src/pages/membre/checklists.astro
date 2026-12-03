@@ -96,6 +96,12 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-ph .n { margin-left: auto; font-size: 12px; color: var(--gris); font-weight: 600; }
   .ql-ph.abn-ph { color: #fff !important; font-weight: 600; }
   .ql-ph.abn-ph.cur { background: #7a1010 !important; border-left-color: var(--rouge) !important; }
+  /* ABN comme l'e-QRH : rouge/orange = urgence, jaune = anormal non urgent (couleurs de la check-list papier) */
+  .ql-ph.abn-ph.urg { color: #ff7a59 !important; }
+  .ql-ph.abn-ph.jaune { color: #ffc233 !important; }
+  .ql-ph.abn-ph.cur { color: #fff !important; }
+  .ql-ph.abn-ph.jaune.cur { background: #5a4300 !important; border-left-color: #ffc233 !important; color: #ffe08a !important; }
+  .ql-clh.r.j { background: #2e2400; border-color: #ffc233; color: #ffc233; }
   .ql-puces { display: none; gap: 6px; padding: 8px 10px; overflow-x: auto; background: var(--panneau); border-bottom: 1px solid var(--trait); flex: none; white-space: nowrap; scrollbar-width: none; }
   .ql-puces::-webkit-scrollbar { display: none; }
   .ql-puce { flex: none; height: 38px; padding: 0 14px !important; border-radius: 19px; background: #13233a !important; color: var(--ciel) !important; font-weight: 700; font-size: 14px; }
@@ -285,6 +291,10 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql.clair .ql-ph.cur { background: #e3f2fc !important; color: #082B50 !important; }
   .ql.clair .ql-ph.abn-ph { color: #15212c !important; }
   .ql.clair .ql-ph.abn-ph.cur { background: #fde3e3 !important; color: #8a1010 !important; }
+  .ql.clair .ql-ph.abn-ph.urg { color: #c2410c !important; }
+  .ql.clair .ql-ph.abn-ph.jaune { color: #8a6200 !important; }
+  .ql.clair .ql-ph.abn-ph.jaune.cur { background: #fff3c4 !important; color: #6b4c00 !important; }
+  .ql.clair .ql-clh.r.j { background: #fff3c4; border-color: #e0a800; color: #6b4c00; }
   .ql.clair .ql-puce { background: #e6ecf2 !important; color: var(--bleu) !important; }
   .ql.clair .ql-puce.ok { color: var(--vert) !important; }
   .ql.clair .ql-puce.cur { background: var(--ciel) !important; color: #04182e !important; }
