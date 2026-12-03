@@ -278,7 +278,7 @@ export function demarrer() {
       <div class="qa-g4">
         ${F(T('Vent variable', 'Variable wind'), `<button class="qa-tick ${A.vrb ? 'on' : ''}" data-a="vrb"><i></i>VRB</button>`)}
         ${F(T('Secteur variable', 'Variable sector'), `<div class="qa-vrb ${A.vrb ? '' : 'off'}">${box('vf', '', !A.vrb)}<span class="v">V</span>${box('vt', '', !A.vrb)}</div>`)}
-        ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch" style="flex-wrap:nowrap">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
+        ${F(T('Visibilité', 'Visibility'), `<div class="qa-ch qa-visi">${chip('≥10 km', A.visi10, 'visi10', '', '', '')}${A.visi10 ? '' : box('visi')}</div>`)}
       </div>
       ${F(T('Nuages', 'Clouds'), `<div class="qa-nuages"><div class="qa-ch qa-nh">${chip('CAVOK', A.cavok, 'cavok', '', 'cav')}${chip('NSC', A.nsc, 'nsc')}</div>${A.cavok ? '' : couches}</div>`)}
       <div class="qa-g3">${F('T°', signe('t'))}${F(T('Point de rosée', 'Dew point'), signe('td'))}${F('QNH', box('qnh'))}</div>

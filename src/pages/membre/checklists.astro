@@ -250,7 +250,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-paire .qa-c.on { background: var(--ciel) !important; }
   .qa-rcc { display: flex; align-items: center; gap: 4px; }
   /* Lettre + heure, pistes, niveau de transition et RWYCC : mêmes 3 colonnes que Vent / Force / Rafales */
-  .qa-lh { display: flex; gap: 10px; align-items: flex-end; } .qa-lh .qa-f { width: 150px; }
+  /* Écart plus large entre la lettre et l'heure, et entre ≥10 km et la case m (la lettre active a un anneau bleu) */
+  .qa-visi { flex-wrap: nowrap; gap: 14px; }
+  .qa-lh { display: flex; gap: 18px; align-items: flex-end; } .qa-lh .qa-f { width: 150px; }
   /* Téléphone : lettre + heure sur une ligne, puis pistes sur les 3 colonnes ; RWYCC sous Force + Rafales */
   @media (max-width: 599px) {
     .qa-col3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: end; }
