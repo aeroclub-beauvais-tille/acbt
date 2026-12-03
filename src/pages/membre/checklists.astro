@@ -368,6 +368,13 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   @media (max-width: 999px) and (orientation: portrait) { .ql-abn .ql-phases { width: 40%; } }
   /* ABN : une procédure ouverte referme le volet de gauche ; la flèche ‹ ou l'onglet ABN le rouvre */
   .ql-abn.detail .ql-phases { display: none; }
+  /* ABN sans procédure ouverte : menu plein écran en tuiles, comme le menu C/L (rien n'est préchargé) */
+  .ql-abn:not(.detail) .ql-cl { display: none; }
+  .ql-abn:not(.detail) .ql-phases { width: 100%; border-right: 0; padding: 4px 10px 20px; background: var(--marine); }
+  .ql-abn:not(.detail) .ql-ph { min-height: 58px; font-size: 17px; margin-bottom: 6px; background: var(--onglet) !important; border: 1.5px solid transparent !important; border-radius: 8px; padding: 0 14px !important; }
+  .ql-abn:not(.detail) .ql-grp { padding-left: 4px; }
+  .ql.clair .ql-abn:not(.detail) .ql-phases { background: #f2f5f8; }
+  .ql.clair .ql-abn:not(.detail) .ql-ph { background: #fff !important; border-color: #d5dde6 !important; }
   @media (max-width: 599px) {
     .ql-haut { padding: 6px 8px; padding-top: calc(9px + env(safe-area-inset-top, 0px)); gap: 6px; }
     .ql-avion { min-width: 0; padding: 4px 10px; } .ql-avion b { font-size: 17px; }
@@ -388,6 +395,13 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
     .ql-termine, .ql-suiv { height: 54px; font-size: 19px; }
     .ql-abn .ql-phases { width: 100%; border-right: 0; }
     .ql-abn.detail .ql-phases { display: none; }
+  /* ABN sans procédure ouverte : menu plein écran en tuiles, comme le menu C/L (rien n'est préchargé) */
+  .ql-abn:not(.detail) .ql-cl { display: none; }
+  .ql-abn:not(.detail) .ql-phases { width: 100%; border-right: 0; padding: 4px 10px 20px; background: var(--marine); }
+  .ql-abn:not(.detail) .ql-ph { min-height: 58px; font-size: 17px; margin-bottom: 6px; background: var(--onglet) !important; border: 1.5px solid transparent !important; border-radius: 8px; padding: 0 14px !important; }
+  .ql-abn:not(.detail) .ql-grp { padding-left: 4px; }
+  .ql.clair .ql-abn:not(.detail) .ql-phases { background: #f2f5f8; }
+  .ql.clair .ql-abn:not(.detail) .ql-ph { background: #fff !important; border-color: #d5dde6 !important; }
     .ql-abn:not(.detail) .ql-cl { display: none; }
     .ql-ops { padding: 10px; }
     .qa { padding: 8px; gap: 8px; }

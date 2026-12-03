@@ -124,7 +124,7 @@ export function demarrer() {
     return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(g.g)}</div>` + g.cl.map((x) => {
       const n = nbLignes(x), f = faites(o, x).size;
       if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n"></span></button>`;
-      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
+      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(x.t)}<span class="n">›</span></button>`;
       const cls = f >= n ? 'ok' : f > 0 ? 'en' : '';
       return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(x.t)}<span class="n">${f}/${n}</span></button>`;
     }).join('')).join('')}</nav>`;

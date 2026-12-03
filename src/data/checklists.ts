@@ -134,7 +134,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Transpondeur', 'Vérifié ON & 7000'], ['Ceintures', 'Attachées'], ['Feux de nav', 'ON ou OFF'],
     ]),
     cl('Briefing départ', [
-      ['Roulage vers la piste et zone de point fixe', 'Briefé'],
+      ['Roulage vers la piste et zone de point fixe', 'Points sensibles'],
       ['Altitude de montée initiale', 'Déterminée'], ['Virage au cap', 'Déterminé'], ['Altitude de sécurité', 'Déterminée'],
       ['ETA 1er point de nav ou zone de travail', 'Déterminé'],
       { si: 'Si présence de passager(s)', l: [['Briefing passagers', 'Effectué']] },
