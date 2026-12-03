@@ -252,6 +252,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   /* Lettre + heure, pistes, niveau de transition et RWYCC : mêmes 3 colonnes que Vent / Force / Rafales */
   /* Écart plus large entre la lettre et l'heure, et entre ≥10 km et la case m (la lettre active a un anneau bleu) */
   .qa-visi { flex-wrap: nowrap; gap: 14px; }
+  .qa-visi > .qa-c { flex: none; min-width: 100px; padding: 0 16px !important; }
   .qa-lh { display: flex; gap: 18px; align-items: flex-end; } .qa-lh .qa-f { width: 150px; }
   /* Téléphone : lettre + heure sur une ligne, puis pistes sur les 3 colonnes ; RWYCC sous Force + Rafales */
   @media (max-width: 599px) {
