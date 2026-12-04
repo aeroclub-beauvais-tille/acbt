@@ -759,12 +759,12 @@ const outilsAdmin = [
   .carte-vent :global(.qfu .att) { width: 14px; height: 14px; color: var(--warn); vertical-align: -2px; margin-right: 4px; }
   /* Tablette en portrait sur une colonne (iPad mini, 600 à 759 px) : rose à gauche, les 4 pistes en colonne à droite (demande d'Hugo, 04/12) */
   @media (min-width: 600px) and (max-width: 759px) {
-    .carte-vent { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: center; }
+    .carte-vent { display: grid; grid-template-columns: auto minmax(0, 250px); justify-content: center; column-gap: 28px; align-items: center; }
     .carte-vent :global(.vd) { display: contents; }
     .carte-vent :global(.vd > :not(svg)) { grid-column: 1 / -1; justify-self: center; }
     .carte-vent :global(.vd > .t) { grid-row: 1; } .carte-vent :global(.vd > .vraf) { grid-row: 2; }
     .carte-vent :global(.vd > .vsous) { grid-row: 3; } .carte-vent :global(.vd > .vtemp) { grid-row: 4; }
-    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 250px; margin-top: 6px; }
+    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 290px; margin-top: 6px; }
     .carte-vent :global(.qfus) { grid-column: 2; grid-row: 5; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
     .carte-vent :global(.qfu) { grid-template-columns: 40px minmax(0, 1fr); padding: 8px 12px; }
     .carte-vent :global(.qfu:nth-child(3)) { margin-top: 8px; }
