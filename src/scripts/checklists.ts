@@ -48,6 +48,8 @@ export function demarrer() {
   if (!D.avions.some((a) => a.im === etat.av)) etat.av = D.avions[0]?.im || '';
   let menuOuvert = false;
   let abnDetail = false;
+  // PC (souris) : ABN garde la liste à gauche comme les autres C/L ; le menu plein écran reste pour tablette et téléphone
+  const pc = () => matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1000px)').matches;
   // Téléphone / tablette en portrait : liste des checklists en plein écran (comme l'appli e-QRH), ouverte par le titre
   let menuCl = false;
   // Téléphone (menu plein écran) : une checklist terminée ramène au menu, comme l'e-QRH
@@ -107,7 +109,7 @@ export function demarrer() {
     </div>
     <div class="ql-onglets" role="tablist">${ONGLETS.map(([k, l]) => `<button role="tab" data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}">${tr(l)}</button>`).join('')}</div>
     <div class="ql-bande ${o === 'abn' ? 'r' : ''}"></div>
-    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(tr(DONNEES.t))}</h2></div>${ops()}</div>` : checklist(o))}</div>
+    <div class="ql-corps ${o === 'abn' ? 'ql-abn' + (abnDetail ? ' detail' : '') + (pc() ? ' pc' : '') : o === 'atis' ? '' : 'ql-lm' + (menuCl ? ' menu' : '')}">${o === 'atis' ? atis() : liste(o) + (o === 'ops' && choisie(o) === DONNEES ? `<div class="ql-col"><div class="ql-clh ql-tel"><button class="ql-btn ql-menu-btn" data-a="liste-cl" aria-label="Toutes les checklists">${svg('prev')}</button><h2>${esc(tr(DONNEES.t))}</h2></div>${ops()}</div>` : checklist(o))}</div>
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${tr(l)}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
     ${vueAtis && enAtis ? fiche() : ''}
@@ -128,7 +130,7 @@ export function demarrer() {
     return `<nav class="ql-phases ${o === 'abn' ? '' : 'cl-liste'}">${l.map((g) => `<div class="ql-grp">${esc(tr(g.g))}</div>` + g.cl.map((x) => {
       const n = nbLignes(x), f = faites(o, x).size;
       if (x === DONNEES) return `<button class="ql-ph ${x === c ? 'cur' : ''}" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(tr(x.t))}<span class="n"></span></button>`;
-      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && abnDetail ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(tr(x.t))}<span class="n">›</span></button>`;
+      if (o === 'abn') return `<button class="ql-ph abn-ph ${ABN_JAUNE.has(x.id) ? 'jaune' : 'urg'} ${x === c && (abnDetail || pc()) ? 'cur' : ''}" data-a="cl" data-v="${x.id}">${esc(tr(x.t))}<span class="n">›</span></button>`;
       const cls = f >= n ? 'ok' : f > 0 ? 'en' : '';
       return `<button class="ql-ph ${cls} ${x === c ? 'cur' : ''}" style="--p:${Math.round(f / n * 100)}%" data-a="cl" data-v="${x.id}"><span class="st"></span>${esc(tr(x.t))}<span class="n">${f}/${n}</span></button>`;
     }).join('')).join('')}</nav>`;
