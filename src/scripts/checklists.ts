@@ -397,6 +397,7 @@ export function demarrer() {
         const l = toutes(o); const i = l.indexOf(c);
         if (o !== 'abn' && i < l.length - 1) etat.sel[o] = l[i + 1].id;
         if (o !== 'abn' && telephone()) menuCl = true;
+        if (o === 'abn') abnDetail = false; // ABN : retour au menu des procédures
         break;
       }
       case 'prec': case 'suiv': {
