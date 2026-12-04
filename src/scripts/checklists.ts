@@ -155,7 +155,8 @@ export function demarrer() {
     ligneCourante = premier;
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(tr(k))}</span></span>${v ? `<span class="v"><span>${br(tr(v))}</span></span>` : ''}</span></button>`;
+      // Ligne validée (en vert) : titre sans sa 2e ligne et valeurs à la suite, pour tenir sur une ligne (ex. Essais magnétos)
+      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(f.has(n) ? tr(k).split('\n')[0] : tr(k))}</span></span>${v ? `<span class="v"><span>${br(f.has(n) ? tr(v).replace(/\n/g, ' / ') : tr(v))}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
       : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b, /^briefing/i.test(c.t)); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(tr(e.si))}${T(' :', ':')}</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
