@@ -8,6 +8,7 @@ import policeTexte from '@fontsource-variable/inter/files/inter-latin-wght-norma
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { url, asset } from '../lib/utils';
+import club from '../data/club.json';
 
 interface Props { title: string; description?: string; noindex?: boolean; univers?: string; image?: string; type?: 'website' | 'article' }
 const { title, description = "Aéroclub de Beauvais-Tillé : baptêmes de l'air, formation de pilote BIA, LAPL et PPL dans l'Oise depuis 1979.", noindex = false, univers, image, type = 'website' } = Astro.props;
@@ -15,6 +16,29 @@ const fullTitle = title === 'Accueil' ? "Aéroclub de Beauvais-Tillé (ACBT)" : 
 // Adresse officielle de la page et image affichée quand on partage un lien (Facebook, WhatsApp…)
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const partage = new URL(asset(image || '/partage.jpg'), Astro.site).href;
+// Fiche du club lue par Google (nom, adresse, téléphone, carte, Facebook), sur la page d'accueil seulement.
+const accueil = Astro.url.pathname.replace(/\/$/, '') === url('/').replace(/\/$/, '');
+const fiche = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsClub',
+  '@id': new URL(url('/#club'), Astro.site).href,
+  name: club.nom,
+  alternateName: [club.sigle, 'ACBT60', 'Aéro-club de Beauvais-Tillé'],
+  url: new URL(url('/'), Astro.site).href,
+  logo: new URL(asset('/apple-touch-icon.png'), Astro.site).href,
+  image: partage,
+  description: "Aéroclub associatif de l'aéroport de Beauvais-Tillé (Oise) : baptêmes de l'air, vols découverte, formation de pilote LAPL et PPL, BIA.",
+  foundingDate: '1979-07-06',
+  telephone: '+33' + club.telephone.replace(/\s/g, '').slice(1),
+  email: club.email,
+  address: { '@type': 'PostalAddress', streetAddress: 'Aéroport de Beauvais-Tillé, zone aéroplaisance', postalCode: '60000', addressLocality: 'Tillé', addressRegion: 'Hauts-de-France', addressCountry: 'FR' },
+  geo: { '@type': 'GeoCoordinates', latitude: club.latitude, longitude: club.longitude },
+  hasMap: `https://www.google.com/maps/search/?api=1&query=${club.latitude},${club.longitude}`,
+  areaServed: ['Beauvais', 'Oise', 'Hauts-de-France'],
+  sport: 'Aviation légère',
+  memberOf: { '@type': 'Organization', name: 'Fédération française aéronautique', url: 'https://www.ffa-aero.fr/' },
+  sameAs: [club.facebook],
+};
 ---
 <!doctype html>
 <html lang="fr">
@@ -38,6 +62,7 @@ const partage = new URL(asset(image || '/partage.jpg'), Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:image" content={partage} />
     <meta name="twitter:card" content="summary_large_image" />
+    {accueil && <script type="application/ld+json" set:html={JSON.stringify(fiche)} />}
     <slot name="head" />
     <!-- Animations : activées seulement si JavaScript tourne et que la personne n'a pas demandé à les réduire.
          Filet de sécurité : si le moteur ne démarre pas en 4 s, tout redevient visible. -->

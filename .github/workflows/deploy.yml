@@ -1,11 +1,12 @@
-name: Publier le site
+name: Ancienne adresse GitHub Pages vers acbt60.fr
 
+# Le site est publié sur https://acbt60.fr (voir cloudflare.yml).
+# L'ancienne copie aeroclub-beauvais-tille.github.io/acbt ne sert plus qu'à renvoyer chaque visiteur
+# (et Google) vers la même page sur acbt60.fr, avec « ne pas indexer ».
 on:
   push:
     branches: [main]
-  # Republication toutes les 30 minutes : METAR de LFOB, tarifs planifiés et date du jour à jour.
-  schedule:
-    - cron: '*/30 * * * *'
+    paths: ['.github/workflows/deploy.yml']
   workflow_dispatch:
 
 permissions:
@@ -21,23 +22,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      # Les versions allégées des photos sont gardées d'une publication à l'autre : seules les nouvelles photos sont traitées.
-      - uses: actions/cache@v4
-        with:
-          path: public/opt
-          key: photos-${{ hashFiles('public/uploads/**', 'scripts/optimiser-images.mjs') }}
-          restore-keys: photos-
-      # Appli « Performances » intégrée dans l'espace membre (/membre/perfs/), toujours à sa dernière version.
-      - run: node scripts/importer-perfs.mjs
-      - run: npm run build
-        env:
-          AVWX_TOKEN: ${{ secrets.AVWX_TOKEN }}
+      - name: Page de renvoi
+        run: |
+          mkdir -p dist
+          cat > dist/index.html <<'HTML'
+          <!doctype html>
+          <html lang="fr"><head><meta charset="utf-8">
+          <title>Aéroclub de Beauvais-Tillé : le site a déménagé sur acbt60.fr</title>
+          <meta name="robots" content="noindex">
+          <link rel="canonical" href="https://acbt60.fr/">
+          <meta http-equiv="refresh" content="0; url=https://acbt60.fr/">
+          <script>location.replace('https://acbt60.fr' + location.pathname.replace(/^\/acbt(?=\/|$)/, '') + location.search + location.hash);</script>
+          </head><body><p>Le site de l'Aéroclub de Beauvais-Tillé est maintenant sur <a href="https://acbt60.fr/">acbt60.fr</a>.</p></body></html>
+          HTML
+          cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -52,5 +50,4 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
         with:
-          # GitHub Pages met parfois plus de 10 min à finaliser la mise en ligne : on lui laisse 30 min.
           timeout: 1800000
