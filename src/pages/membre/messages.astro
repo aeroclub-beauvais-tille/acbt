@@ -1,5 +1,5 @@
 ---
-// Messages du club : sur la TV (/dashboard), en notification sur les téléphones et/ou à valider à l'ouverture de l'appli.
+// Messages du club : sur la TV (/dashboard), en notification sur les téléphones et toujours dans l'historique de l'appli (cloche).
 // Un admin les publie ou les retire ici (mot de passe admin).
 import MembreApp from '../../layouts/MembreApp.astro';
 import Logo from '../../components/Logo.astro';
@@ -24,7 +24,7 @@ import { url } from '../../lib/utils';
         <label for="m-texte">Texte (facultatif)</label>
         <textarea id="m-texte" rows="3" maxlength="600"></textarea>
         <div class="ligne">
-          <div><label for="m-jours">Afficher pendant</label>
+          <div><label for="m-jours">Sur la TV pendant</label>
             <select id="m-jours"><option value="1">1 jour</option><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">2 semaines</option><option value="30">1 mois</option><option value="0">Jusqu'à ce qu'on le retire</option></select></div>
           <div><label for="m-auteur">Signé</label><input id="m-auteur" type="text" maxlength="60" placeholder="Ex. Le bureau" /></div>
         </div>
@@ -32,7 +32,6 @@ import { url } from '../../lib/utils';
         <div class="diff">
           <label class="opt"><input type="checkbox" id="m-tv" checked /><span><b>Sur la TV du club</b><small>écran d'accueil, pendant la durée choisie</small></span></label>
           <label class="opt"><input type="checkbox" id="m-push" /><span><b>Notification sur les téléphones</b><small>membres ayant activé la cloche dans l'appli</small></span></label>
-          <label class="opt"><input type="checkbox" id="m-val" /><span><b>À valider à l'ouverture de l'appli</b><small>le membre doit toucher « J'ai lu » pour continuer</small></span></label>
           <label class="opt"><input type="checkbox" id="m-imp" /><span><b>Important</b><small>en jaune, affiché en premier</small></span></label>
         </div>
         <label for="m-mdp">Mot de passe admin</label>
@@ -93,10 +92,10 @@ import { url } from '../../lib/utils';
     const titre = $<HTMLInputElement>('m-titre');
     if (!titre.value.trim()) { montrerErreur('Indiquez au moins un titre.'); titre.focus(); return; }
     const coche = (id: string) => $<HTMLInputElement>(id).checked;
-    if (!coche('m-tv') && !coche('m-push') && !coche('m-val')) { montrerErreur('Choisissez au moins une diffusion.'); return; }
+    if (!coche('m-tv') && !coche('m-push')) { montrerErreur('Choisissez au moins une diffusion.'); return; }
     b.disabled = true;
     $('ok').hidden = true;
-    const d = await envoyer('POST', { titre: titre.value, texte: $<HTMLTextAreaElement>('m-texte').value, auteur: auteur.value, important: coche('m-imp'), jours: Number($<HTMLSelectElement>('m-jours').value), tv: coche('m-tv'), push: coche('m-push'), valider: coche('m-val') });
+    const d = await envoyer('POST', { titre: titre.value, texte: $<HTMLTextAreaElement>('m-texte').value, auteur: auteur.value, important: coche('m-imp'), jours: Number($<HTMLSelectElement>('m-jours').value), tv: coche('m-tv'), push: coche('m-push'), valider: false });
     b.disabled = false;
     if (d) {
       titre.value = ''; $<HTMLTextAreaElement>('m-texte').value = ''; $<HTMLInputElement>('m-imp').checked = false;
