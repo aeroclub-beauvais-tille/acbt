@@ -146,12 +146,22 @@ self.addEventListener('push', (e) => {
       } catch { /* hors ligne */ }
     }
     const titre = (a && a.titre) || 'Alerte ACBT';
+    // Options d'affichage (web.dev, « Display a notification ») : badge = petite icône blanche de la barre d'état Android,
+    // timestamp = heure de l'envoi, lang = français ; une alerte météo reste à l'écran jusqu'à ce qu'on la touche (ordinateur)
+    // et fait vibrer plus nettement le téléphone.
+    const meteo = !!(a && a.tag && /^acbt-(lvp|maa)/.test(a.tag));
+    const quand = Date.parse((a && a.date) || '');
     await self.registration.showNotification(titre, {
       body: (a && a.texte) || "Ouvrez l'appli pour voir le détail.",
       icon: C.racine + 'icones/acbt-192.png',
-      badge: C.racine + 'icones/acbt-192.png',
+      badge: C.racine + 'icones/acbt-badge-96.png',
+      lang: 'fr',
+      dir: 'ltr',
+      timestamp: isNaN(quand) ? Date.now() : quand,
       tag: (a && a.tag) || 'acbt-alerte-' + ((a && a.date) || Date.now()),
       renotify: !!(a && a.tag),
+      requireInteraction: meteo,
+      vibrate: meteo ? [300, 150, 300, 150, 300] : [200, 100, 200],
       data: { lien: (a && a.lien) || C.membre },
     });
     await pastille();
