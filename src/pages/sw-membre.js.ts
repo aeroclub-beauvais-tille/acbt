@@ -167,11 +167,14 @@ self.addEventListener('push', (e) => {
         if (r.ok) a = (await r.json()).alerte;
       } catch { /* hors ligne */ }
     }
-    const titre = (a && a.titre) || 'Alerte ACBT';
+    const titre = ((a && a.important) ? 'Important : ' : '') + ((a && a.titre) || 'Alerte ACBT');
     // Options d'affichage (web.dev, « Display a notification ») : badge = petite icône blanche de la barre d'état Android,
     // timestamp = heure de l'envoi, lang = français ; une alerte météo reste à l'écran jusqu'à ce qu'on la touche (ordinateur)
     // et fait vibrer plus nettement le téléphone.
     const meteo = !!(a && a.tag && /^acbt-(lvp|maa)/.test(a.tag));
+    // Message du club « Important » : titre précédé de « Important », reste à l'écran, vibration marquée
+    const important = !!(a && a.important);
+    const fort = meteo || important;
     const quand = Date.parse((a && a.date) || '');
     await self.registration.showNotification(titre, {
       body: (a && a.texte) || "Ouvrez l'appli pour voir le détail.",
@@ -182,14 +185,14 @@ self.addEventListener('push', (e) => {
       timestamp: isNaN(quand) ? Date.now() : quand,
       tag: (a && a.tag) || 'acbt-alerte-' + ((a && a.date) || Date.now()),
       renotify: !!(a && a.tag),
-      requireInteraction: meteo,
-      vibrate: meteo ? [300, 150, 300, 150, 300] : [200, 100, 200],
+      requireInteraction: fort,
+      vibrate: fort ? [300, 150, 300, 150, 300] : [200, 100, 200],
       data: { lien: (a && a.lien) || C.membre },
     });
     await pastille();
     // Appli déjà ouverte : elle affiche le message tout de suite, en plein écran
     const fen = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const f of fen) f.postMessage({ type: 'acbt-notif', notif: { titre, texte: (a && a.texte) || '', lien: (a && a.lien) || '', date: (a && a.date) || new Date().toISOString() } });
+    for (const f of fen) f.postMessage({ type: 'acbt-notif', notif: { titre: (a && a.titre) || titre, important, texte: (a && a.texte) || '', lien: (a && a.lien) || '', date: (a && a.date) || new Date().toISOString() } });
   })());
 });
 

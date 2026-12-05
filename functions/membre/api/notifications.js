@@ -38,14 +38,14 @@ export async function onRequestGet({ env }) {
   const depuis = new Date(Date.now() - 60 * 86400000).toISOString();
   const [n, m] = await env.DB.batch([
     env.DB.prepare('SELECT id, sujet, titre, texte, lien, date, cle FROM notifications WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
-    env.DB.prepare('SELECT id, titre, texte, auteur, date FROM messages_club WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
+    env.DB.prepare('SELECT id, titre, texte, auteur, date, important FROM messages_club WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
   ]);
   const fini = await terminees(env.DB, n.results || []).catch(() => new Set());
   // termine : alerte météo finie (pas de fenêtre à l'ouverture, notification retirée du téléphone) ; fin : message de fin d'alerte
   const notifs = [
     ...(n.results || []).map((r) => ({ ref: `n${r.id}`, sujet: r.sujet, titre: r.titre, texte: r.texte || '', auteur: '', lien: r.lien || '', date: r.date,
       termine: fini.has(r.id), fin: r.cle === 'fin' })),
-    ...(m.results || []).map((r) => ({ ref: `m${r.id}`, sujet: 'messages', titre: r.titre, texte: r.texte || '', auteur: r.auteur || '', lien: '', date: r.date })),
+    ...(m.results || []).map((r) => ({ ref: `m${r.id}`, sujet: 'messages', titre: r.titre, texte: r.texte || '', auteur: r.auteur || '', lien: '', date: r.date, important: !!r.important })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 80);
   return json({ ok: true, notifs });
 }
