@@ -89,7 +89,7 @@ const outilsAdmin = [
     <a class="marque" href={url('/membre/')} aria-label="Accueil espace membres"><Logo class="logo" /><span>Espace membres</span></a>
     <div class="actions">
       <button type="button" class="ic" id="btn-theme" aria-label="Changer de thème"></button>
-      <button type="button" class="ic cloche" id="btn-notif" aria-label="Recevoir des notifications" hidden>
+      <button type="button" class="ic cloche" id="btn-notif" aria-label="Notifications et messages du club" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><path class="barre" d="M3 3l18 18" /></svg>
       </button>
       <button type="button" class="ic" id="installer" aria-label="Installer l'appli" hidden>
@@ -347,6 +347,15 @@ const outilsAdmin = [
   <dialog class="feuille-msg feuille-notam" id="notam-detail" aria-label="Détail du NOTAM">
     <div class="nd-corps nl"></div>
     <button type="button" class="mc-lu nd-fermer">Fermer</button>
+  </dialog>
+
+  <dialog class="feuille-msg feuille-notif" id="notif-hist" aria-labelledby="nh-titre">
+    <span class="mc-tag">Notifications</span>
+    <h3 id="nh-titre">Messages et alertes</h3>
+    <ul class="nh-liste" id="nh-liste"></ul>
+    <p class="nh-pas-push" id="nh-pas-push" hidden>Pour recevoir les notifications sur iPhone, installez l'appli sur l'écran d'accueil.</p>
+    <button type="button" class="mc-lu" id="nh-regler" hidden>Choisir mes notifications</button>
+    <div class="nc-bas"><button type="button" class="nc-lien" id="nh-fermer">Fermer</button></div>
   </dialog>
 
   <dialog class="feuille-msg feuille-notif" id="notif-choix" aria-labelledby="nc-titre">
@@ -631,7 +640,22 @@ const outilsAdmin = [
   .nc-bas { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .nc-lien { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .92rem; padding: 10px 2px; cursor: pointer; }
   #nc-couper { color: var(--bad); }
-  #nc-fermer { margin-left: auto; }
+  #nc-fermer, #nh-fermer { margin-left: auto; }
+  /* Historique des messages et alertes (cloche) ; point rouge sur la cloche s'il y a du nouveau */
+  .cloche { position: relative; }
+  .cloche.nouveau::after { content: ''; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--bar-rouge, #e3001b); box-shadow: 0 0 0 2px var(--bar); }
+  .nh-liste { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+  .nh-liste :global(.nh-n) { position: relative; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .nh-liste :global(.nh-n.neuf) { border-color: var(--accent-line, var(--line)); }
+  .nh-liste :global(.nh-n.choisi) { border: 2px solid var(--accent); background: var(--accent-soft, transparent); }
+  .nh-liste :global(.nh-n b) { display: block; font-size: 1rem; line-height: 1.3; margin: 6px 0 4px; }
+  .nh-liste :global(.nh-n p) { margin: 0 0 4px; font-size: .94rem; }
+  .nh-liste :global(.nh-tag) { display: inline-block; font-size: .68rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+  .nh-liste :global(.nh-meteo) { background: var(--bad-bg); color: var(--bad); }
+  .nh-liste :global(.nh-documents) { background: var(--accent-soft, var(--surface-2)); color: var(--accent-text, var(--accent)); }
+  .nh-liste :global(.nh-voir) { display: inline-block; margin-top: 6px; font-weight: 800; font-size: .92rem; color: var(--accent-text, var(--accent)); }
+  .nh-liste :global(.nh-vide) { color: var(--muted); padding: 10px 2px; }
+  .nh-pas-push { color: var(--muted); font-size: .9rem; margin: 14px 0 0; }
   :global(.bulle-notif) { position: fixed; right: 12px; z-index: 60; max-width: min(320px, calc(100vw - 24px)); background: var(--navy); color: #fff; font-size: .88rem; font-weight: 650; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 30px rgba(14,26,43,.3); }
   .ic { width: 36px; height: 38px; border: 0; background: transparent; color: var(--bar-ic); display: grid; place-items: center; border-radius: 10px; cursor: pointer; }
   /* Mêmes icônes que Perfs : 18 px, trait 2. :global car l'icône du thème est injectée en JS (sans attribut de portée) */
