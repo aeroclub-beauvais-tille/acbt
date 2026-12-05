@@ -154,6 +154,9 @@ self.addEventListener('push', (e) => {
       data: { lien: (a && a.lien) || C.membre },
     });
     await pastille();
+    // Appli déjà ouverte : elle affiche le message tout de suite, en plein écran
+    const fen = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const f of fen) f.postMessage({ type: 'acbt-notif', notif: { titre, texte: (a && a.texte) || '', lien: (a && a.lien) || '', date: (a && a.date) || new Date().toISOString() } });
   })());
 });
 

@@ -100,13 +100,50 @@ async function cloche(bouton: HTMLButtonElement) {
   liste.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.nh-voir')) hist.close(); });
   charger();
 
-  // Ouverture depuis une notification : /membre/?notif=<ref> montre ce message dans l'historique
+  // Un message seul, en plein écran : ouvert en touchant sa notification, ou arrivé pendant que l'appli est ouverte
+  const un = document.getElementById('notif-un') as HTMLDialogElement | null;
+  const ouvrirUn = async (ref: string, provisoire?: Partial<Notif>) => {
+    if (!un) { ouvrirHist(ref); return; }
+    const remplir = (n: Partial<Notif>) => {
+      un.querySelector<HTMLElement>('#nu-tag')!.textContent = NOMS[n.sujet || ''] || (ref.startsWith('m') ? NOMS.messages : 'Notification');
+      un.querySelector<HTMLElement>('#nu-titre')!.textContent = majuscule(n.titre || '');
+      const t = un.querySelector<HTMLElement>('#nu-texte')!;
+      t.innerHTML = n.texte ? esc(majuscule(n.texte)).replace(/\n/g, '<br>') : '';
+      un.querySelector<HTMLElement>('#nu-date')!.textContent = (n.auteur ? n.auteur + ' · ' : '') + (n.date ? quand(n.date) : '');
+      const voir = un.querySelector<HTMLAnchorElement>('#nu-voir')!;
+      voir.hidden = !n.lien || n.lien === '/membre/' || n.lien.includes('notif=');
+      if (!voir.hidden) voir.href = url(n.lien!);
+    };
+    if (provisoire) remplir(provisoire);
+    if (!un.open) { if (hist.open) hist.close(); un.showModal(); }
+    await charger();
+    const n = notifs.find((x) => x.ref === ref);
+    if (n) remplir(n);
+    else if (!provisoire) { un.close(); ouvrirHist(ref); return; }
+    if (ref.startsWith('m')) marquer(Number(ref.slice(1)));
+    if (notifs[0]) try { localStorage.setItem(VU, notifs[0].date); } catch { /* privé */ }
+    bouton.classList.remove('nouveau');
+  };
+  if (un) {
+    un.querySelector('#nu-fermer')!.addEventListener('click', () => un.close());
+    un.querySelector('#nu-tous')!.addEventListener('click', () => { un.close(); ouvrirHist(); });
+    un.querySelector('#nu-voir')!.addEventListener('click', () => un.close());
+  }
+  const refDe = (lien = '') => (lien.match(/[?&]notif=([mn]\d+)/) || [])[1] || '';
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.type !== 'acbt-notif' || !d.notif) return;
+    const r = refDe(d.notif.lien);
+    if (r) ouvrirUn(r, d.notif);
+    else charger();
+  });
+
   const ref = new URLSearchParams(location.search).get('notif');
   if (ref) {
     const u = new URL(location.href);
     u.searchParams.delete('notif');
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
-    ouvrirHist(ref);
+    ouvrirUn(ref);
   }
 
   // Réglages de ce téléphone
