@@ -21,6 +21,20 @@ export const GET: APIRoute = () =>
         { src: url('/icones/acbt-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
         { src: url('/icones/acbt-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
+      // Route .gpx venue d'une autre appli (SDVFR, SkyDemon…) → ouverte dans Préparation des vols (/membre/perfs/).
+      // « Partager » : Android (le fichier passe par le service worker, voir sw-membre.js).
+      share_target: {
+        action: url('/membre/perfs/partage-gpx'),
+        method: 'POST',
+        enctype: 'multipart/form-data',
+        params: {
+          title: 'title',
+          text: 'text',
+          files: [{ name: 'gpx', accept: ['application/gpx+xml', '.gpx', 'application/xml', 'text/xml', 'application/octet-stream'] }],
+        },
+      },
+      // « Ouvrir avec » : ordinateur (Chrome, Edge), une fois l'appli installée.
+      file_handlers: [{ action: url('/membre/perfs/'), accept: { 'application/gpx+xml': ['.gpx'] } }],
     }),
     { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8' } },
   );
