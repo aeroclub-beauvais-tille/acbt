@@ -27,7 +27,10 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
 
 <script>
   import { demarrer } from '../../scripts/checklists';
+  import { url } from '../../lib/utils';
   demarrer();
+  // Mode hors ligne : la page installe elle aussi le service worker de l'appli, même ouverte directement (sans passer par l'accueil)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/'), updateViaCache: 'none' }).catch(() => {});
 </script>
 
 <style is:global>
