@@ -13,8 +13,11 @@ import { baseClub } from '../../lib/docs-club';
 import outils from '../../data/outils.json';
 import club from '../../data/club.json';
 import { asset, url, cleFormulaire } from '../../lib/utils';
+import { fichiersMembre } from '../../lib/membre';
 
 const brut = await getCollection('documents');
+// Fichiers du site avec leur empreinte : l'appli voit qu'un document gardé hors ligne a été remplacé
+const { liste: versionsDocs } = await fichiersMembre();
 const docs = marquerHistorique(brut.map((d) => ({ id: d.id, ...d.data } as Doc)))
   .sort((a, b) => a.ordre - b.ordre || titreDoc(a).localeCompare(titreDoc(b), 'fr'));
 const vivants = (c: string) => docs.filter((d) => d.categorie === c && !d.archive);
@@ -428,6 +431,7 @@ const outilsAdmin = [
   </dialog>
 
   <AdminDocs />
+  <script type="application/json" id="docs-versions" set:html={JSON.stringify(versionsDocs).replace(/</g, '\\u003c')} />
   <script type="application/json" id="admin-donnees" set:html={JSON.stringify(adminDonnees).replace(/</g, '\\u003c')} />
 </MembreApp>
 
@@ -460,6 +464,8 @@ const outilsAdmin = [
   setInterval(maaEnLigne, 5 * 60_000); // nouveaux MAA reçus par mail
   setInterval(maa, 60_000); // le MAA peut commencer ou se terminer pendant la consultation
   signalement();
+  // Documents gardés hors ligne, au choix, un par un (icône sur chaque document des onglets Avions et Préparer)
+  import('../../scripts/membre-hors-ligne').then((m) => m.horsLigneChoisis());
   import('../../scripts/membre-messages').then((m) => m.messagesClub());
   // Quitter le mode admin = se déconnecter : un membre classique se reconnecte avec le mot de passe du club
   document.getElementById('adm-sortir')?.addEventListener('click', () => {
@@ -551,7 +557,7 @@ const outilsAdmin = [
         el.className = 'rb';
         el.dataset.rb = r.id;
         el.innerHTML = `<button type="button" class="rb-h" aria-expanded="true">${r.svg ? `<span class="rb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${r.svg}"/></svg></span>` : ''}<h3>${esc(r.nom)}</h3><span class="rb-nb">${ici.length}</span><svg class="rb-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-          <div class="rb-l">${ici.map((d) => `<a class="dc" href="${esc(d.href)}" target="_blank" rel="noopener" data-q="${esc(`${d.titre} ${d.descr} ${r.nom}`.toLowerCase())}">
+          <div class="rb-l">${ici.map((d) => `<a class="dc" href="${esc(d.href)}" target="_blank" rel="noopener" data-cle="${esc(d.cle)}" data-q="${esc(`${d.titre} ${d.descr} ${r.nom}`.toLowerCase())}">
             <span class="dc-t${d.genre === 'PDF' ? ' dc-pdf' : ''}">${esc(d.genre)}</span>
             <span class="dc-x"><b>${esc(d.titre)}</b>${d.descr ? `<small>${esc(d.descr)}</small>` : ''}</span></a>`).join('')}</div>`;
         plier(el, repliees.has(r.id));
@@ -565,6 +571,7 @@ const outilsAdmin = [
       }).filter((c): c is { el: HTMLElement; poids: number } => !!c);
       ranger(true);
       majTout();
+      document.dispatchEvent(new Event('docs-club-maj'));
     };
     toutBtn?.addEventListener('click', () => {
       const fermer = !cartes.every((c) => repliees.has(c.el.dataset.rb!));
@@ -583,6 +590,7 @@ const outilsAdmin = [
     fetch(API, { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !Array.isArray(d.lignes)) return;
       try { localStorage.setItem('acbt-docs-club', JSON.stringify({ lignes: d.lignes, rubriques: d.rubriques ?? null })); } catch { /* plein */ }
+      document.body.dataset.docsClub = 'ok';
       afficher(d.lignes, rubriquesDe(d.rubriques));
     }).catch(() => { /* hors ligne : on garde l'affichage */ });
   }
@@ -697,6 +705,15 @@ const outilsAdmin = [
   }
   .nh-pas-push { color: var(--muted); font-size: .9rem; margin: 14px 0 0; }
   :global(.bulle-notif) { position: fixed; right: 12px; z-index: 60; max-width: min(320px, calc(100vw - 24px)); background: var(--navy); color: #fff; font-size: .88rem; font-weight: 650; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 30px rgba(14,26,43,.3); }
+  /* Garder un document hors ligne : icône à droite de chaque document (flèche = pas encore gardé, rond coché = gardé sur l'appareil) */
+  :global(button.hl) { flex: none; width: 36px; height: 36px; margin: -6px -8px -6px 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  :global(button.hl svg) { width: 20px; height: 20px; }
+  :global(button.hl:hover) { background: var(--surface-2); color: var(--accent-text, var(--accent)); }
+  :global(button.hl[data-etat='on']) { color: var(--accent); }
+  :global(button.hl[data-etat='attente']) { color: var(--accent); cursor: progress; }
+  :global(.hl-tourne) { animation: hl-tourne .8s linear infinite; }
+  @keyframes hl-tourne { to { transform: rotate(360deg); } }
+  :global(.hl-bulle) { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h, 64px) + var(--safe-b, 0px) + 14px); z-index: 60; width: max-content; max-width: min(420px, calc(100vw - 28px)); background: var(--navy); color: #fff; font-size: .9rem; font-weight: 650; line-height: 1.35; padding: 11px 15px; border-radius: 12px; box-shadow: 0 10px 30px rgba(14,26,43,.3); text-align: center; }
   .ic { width: 36px; height: 38px; border: 0; background: transparent; color: var(--bar-ic); display: grid; place-items: center; border-radius: 10px; cursor: pointer; }
   /* Mêmes icônes que Perfs : 18 px, trait 2. :global car l'icône du thème est injectée en JS (sans attribut de portée) */
   .ic :global(svg) { width: 18px; height: 18px; }

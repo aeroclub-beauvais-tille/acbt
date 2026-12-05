@@ -59,6 +59,8 @@ export const oublierSession = () => ecrire(null);
 export async function seDeconnecter() {
   ecrire(null);
   try { await caches.delete(DOCS); } catch { /* rien à effacer */ }
+  // Documents gardés hors ligne par choix : effacés aussi (l'appareil est peut-être prêté)
+  try { localStorage.removeItem('acbt-hors-ligne'); await caches.delete('acbt-membre-choisis'); } catch { /* rien à effacer */ }
   try { await fetch(url('/api/deconnexion'), { method: 'POST', credentials: 'same-origin' }); } catch { /* maquette */ }
   location.href = url('/membre/connexion/');
 }
@@ -981,8 +983,10 @@ export async function documentsDeposes() {
     if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return;
     const j = await r.json();
     docs = j.docs || []; retires = j.site || [];
+    // Liste à jour reçue : un document gardé hors ligne qui n'existe plus peut être oublié
+    document.body.dataset.docsAvions = 'ok';
   } catch { return; }
-  if (!docs.length && !retires.length) return;
+  if (!docs.length && !retires.length) { document.dispatchEvent(new Event('docs-maj')); return; }
   const modeleLigne = fiches.querySelector<HTMLElement>('.doc.ligne:not(.manquant)') || fiches.querySelector<HTMLElement>('.doc.ligne');
   const modeleManuel = document.querySelector<HTMLElement>('.liste > .doc:not(.ligne)');
   const finIso = (d: string | null) => (d ? `${d}T12:00:00.000Z` : '');
