@@ -2,15 +2,12 @@
 // Choix du mot de passe depuis le lien reçu par mail (invitation d'un nouveau compte ou mot de passe oublié).
 // Page ouverte sans être connecté : le lien (?jeton=…) suffit, il ne sert qu'une fois.
 import MembreApp from '../../layouts/MembreApp.astro';
-import Logo from '../../components/Logo.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
 import { url } from '../../lib/utils';
 ---
 <MembreApp title="Mot de passe">
   <div class="ecran">
-    <header class="haut">
-      <Logo class="logo" />
-      <span>Espace membres</span>
-    </header>
+    <BarreMembre titre="Espace membres" />
 
     <main class="corps">
       <p class="carte attente" id="attente">Vérification du lien…</p>
@@ -108,9 +105,6 @@ import { url } from '../../lib/utils';
 
 <style>
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
-  .haut { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: calc(54px + env(safe-area-inset-top, 0px)); padding: 0 16px; padding-top: env(safe-area-inset-top, 0px); background: var(--bar); color: var(--bar-ink); }
-  .haut :global(.logo) { --logo-h: 32px; --logo-rouge: var(--bar-rouge); color: var(--bar-ink); }
-  .haut span { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; color: var(--bar-ink); }
   .corps { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 32px 16px 40px; }
   .carte { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px 20px; box-sizing: border-box; }
   .attente { color: var(--muted); text-align: center; }

@@ -4,18 +4,12 @@
 // un nouveau mot de passe. Le mot de passe commun du club reste accepté jusqu'à ce que l'admin le coupe ici.
 // Tout est rangé sur Cloudflare (base D1, /membre/api/comptes).
 import MembreApp from '../../layouts/MembreApp.astro';
-import Logo from '../../components/Logo.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
 import { url } from '../../lib/utils';
 ---
 <MembreApp title="Comptes des membres">
   <div class="ecran" id="ecran" data-api={url('/membre/api/comptes')}>
-    <header class="haut">
-      <a href={url('/membre/#admin')} class="retour" aria-label="Retour à l'administration">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
-      </a>
-      <Logo class="logo" />
-      <span>Comptes des membres</span>
-    </header>
+    <BarreMembre titre="Comptes des membres" lien={url('/membre/#admin')} label="Retour à l'administration" />
 
     <main class="corps">
       <div class="col">
@@ -327,11 +321,6 @@ import { url } from '../../lib/utils';
 
 <style>
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
-  .haut { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: calc(54px + env(safe-area-inset-top, 0px)); padding: 0 16px 0 8px; padding-top: env(safe-area-inset-top, 0px); background: var(--bar); color: var(--bar-ink); }
-  .retour { display: grid; place-items: center; width: 34px; height: 34px; color: var(--bar-ic); }
-  .retour svg { width: 22px; height: 22px; }
-  .haut :global(.logo) { --logo-h: 32px; --logo-rouge: var(--bar-rouge); color: var(--bar-ink); }
-  .haut span { font-weight: 800; font-size: 1.05rem; }
   .corps { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; box-sizing: border-box; }
   .col { display: grid; gap: 14px; align-content: start; min-width: 0; }
   .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; min-width: 0; }
@@ -405,8 +394,6 @@ import { url } from '../../lib/utils';
 
   /* PC : deux colonnes, formulaires à gauche, liste à droite */
   @media (min-width: 1100px) {
-    .haut { padding-inline: max(16px, calc((100% - 1400px) / 2 + 8px)); min-height: 64px; }
-    .haut span { font-size: 1.2rem; }
     .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
     .carte { padding: 24px 24px; }
     .col { position: sticky; top: 84px; }
