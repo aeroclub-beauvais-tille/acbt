@@ -1,6 +1,8 @@
 // Messages du club pour la TV (réservé aux membres connectés, comme tout /membre/).
 //   GET                                   → messages en cours (TV, notification ou à valider)
 //   POST   { titre, texte, auteur, important, jours, tv, push, valider, motDePasse } → publie (mot de passe admin)
+//   PUT    { id, titre, texte, auteur, important, jours, tv, push, motDePasse } → modifie un message publié
+//          (jours = -1 : fin d'affichage TV inchangée ; push : renvoie la notification)
 //   DELETE { id, motDePasse }             → retire un message (mot de passe admin)
 import { estAdmin, json, noterEnvoi, pousser, tablesAlertes } from '../../_alertes.js';
 import { lireMessages, tableMessages } from '../../_messages.js';
@@ -55,4 +57,33 @@ export async function onRequestDelete({ request, env }) {
   await tableMessages(env.DB);
   await env.DB.prepare('DELETE FROM messages_club WHERE id = ?1').bind(Number(d.id) || 0).run();
   return json({ ok: true });
+}
+
+export async function onRequestPut({ request, env }) {
+  if (!env.DB) return json({ ok: false, erreur: 'Base non reliée.' }, 503);
+  const d = await lire(request);
+  if (!d) return json({ ok: false, erreur: 'Demande illisible.' }, 400);
+  if (!(await estAdmin(env, d.motDePasse))) return json({ ok: false, erreur: 'Mot de passe admin incorrect.' }, 401);
+  const id = Number(d.id) || 0;
+  await tableMessages(env.DB);
+  const avant = await env.DB.prepare('SELECT fin FROM messages_club WHERE id = ?1').bind(id).first();
+  if (!avant) return json({ ok: false, erreur: 'Message introuvable (déjà retiré ?).' }, 404);
+  const maj = (t) => t.replace(/^\p{L}/u, (c) => c.toUpperCase());
+  const titre = maj(String(d.titre || '').trim().slice(0, 120));
+  const texte = maj(String(d.texte || '').trim().slice(0, 600));
+  const auteur = String(d.auteur || '').trim().slice(0, 60);
+  if (!titre) return json({ ok: false, erreur: 'Indiquez au moins un titre.' }, 400);
+  const j = Number(d.jours);
+  const fin = j === -1 ? avant.fin : (j > 0 ? new Date(Date.now() + Math.min(90, j) * 86400000).toISOString() : null);
+  const tv = d.tv !== false, push = !!d.push;
+  await env.DB.prepare('UPDATE messages_club SET titre = ?2, texte = ?3, auteur = ?4, important = ?5, fin = ?6, tv = ?7, push = MAX(push, ?8) WHERE id = ?1')
+    .bind(id, titre, texte || null, auteur || null, d.important ? 1 : 0, fin, tv ? 1 : 0, push ? 1 : 0).run();
+  let envoyes = null;
+  if (push) {
+    await tablesAlertes(env.DB);
+    await noterEnvoi(env.DB, { type: 'message', id });
+    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}` });
+    envoyes = details.filter((x) => x.ok).length;
+  }
+  return json({ ok: true, id, envoyes });
 }
