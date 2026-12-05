@@ -60,7 +60,8 @@ import { url } from '../../lib/utils';
   type Msg = { id: number; titre: string; texte: string | null; auteur: string | null; important: boolean; date: string; fin: string | null; tv: boolean; push: boolean; valider: boolean };
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; auteur.value = localStorage.getItem('acbt-nom-messages') || ''; } catch { /* privé */ }
+  // « Signé » : le nom du compte connecté (Prénom NOM), sinon la dernière signature utilisée sur cet appareil
+  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; auteur.value = localStorage.getItem('acbt-membre-nom') || localStorage.getItem('acbt-nom-messages') || ''; } catch { /* privé */ }
   champAdmin(mdp);
 
   const montrerErreur = (t: string) => { erreur.textContent = t; erreur.hidden = !t; };
