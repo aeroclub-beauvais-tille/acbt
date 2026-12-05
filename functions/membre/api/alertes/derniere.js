@@ -10,7 +10,7 @@ export async function onRequestGet({ env }) {
   if (quoi?.type === 'message') {
     await tableMessages(env.DB);
     const m = await env.DB.prepare('SELECT titre, texte, date FROM messages_club WHERE id = ?1').bind(Number(quoi.id) || 0).first();
-    if (m) return json({ ok: true, alerte: { titre: m.titre, texte: m.texte || 'Message du club', lien: '/membre/', date: m.date } });
+    if (m) return json({ ok: true, alerte: { titre: m.titre, texte: m.texte || 'Message du club', lien: `/membre/?notif=m${Number(quoi.id) || 0}`, date: m.date } });
   }
   const a = await env.DB.prepare('SELECT titre, texte, lien, date FROM alertes ORDER BY id DESC LIMIT 1').first();
   return json({ ok: true, alerte: a || null });

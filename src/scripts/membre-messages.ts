@@ -1,5 +1,6 @@
 // Messages du club côté membre :
-//  - cloche dans la barre du haut : choisir les notifications reçues sur ce téléphone (alertes météo, documents avion, messages du club) ;
+//  - cloche dans la barre du haut : historique des messages et alertes, et choix des notifications reçues sur ce téléphone ;
+//  - toucher une notification ouvre l'appli sur ce message (/membre/?notif=<ref>) ;
 //  - à l'ouverture de l'appli, les messages « à valider » non encore lus s'affichent l'un après l'autre,
 //    et il faut cliquer « J'ai lu » pour continuer. Tout le club partage un seul mot de passe :
 //    la lecture est donc retenue sur ce téléphone (et personne ne peut voir qui a lu quoi).
@@ -26,48 +27,102 @@ async function abonnement() {
   return reg ? { reg, sub: await reg.pushManager.getSubscription() } : null;
 }
 
-// Cloche : ouvre la feuille « Notifications », où chacun choisit ce qu'il reçoit sur ce téléphone
+// Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
+// en bas, « Choisir mes notifications » ouvre les réglages de ce téléphone.
 type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
+interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string }
 const CHOIX = 'acbt-notif-sujets';
+const VU = 'acbt-notif-vu';
 const TOUS: Sujets = { meteo: true, documents: true, messages: true };
+const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message du club' };
 const choixLocaux = (): Sujets => { try { return { ...TOUS, ...JSON.parse(localStorage.getItem(CHOIX) || '{}') }; } catch { return { ...TOUS }; } };
 const poster = (corps: object) => fetch(ABO, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+const lireVu = () => { try { return localStorage.getItem(VU) || ''; } catch { return ''; } };
 
 async function cloche(bouton: HTMLButtonElement) {
-  const a = await abonnement().catch(() => null);
-  if (!a) return; // navigateur sans notifications (iPhone : seulement dans l'appli installée)
+  const hist = document.getElementById('notif-hist') as HTMLDialogElement | null;
   const dlg = document.getElementById('notif-choix') as HTMLDialogElement | null;
-  if (!dlg) return;
+  if (!hist || !dlg) return;
+  bouton.hidden = false;
+  const a = await abonnement().catch(() => null); // null : navigateur sans notifications (iPhone : seulement dans l'appli installée)
   let actif = false;
-  try { actif = !!a.sub && localStorage.getItem('acbt-notif-club') === a.sub.endpoint; } catch { /* privé */ }
+  try { actif = !!a?.sub && localStorage.getItem('acbt-notif-club') === a.sub.endpoint; } catch { /* privé */ }
   const maj = () => {
     bouton.classList.toggle('on', actif);
-    bouton.setAttribute('aria-label', actif ? 'Notifications activées (toucher pour les régler)' : 'Recevoir des notifications');
+    bouton.setAttribute('aria-label', 'Notifications et messages du club');
     bouton.title = bouton.getAttribute('aria-label')!;
   };
   maj();
-  bouton.hidden = false;
   // Téléphone déjà abonné : renvoie l'abonnement (avec ses clés de chiffrement, pour que le texte arrive dans la notification)
   // et reprend les choix enregistrés sur le serveur
-  if (actif && a.sub) {
+  if (actif && a?.sub) {
     poster({ abonnement: a.sub.toJSON() }).then((r) => r.json()).then((d) => {
       if (d && d.sujets) try { localStorage.setItem(CHOIX, JSON.stringify(d.sujets)); } catch { /* privé */ }
     }).catch(() => {});
   }
 
+  // Historique
+  const liste = hist.querySelector<HTMLElement>('#nh-liste')!;
+  const reglerBtn = hist.querySelector<HTMLButtonElement>('#nh-regler')!;
+  const pasPush = hist.querySelector<HTMLElement>('#nh-pas-push')!;
+  reglerBtn.hidden = !a;
+  pasPush.hidden = !!a;
+  let notifs: Notif[] = [];
+  const charger = async () => {
+    try {
+      const d = await (await fetch(url('/membre/api/notifications'), { credentials: 'same-origin', cache: 'no-store' })).json();
+      notifs = d.notifs || [];
+    } catch { /* hors ligne : on garde la dernière liste */ }
+    bouton.classList.toggle('nouveau', !!notifs[0] && notifs[0].date > lireVu());
+  };
+  const afficher = (ref = '') => {
+    liste.innerHTML = notifs.length ? notifs.map((n) => {
+      const voir = n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
+      return `<li class="nh-n${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}" data-ref="${esc(n.ref)}">`
+        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>`
+        + `<b>${esc(majuscule(n.titre))}</b>${n.texte ? `<p>${esc(majuscule(n.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
+        + `<small>${n.auteur ? esc(n.auteur) + ' · ' : ''}${quand(n.date)}</small>${voir}</li>`;
+    }).join('') : '<li class="nh-vide">Aucun message ni alerte ces 60 derniers jours.</li>';
+  };
+  const ouvrirHist = async (ref = '') => {
+    afficher(ref);
+    if (!hist.open) hist.showModal();
+    await charger();
+    afficher(ref);
+    if (notifs[0]) try { localStorage.setItem(VU, notifs[0].date); } catch { /* privé */ }
+    bouton.classList.remove('nouveau');
+    const el = ref ? liste.querySelector<HTMLElement>(`[data-ref="${CSS.escape(ref)}"]`) : null;
+    if (el) { el.scrollIntoView({ block: 'center' }); if (el.dataset.ref?.startsWith('m')) marquer(Number(el.dataset.ref.slice(1))); }
+  };
+  bouton.addEventListener('click', () => ouvrirHist());
+  hist.querySelector('#nh-fermer')!.addEventListener('click', () => hist.close());
+  hist.addEventListener('click', (e) => { if (e.target === hist) hist.close(); });
+  liste.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.nh-voir')) hist.close(); });
+  charger();
+
+  // Ouverture depuis une notification : /membre/?notif=<ref> montre ce message dans l'historique
+  const ref = new URLSearchParams(location.search).get('notif');
+  if (ref) {
+    const u = new URL(location.href);
+    u.searchParams.delete('notif');
+    history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    ouvrirHist(ref);
+  }
+
+  // Réglages de ce téléphone
   const cases = () => [...dlg.querySelectorAll<HTMLInputElement>('input[data-sujet]')];
   const etat = dlg.querySelector<HTMLElement>('#nc-etat')!;
   const couper = dlg.querySelector<HTMLButtonElement>('#nc-couper')!;
   const ok = dlg.querySelector<HTMLButtonElement>('#nc-ok')!;
-  const ouvrir = () => {
+  reglerBtn.addEventListener('click', () => {
+    hist.close();
     const c = choixLocaux();
     cases().forEach((i) => { i.checked = actif ? !!c[i.dataset.sujet as keyof Sujets] : true; });
     etat.textContent = actif ? 'Les notifications sont activées sur ce téléphone.' : 'Les notifications ne sont pas activées sur ce téléphone.';
     couper.hidden = !actif;
     ok.textContent = actif ? 'Enregistrer' : 'Activer les notifications';
     dlg.showModal();
-  };
-  bouton.addEventListener('click', ouvrir);
+  });
   dlg.querySelector('#nc-fermer')!.addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
@@ -161,6 +216,9 @@ function effacerPastille() {
 export function messagesClub() {
   effacerPastille();
   document.addEventListener('visibilitychange', effacerPastille);
+  // Message ouvert depuis sa notification : il est lu, inutile de le redemander par « J'ai lu »
+  const ref = new URLSearchParams(location.search).get('notif');
+  if (ref && /^m\d+$/.test(ref)) marquer(Number(ref.slice(1)));
   const b = document.getElementById('btn-notif') as HTMLButtonElement | null;
   if (b) cloche(b);
   const dlg = document.getElementById('msg-club') as HTMLDialogElement | null;
