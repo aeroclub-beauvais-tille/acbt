@@ -95,6 +95,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 </MembreApp>
 
 <script>
+  import { champAdmin } from '../../scripts/champ-admin';
   import { rubriquesDe, fusion, type BaseClub, type DocClub, type LigneClub, type Rubrique } from '../../lib/docs-club';
   const API = document.getElementById('ecran')!.dataset.api!;
   const BASE: BaseClub[] = JSON.parse(document.getElementById('base')!.textContent || '[]');
@@ -108,6 +109,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
   const nomRub = (id: string) => rubriques.find((r) => r.id === id)?.nom || 'Autres documents';
   const jour = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Paris' });
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
 
   let docs: DocClub[] = [];
   const remplirSelect = () => {
