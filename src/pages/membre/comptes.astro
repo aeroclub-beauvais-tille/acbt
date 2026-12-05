@@ -88,6 +88,7 @@ import { url } from '../../lib/utils';
 </MembreApp>
 
 <script>
+  import { champAdmin } from '../../scripts/champ-admin';
   type Membre = { id: string; identifiant: string; role: string; email: string; prenom: string; nom: string; actif: number; cree: string; derniere: string | null; invite: string | null; a_mdp: number; appareils: number };
   const API = document.getElementById('ecran')!.dataset.api!;
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -98,6 +99,7 @@ import { url } from '../../lib/utils';
   const montrerHtml = (el: HTMLElement, h: string) => { el.innerHTML = h; el.hidden = !h; };
   const jourFr = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Paris' });
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
 
   // Règle du club : au moins 6 caractères, dont au moins 1 symbole
   const mdpOk = (v: string) => v.length >= 6 && /[^\p{L}\p{N}\s]/u.test(v);

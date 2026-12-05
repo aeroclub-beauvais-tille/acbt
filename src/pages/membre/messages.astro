@@ -52,6 +52,7 @@ import { url } from '../../lib/utils';
 </MembreApp>
 
 <script>
+  import { champAdmin } from '../../scripts/champ-admin';
   const API = document.getElementById('ecran')!.dataset.api!;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const liste = $('liste'), etat = $('etat'), erreur = $('erreur');
@@ -60,6 +61,7 @@ import { url } from '../../lib/utils';
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; auteur.value = localStorage.getItem('acbt-nom-messages') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
 
   const montrerErreur = (t: string) => { erreur.textContent = t; erreur.hidden = !t; };
 

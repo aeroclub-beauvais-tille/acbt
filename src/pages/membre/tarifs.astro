@@ -102,6 +102,7 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
 </script>
 
 <script>
+  import { champAdmin } from '../../scripts/champ-admin';
   type Ligne = { a_partir_du: string; prix: number; prix2: number | null; note: string | null; id?: string };
   type El = { cible: string; groupe: string; nom: string; double: boolean; base: Ligne[] };
   const EL: El[] = (window as unknown as { __TARIFS: El[] }).__TARIFS;
@@ -117,6 +118,7 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   const aujourdhui = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
   const demain = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
   date.min = aujourdhui;
 
   let changements: (Ligne & { id: string; cible: string })[] = [];

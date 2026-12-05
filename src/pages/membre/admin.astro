@@ -132,6 +132,7 @@ const site = docsAvion.map((d) => {
 </MembreApp>
 
 <script>
+  import { champAdmin } from '../../scripts/champ-admin';
   const ecran = document.getElementById('ecran')!;
   const API = ecran.dataset.api!;
   const BASE = ecran.dataset.base!.replace(/\/$/, '');
@@ -163,6 +164,7 @@ const site = docsAvion.map((d) => {
   const liste = (l0: string[]) => { const l = l0.map((a) => a.replace('-', '\u2011')); return (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`); };
   const trier = (l: string[]) => [...l].sort((a, b) => ORDRE.indexOf(a) - ORDRE.indexOf(b));
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
   let choisi: File | null = null;
   let remplacement: { ref: string; titre: string; avions: string[] } | null = null;
 
