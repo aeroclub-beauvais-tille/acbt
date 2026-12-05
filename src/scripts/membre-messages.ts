@@ -1,7 +1,7 @@
 // Messages du club côté membre :
 //  - cloche dans la barre du haut : historique des messages et alertes, et choix des notifications reçues sur ce téléphone ;
 //  - toucher une notification ouvre l'appli sur ce message (/membre/?notif=<ref>) ;
-//  - à l'ouverture de l'appli, le dernier message ou la dernière alerte pas encore vus s'affichent en plein écran
+//  - à l'ouverture de l'appli, le dernier message ou la dernière alerte (encore en cours) pas encore vus s'affichent en plein écran
 //    (ce qui est vu est retenu sur ce téléphone) ; « Effacer » vide la liste sur ce téléphone.
 import { url } from '../lib/utils';
 
@@ -28,7 +28,7 @@ async function abonnement() {
 // Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
 // en bas, « Choisir mes notifications » ouvre les réglages de ce téléphone.
 type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
-interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string }
+interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean }
 const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
 const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
@@ -75,6 +75,19 @@ async function cloche(bouton: HTMLButtonElement) {
       notifs = d.notifs || [];
     } catch { /* hors ligne : on garde la dernière liste */ }
     bouton.classList.toggle('nouveau', !!notifs[0] && notifs[0].date > lireVu());
+    retirerTerminees();
+  };
+  // Alerte météo terminée (LVP levées, MAA fini ou annulé) : sa notification est retirée du téléphone
+  const retirerTerminees = async () => {
+    const finies = new Set(notifs.filter((n) => n.termine).map((n) => n.ref));
+    if (!finies.size) return;
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration(url('/'));
+      for (const n of (await reg?.getNotifications()) || []) {
+        const r = (String(n.data?.lien || '').match(/[?&]notif=([mn]\d+)/) || [])[1];
+        if (r && finies.has(r)) n.close();
+      }
+    } catch { /* navigateur sans notifications */ }
   };
   const afficher = (ref = '') => {
     const efface = lireEfface();
@@ -82,8 +95,8 @@ async function cloche(bouton: HTMLButtonElement) {
     effacerBtn.hidden = !visibles.length;
     liste.innerHTML = visibles.length ? visibles.map((n) => {
       const voir = n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
-      return `<li class="nh-n${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}" data-ref="${esc(n.ref)}">`
-        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>`
+      return `<li class="nh-n${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}${n.termine ? ' fini' : ''}" data-ref="${esc(n.ref)}">`
+        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>${n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : ''}`
         + `<b>${esc(majuscule(n.titre))}</b>${n.texte ? `<p>${esc(majuscule(n.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
         + `<small>${n.auteur ? esc(n.auteur) + ' · ' : ''}${quand(n.date)}</small>${voir}</li>`;
     }).join('') : '<li class="nh-vide">Aucune notification.</li>';
@@ -161,8 +174,9 @@ async function cloche(bouton: HTMLButtonElement) {
     // À l'ouverture de l'appli : le dernier message ou la dernière alerte pas encore vus s'affichent en plein écran
     const vu = lireVu();
     await charger();
-    const n = notifs[0];
-    if (n && n.date > vu && n.date > lireEfface() && !un?.open && !hist.open) ouvrirUn(n.ref, n);
+    // (une alerte météo déjà terminée, ou un message de fin d'alerte, ne s'ouvre pas)
+    const n = notifs.find((x) => x.date > vu && x.date > lireEfface() && !x.termine);
+    if (n && !un?.open && !hist.open) ouvrirUn(n.ref, n);
   }
 
   // Réglages de ce téléphone

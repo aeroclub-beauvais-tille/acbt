@@ -27,8 +27,8 @@ function prevenirMaa(context, lu, recu) {
   if (!lu.annule && lu.fin && Date.parse(lu.fin) < Date.now()) return; // déjà terminé
   const site = new URL(context.request.url).origin;
   const contenu = lu.annule
-    ? { titre: `Fin d'alerte météo : MAA ${lu.annule} annulé`, texte: 'Beauvais (LFOB)' }
-    : { titre: `Alerte météo LFOB : ${lu.motif || 'MAA ' + lu.numero}`, texte: `MAA ${lu.numero}${lu.amende ? ` (remplace le MAA ${lu.amende})` : ''}, du ${heure(lu.debut)} au ${heure(lu.fin)}.` };
+    ? { titre: `Fin d'alerte météo : MAA ${lu.annule} annulé`, texte: 'Beauvais (LFOB)', cle: 'fin', tag: `acbt-maa-${lu.annule}` }
+    : { titre: `Alerte météo LFOB : ${lu.motif || 'MAA ' + lu.numero}`, texte: `MAA ${lu.numero}${lu.amende ? ` (remplace le MAA ${lu.amende})` : ''}, du ${heure(lu.debut)} au ${heure(lu.fin)}.`, cle: `maa:${lu.numero}`, tag: `acbt-maa-${lu.amende || lu.numero}` };
   context.waitUntil(alerter(context.env, site, { ...contenu, lien: '/membre/' }, 'meteo').catch(() => {}));
 }
 
@@ -36,8 +36,8 @@ function prevenirLvp(context, lvp, recu) {
   if (!recent(recu)) return;
   const nom = lvp.cle === 'lvp' ? 'LVP' : 'Pré-LVP';
   const contenu = lvp.actif
-    ? { titre: `${nom} en vigueur à Beauvais`, texte: `Procédures par faible visibilité depuis ${heure(lvp.date)}.` }
-    : { titre: `Fin des ${nom} à Beauvais`, texte: `Désactivées à ${heure(lvp.date)}.` };
+    ? { titre: `${nom} en vigueur à Beauvais`, texte: `Procédures par faible visibilité depuis ${heure(lvp.date)}.`, cle: 'lvp', tag: 'acbt-lvp' }
+    : { titre: `Fin des ${nom} à Beauvais`, texte: `Désactivées à ${heure(lvp.date)}.`, cle: 'fin', tag: 'acbt-lvp' };
   context.waitUntil(alerter(context.env, new URL(context.request.url).origin, { ...contenu, lien: '/membre/' }, 'meteo').catch(() => {}));
 }
 
