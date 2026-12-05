@@ -1,0 +1,25 @@
+---
+// Bandeau du haut des pages de l'espace membres (sous-pages admin, connexion, statistiques…).
+// Mêmes mesures que le bandeau de l'accueil (src/pages/membre/index.astro, .topbar) et que celui de
+// « Préparation des vols » : 54 px de haut, logo 40 px, titre Manrope 800 à 1,05 rem, mêmes marges
+// (14 px ; 980 px dès 900 px de large ; 1760 px dès 1100 px). Le logo ne bouge donc pas d'une page à l'autre.
+// Comme dans Préparation des vols : pas de flèche, le logo et le titre ramènent à la page précédente (lien).
+import Logo from './Logo.astro';
+interface Props { titre: string; lien?: string; label?: string }
+const { titre, lien, label } = Astro.props;
+---
+<header class="barre-membre">
+  {lien ? (
+    <a class="bm-marque" href={lien} aria-label={label ?? titre} title={label}><Logo /><span>{titre}</span></a>
+  ) : (
+    <div class="bm-marque"><Logo /><span>{titre}</span></div>
+  )}
+  <slot />
+</header>
+<style is:global>
+  .barre-membre { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 12px; min-height: calc(54px + env(safe-area-inset-top, 0px)); padding: 0 14px; padding-top: env(safe-area-inset-top, 0px); background: var(--bar); color: var(--bar-ink); box-sizing: border-box; }
+  .barre-membre .bm-marque { display: inline-flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; color: var(--bar-ink); --logo-h: 40px; --logo-rouge: var(--bar-rouge); }
+  .barre-membre .bm-marque > span { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (min-width: 900px) { .barre-membre { padding-inline: max(14px, calc((100% - 980px) / 2 + 14px)); } }
+  @media (min-width: 1100px) { .barre-membre { padding-inline: max(14px, calc((100% - 1760px) / 2 + 28px)); } }
+</style>

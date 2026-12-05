@@ -2,19 +2,14 @@
 // Statistiques de fréquentation du site (acbt60.fr/statistiques/), réservées à l'admin.
 // Les chiffres viennent du compteur sans cookies (functions/_visites.js) via /api/statistiques.
 import MembreApp from '../../layouts/MembreApp.astro';
-import Logo from '../../components/Logo.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
 import { url } from '../../lib/utils';
 ---
 <MembreApp title="Statistiques du site" description="Fréquentation du site de l'aéroclub (réservé à l'admin).">
   <div class="ecran" id="ecran" data-api={url('/api/statistiques')}>
-    <header class="haut">
-      <a href={url('/')} class="retour" aria-label="Retour au site">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
-      </a>
-      <Logo class="logo" />
-      <span>Statistiques du site</span>
+    <BarreMembre titre="Statistiques du site" lien={url('/')} label="Retour au site">
       <b class="direct" id="direct" hidden></b>
-    </header>
+    </BarreMembre>
 
     <main class="corps">
       <form class="carte connexion" id="connexion" hidden>
@@ -392,11 +387,6 @@ import { url } from '../../lib/utils';
   .ecran :global([data-c=marine]) { --c: var(--c-marine); --c2: var(--c-marine-2); }
   .ecran :global([data-c=rouge]) { --c: var(--c-rouge); --c2: var(--c-rouge-2); }
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
-  .haut { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: calc(54px + env(safe-area-inset-top, 0px)); padding: 0 16px 0 8px; padding-top: env(safe-area-inset-top, 0px); background: var(--bar); color: var(--bar-ink); }
-  .retour { display: grid; place-items: center; width: 34px; height: 34px; color: var(--bar-ic); }
-  .retour svg { width: 22px; height: 22px; }
-  .haut :global(.logo) { --logo-h: 32px; --logo-rouge: var(--bar-rouge); color: var(--bar-ink); }
-  .haut > span { font-weight: 800; font-size: 1.05rem; }
   .direct { margin-left: auto; font-size: .78rem; font-weight: 700; opacity: .8; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .direct::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .5; }
   .direct.on { opacity: 1; }
@@ -532,7 +522,6 @@ import { url } from '../../lib/utils';
     .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grille { grid-template-columns: 1fr; }
     .tuiles :global(.tuile b) { font-size: 1.5rem; }
-    .haut > span { font-size: .95rem; }
     .direct { font-size: 0; gap: 0; }
     .graphe { height: 180px; }
   }

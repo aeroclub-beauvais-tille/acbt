@@ -4,7 +4,7 @@
 // Chaque changement garde la version d'avant dans l'historique, d'où elle peut être remise en ligne.
 import { getCollection } from 'astro:content';
 import MembreApp from '../../layouts/MembreApp.astro';
-import Logo from '../../components/Logo.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
 import { url, asset } from '../../lib/utils';
 import { baseClub } from '../../lib/docs-club';
 const docs = (await getCollection('documents')).map((d) => ({ id: d.id, ...d.data }));
@@ -12,13 +12,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 ---
 <MembreApp title="Documents du club">
   <div class="ecran" id="ecran" data-api={url('/membre/api/documents-club')}>
-    <header class="haut">
-      <a href={url('/membre/#admin')} class="retour" aria-label="Retour à l'administration">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
-      </a>
-      <Logo class="logo" />
-      <span>Documents du club</span>
-    </header>
+    <BarreMembre titre="Documents du club" lien={url('/membre/#admin')} label="Retour à l'administration" />
 
     <main class="corps">
       <div class="gauche">
@@ -327,11 +321,6 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 
 <style>
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
-  .haut { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: calc(54px + env(safe-area-inset-top, 0px)); padding: 0 16px 0 8px; padding-top: env(safe-area-inset-top, 0px); background: var(--bar); color: var(--bar-ink); }
-  .retour { display: grid; place-items: center; width: 34px; height: 34px; color: var(--bar-ic); }
-  .retour svg { width: 22px; height: 22px; }
-  .haut :global(.logo) { --logo-h: 32px; --logo-rouge: var(--bar-rouge); color: var(--bar-ink); }
-  .haut span { font-weight: 800; font-size: 1.05rem; }
   .corps { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
   .gauche { display: grid; gap: 14px; align-content: start; min-width: 0; }
   .rubs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
@@ -391,8 +380,6 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 
   /* PC : formulaire à gauche (reste visible), listes à droite */
   @media (min-width: 1100px) {
-    .haut { padding-inline: max(16px, calc((100% - 1400px) / 2 + 8px)); min-height: 64px; }
-    .haut span { font-size: 1.2rem; }
     .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
     .carte { padding: 26px 26px; }
   }
