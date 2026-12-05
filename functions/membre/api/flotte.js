@@ -142,6 +142,19 @@ function soustraire(iv, moins) {
   for (const [a, b] of moins) reste = reste.flatMap(([d, f]) => (b <= d || a >= f ? [[d, f]] : [...(a > d ? [[d, a]] : []), ...(b < f ? [[b, f]] : [])]));
   return reste;
 }
+// Superpose les fonds dans l'ordre (le dernier gagne) → segments [début, fin, couleur] sans chevauchement
+function peindre(fonds) {
+  let segs = [];
+  for (const c of fonds) {
+    const d = String(c.debut), f = String(c.fin), coul = String(c.color).toLowerCase();
+    if (f <= d) continue;
+    segs = segs.flatMap(([a, b, k]) => soustraire([a, b], [[d, f]]).map(([x, y]) => [x, y, k]));
+    segs.push([d, f, coul]);
+  }
+  segs.sort((x, y) => x[0].localeCompare(y[0]));
+  // Recolle les morceaux contigus de même couleur
+  return segs.reduce((acc, s) => { const p = acc[acc.length - 1]; if (p && p[2] === s[2] && p[1] === s[0]) p[1] = s[1]; else acc.push([...s]); return acc; }, []);
+}
 function lireInstructeurs(plannings) {
   const parNom = new Map();
   for (const p of plannings) {
@@ -161,13 +174,11 @@ function lireInstructeurs(plannings) {
       for (const s of l.sublignes || []) for (const r of s.reservations || []) ajouter(r, false);
       for (const r of l.reservationsFlottantes || []) ajouter(r, true);
       // Disponibilités posées par l'instructeur : Aerogest les dessine en fond de ligne (couleursFond).
-      // Vert clair = disponible, gris = indisponible (prioritaire). Les fonds bleus (lever/coucher, nuit) sont ignorés.
-      const fonds = (l.couleursFond || []).filter((c) => c?.debut && c?.fin);
-      const gris = fonds.filter((c) => String(c.color).toLowerCase() === GRIS);
-      for (const c of fonds.filter((x) => String(x.color).toLowerCase() === VERT)) {
-        for (const [debut, fin] of soustraire([String(c.debut), String(c.fin)], gris.map((g) => [String(g.debut), String(g.fin)]))) {
-          i.creneaux.push({ id: null, debut, fin, texte: texte(c.content) || null, type: null, pilote: null, avion: null, flottant: true });
-        }
+      // Vert clair = disponible, gris = indisponible. Les fonds sont peints dans l'ordre reçu, le dernier
+      // recouvre les précédents (comme sur le planning Aerogest, où le vert passe par-dessus une journée grise).
+      // Les fonds bleus (lever/coucher, nuit) sont ignorés.
+      for (const [debut, fin, coul] of peindre((l.couleursFond || []).filter((c) => c?.debut && c?.fin && [VERT, GRIS].includes(String(c.color).toLowerCase())))) {
+        i.creneaux.push({ id: null, debut, fin, texte: null, type: null, pilote: null, avion: null, flottant: coul === VERT, indispo: coul === GRIS });
       }
     }
   }

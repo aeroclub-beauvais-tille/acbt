@@ -20,7 +20,7 @@ interface Avion {
   enCours: Resa | null; prochaine: Resa | null; indispo: Indispo | null; jour?: Resa[]; indispos?: Indispo[];
   enVol?: { depuis: string } | null; volsJour?: { debut: string; fin: string | null; temps: string | null }[];
 }
-interface Creneau { debut: string; fin: string; texte: string | null; type: string | null; pilote: string | null; avion: string | null; flottant: boolean }
+interface Creneau { debut: string; fin: string; texte: string | null; type: string | null; pilote: string | null; avion: string | null; flottant: boolean; indispo?: boolean }
 interface Instructeur { nom: string; code?: string | null; fe?: boolean; creneaux: Creneau[] }
 interface Nuage { type: string; hauteur: number | null; cb: string | null }
 interface Cond { regles: string | null; ventDir: number | 'VRB' | null; ventForce: number | null; rafales: number | null; ventVar?: [number, number] | null; visibilite: number | 'CAVOK' | null; nuages: Nuage[]; temps: { code: string; texte: string }[] }
@@ -441,9 +441,14 @@ function reservations() {
     html += '<div class="sep"></div>';
     for (const i of instr) {
       let b = '';
-      for (const c of i.creneaux) {
-        const t = `${agH(c.debut)} – ${agH(c.fin)}`;
-        b += c.flottant ? barre(mins(c.debut, auj), mins(c.fin, auj), 'pres', 'Disponible', t) : barre(mins(c.debut, auj), mins(c.fin, auj), classeType(c.type), court(c.pilote) || c.texte || 'Vol', t);
+      // Fonds d'abord (indisponible gris, disponible vert), puis les vols par-dessus
+      const fonds = i.creneaux.filter((c) => c.flottant || c.indispo), vols = i.creneaux.filter((c) => !c.flottant && !c.indispo);
+      for (const c of [...fonds, ...vols]) {
+        const a = mins(c.debut, auj), z = mins(c.fin, auj);
+        if (c.indispo && Math.min(z, d1) - Math.max(a, d0) < 15) continue; // morceau hors de la fenêtre affichée
+        const t = c.indispo && a < d0 ? `jusqu’à ${agH(c.fin)}` : c.indispo && z > d1 ? `dès ${agH(c.debut)}` : `${agH(c.debut)} – ${agH(c.fin)}`;
+        b += c.indispo ? barre(mins(c.debut, auj), mins(c.fin, auj), 'ind', 'Indisponible', t)
+          : c.flottant ? barre(mins(c.debut, auj), mins(c.fin, auj), 'pres', 'Disponible', t) : barre(mins(c.debut, auj), mins(c.fin, auj), classeType(c.type), court(c.pilote) || c.texte || 'Vol', t);
       }
       html += `<div class="lab ins"><b>${esc(court(i.nom))}</b></div><div class="trk ins">${fond()}${b}</div>`;
     }
