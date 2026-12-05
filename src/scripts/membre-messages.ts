@@ -21,7 +21,9 @@ function quand(iso: string) {
 
 async function abonnement() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
-  const reg = await navigator.serviceWorker.getRegistration(url('/'));
+  // Tout premier lancement : le service worker peut être encore en cours d'installation, on l'attend un peu
+  const reg = (await navigator.serviceWorker.getRegistration(url('/')))
+    || (await Promise.race([navigator.serviceWorker.ready, new Promise<undefined>((r) => setTimeout(() => r(undefined), 5000))]));
   return reg ? { reg, sub: await reg.pushManager.getSubscription() } : null;
 }
 
@@ -185,16 +187,20 @@ async function cloche(bouton: HTMLButtonElement) {
   const etat = dlg.querySelector<HTMLElement>('#nc-etat')!;
   const couper = dlg.querySelector<HTMLButtonElement>('#nc-couper')!;
   const ok = dlg.querySelector<HTMLButtonElement>('#nc-ok')!;
-  reglerBtn.addEventListener('click', () => {
-    hist.close();
+  const fermerBtn = dlg.querySelector<HTMLButtonElement>('#nc-fermer')!;
+  const ouvrirChoix = (premier = false) => {
+    if (hist.open) hist.close();
     const c = choixLocaux();
     cases().forEach((i) => { i.checked = actif ? !!c[i.dataset.sujet as keyof Sujets] : true; });
-    etat.textContent = actif ? 'Les notifications sont activées sur ce téléphone.' : 'Les notifications ne sont pas activées sur ce téléphone.';
+    etat.textContent = premier ? 'Tout est coché : vous pourrez changer vos choix à tout moment avec la cloche.'
+      : actif ? 'Les notifications sont activées sur ce téléphone.' : 'Les notifications ne sont pas activées sur ce téléphone.';
     couper.hidden = !actif;
     ok.textContent = actif ? 'Enregistrer' : 'Activer les notifications';
+    fermerBtn.textContent = premier ? 'Plus tard' : 'Fermer';
     dlg.showModal();
-  });
-  dlg.querySelector('#nc-fermer')!.addEventListener('click', () => dlg.close());
+  };
+  reglerBtn.addEventListener('click', () => ouvrirChoix());
+  fermerBtn.addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   const desactiver = async () => {
@@ -238,6 +244,17 @@ async function cloche(bouton: HTMLButtonElement) {
     } catch { bulle(bouton, 'Impossible pour le moment (pas de réseau ?).'); }
     finally { ok.disabled = false; maj(); }
   });
+
+  // Premier lancement (ou 30 jours après « Plus tard ») : on propose d'activer les notifications, tout coché.
+  // Jamais si le téléphone les a refusées, ni sur iPhone hors appli installée (a = null), ni par-dessus un message ouvert.
+  const PROPOSE = 'acbt-notif-propose';
+  let propose = '';
+  try { propose = localStorage.getItem(PROPOSE) || ''; } catch { /* privé */ }
+  const relancer = !propose || Date.now() - Date.parse(propose) > 30 * 86400000;
+  if (a && !actif && 'Notification' in window && Notification.permission !== 'denied' && relancer && !un?.open && !hist.open && !dlg.open) {
+    try { localStorage.setItem(PROPOSE, new Date().toISOString()); } catch { /* privé */ }
+    ouvrirChoix(true);
+  }
 }
 
 // Petite bulle d'information sous la barre du haut
