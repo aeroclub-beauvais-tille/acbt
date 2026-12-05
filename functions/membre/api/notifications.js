@@ -4,17 +4,47 @@
 //   ref = « m<id> » (message du club) ou « n<id> » (notification) : c'est le ?notif= de l'adresse ouverte par la notification.
 import { json, tableNotifs } from '../../_alertes.js';
 import { tableMessages } from '../../_messages.js';
+import { etatLvp } from '../../_lvp.js';
+import { tableMaa, MAA_VISIBLES } from '../../_maa.js';
+
+/**
+ * Alertes météo terminées : LVP désactivées, arrêtées par l'admin ou finies à 03h00 (seule la dernière activation peut être en cours),
+ * MAA annulé, remplacé, retiré ou dont la validité est passée. Les messages de fin d'alerte comptent comme terminés.
+ */
+async function terminees(db, lignes) {
+  const meteo = lignes.filter((r) => r.cle);
+  if (!meteo.length) return new Set();
+  const fini = new Set();
+  const lvp = meteo.filter((r) => r.cle === 'lvp');
+  if (lvp.length) {
+    const etat = await etatLvp(db);
+    const derniere = Math.max(...lvp.map((r) => r.id));
+    for (const r of lvp) if (!etat || !etat.actif || r.id !== derniere) fini.add(r.id);
+  }
+  const maa = meteo.filter((r) => r.cle.startsWith('maa:'));
+  if (maa.length) {
+    await tableMaa(db);
+    const { results } = await db.prepare(`SELECT numero FROM maa WHERE ${MAA_VISIBLES} AND fin > ?1`).bind(new Date().toISOString()).all();
+    const enCours = new Set((results || []).map((r) => String(r.numero)));
+    for (const r of maa) if (!enCours.has(r.cle.slice(4))) fini.add(r.id);
+  }
+  for (const r of meteo) if (r.cle === 'fin') fini.add(r.id);
+  return fini;
+}
 
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ ok: false, notifs: [] }, 503);
   await Promise.all([tableNotifs(env.DB), tableMessages(env.DB)]);
   const depuis = new Date(Date.now() - 60 * 86400000).toISOString();
   const [n, m] = await env.DB.batch([
-    env.DB.prepare('SELECT id, sujet, titre, texte, lien, date FROM notifications WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
+    env.DB.prepare('SELECT id, sujet, titre, texte, lien, date, cle FROM notifications WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
     env.DB.prepare('SELECT id, titre, texte, auteur, date FROM messages_club WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
   ]);
+  const fini = await terminees(env.DB, n.results || []).catch(() => new Set());
+  // termine : alerte météo finie (pas de fenêtre à l'ouverture, notification retirée du téléphone) ; fin : message de fin d'alerte
   const notifs = [
-    ...(n.results || []).map((r) => ({ ref: `n${r.id}`, sujet: r.sujet, titre: r.titre, texte: r.texte || '', auteur: '', lien: r.lien || '', date: r.date })),
+    ...(n.results || []).map((r) => ({ ref: `n${r.id}`, sujet: r.sujet, titre: r.titre, texte: r.texte || '', auteur: '', lien: r.lien || '', date: r.date,
+      termine: fini.has(r.id), fin: r.cle === 'fin' })),
     ...(m.results || []).map((r) => ({ ref: `m${r.id}`, sujet: 'messages', titre: r.titre, texte: r.texte || '', auteur: r.auteur || '', lien: '', date: r.date })),
   ].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 80);
   return json({ ok: true, notifs });

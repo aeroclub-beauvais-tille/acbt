@@ -150,7 +150,8 @@ self.addEventListener('push', (e) => {
       body: (a && a.texte) || "Ouvrez l'appli pour voir le détail.",
       icon: C.racine + 'icones/acbt-192.png',
       badge: C.racine + 'icones/acbt-192.png',
-      tag: 'acbt-alerte-' + ((a && a.date) || Date.now()),
+      tag: (a && a.tag) || 'acbt-alerte-' + ((a && a.date) || Date.now()),
+      renotify: !!(a && a.tag),
       data: { lien: (a && a.lien) || C.membre },
     });
     await pastille();

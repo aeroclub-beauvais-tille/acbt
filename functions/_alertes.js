@@ -175,22 +175,26 @@ export async function pousser(env, site, qui = 'admin', contenu = null) {
 export async function tableNotifs(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT, sujet TEXT NOT NULL, titre TEXT NOT NULL, texte TEXT, lien TEXT, date TEXT NOT NULL)`).run();
+  // cle : alerte météo suivie (« lvp », « maa:<numéro> ») ou « fin » (message de fin d'alerte), pour savoir si elle est terminée
+  const { results } = await db.prepare("SELECT name FROM pragma_table_info('notifications')").all();
+  if (!(results || []).some((r) => r.name === 'cle')) { try { await db.prepare('ALTER TABLE notifications ADD COLUMN cle TEXT').run(); } catch { /* ajoutée entre-temps */ } }
 }
 
 /** Enregistre une alerte et l'envoie aux téléphones admins abonnés (qui = 'admin') ou aux membres qui ont choisi ce sujet. */
-export async function alerter(env, site, { titre, texte = '', lien = '/membre/' }, qui = 'admin') {
+export async function alerter(env, site, { titre, texte = '', lien = '/membre/', cle = null, tag = null }, qui = 'admin') {
   if (!env.DB) return { envoyes: 0, details: [] };
   await tablesAlertes(env.DB);
   // Notification pour les membres : gardée dans l'historique ; la toucher ouvre l'appli sur elle
   if (SUJETS.includes(qui)) {
     await tableNotifs(env.DB);
-    const r = await env.DB.prepare('INSERT INTO notifications (sujet, titre, texte, lien, date) VALUES (?1, ?2, ?3, ?4, ?5)')
-      .bind(qui, titre, texte, lien, new Date().toISOString()).run();
+    const r = await env.DB.prepare('INSERT INTO notifications (sujet, titre, texte, lien, date, cle) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
+      .bind(qui, titre, texte, lien, new Date().toISOString(), cle).run();
     lien = `/membre/?notif=n${r.meta.last_row_id}`;
   }
   await env.DB.prepare('INSERT INTO alertes (titre, texte, lien, date) VALUES (?1, ?2, ?3, ?4)')
     .bind(titre, texte, lien, new Date().toISOString()).run();
   await noterEnvoi(env.DB, { type: 'alerte' });
-  const details = await pousser(env, site, qui, { titre, texte, lien });
+  // tag : une notification de même tag remplace la précédente sur le téléphone (ex. « Fin des LVP » remplace « LVP en vigueur »)
+  const details = await pousser(env, site, qui, { titre, texte, lien, ...(tag ? { tag } : {}) });
   return { envoyes: details.filter((d) => d.ok).length, details };
 }
