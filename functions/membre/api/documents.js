@@ -11,7 +11,7 @@
 //        ajouter   : ajouté à d'autres avions (pour un document du site : type, titre, url, debut, fin)
 //        supprimer : effacé des avions donnés (document déposé seulement) ; le fichier part quand plus aucun avion ne l'utilise
 //   Ancien format { action, id } (une seule ligne) toujours compris.
-import { estAdmin, json } from '../../_alertes.js';
+import { alerter, estAdmin, json } from '../../_alertes.js';
 import { tableDocs, nommer, TYPES_VOL, TYPES_MANUEL, TYPES_DATES, MORCEAU, PLACE } from '../../_docs.js';
 
 const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
@@ -67,7 +67,8 @@ async function nettoyer(db, sources) {
   }
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
+  const { request, env } = context;
   if (!env.DB) return json({ ok: false, erreur: 'Base non reliée.' }, 503);
   await tableDocs(env.DB);
   const db = env.DB;
@@ -214,5 +215,12 @@ export async function onRequestPost({ request, env }) {
       fichier.type || 'application/octet-stream', octets.length, n, maintenant, i ? id : null, id));
   });
   await db.batch(lots);
+  // « Prévenir les membres » : notification aux téléphones qui ont choisi « Documents avion »
+  if (f.get('prevenir') === '1') {
+    const texte = noms.length > 1 ? `${noms.join(', ')}.` : `${noms[0]}${avecDates ? `, valable jusqu'au ${date(f.get('fin')).split('-').reverse().join('/')}` : ''}.`;
+    context.waitUntil(alerter(env, new URL(request.url).origin, {
+      titre: remplace || prendPlace(colonne, t) ? 'Document avion mis à jour' : 'Nouveau document avion', texte, lien: '/membre/#avions',
+    }, 'documents').catch(() => {}));
+  }
   return json({ ok: true, id, titre: noms[0], avions });
 }

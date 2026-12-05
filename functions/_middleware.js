@@ -3,6 +3,7 @@
 import { egal, jetonDash, lireCookieDash, motDePasseDash } from './_session.js';
 import { session } from './_comptes.js';
 import { aCompter, compter } from './_visites.js';
+import { rappelDocs } from './_rappels.js';
 
 const LIBRES = ['/membre/connexion', '/membre/mot-de-passe', '/membre/manifest.webmanifest'];
 
@@ -12,6 +13,8 @@ export async function onRequest(context) {
   try {
     const url = new URL(context.request.url);
     if (aCompter(context.request, rep, url)) context.waitUntil(compter(context.request, context.env, url));
+    // Rappels d'expiration des documents avion : une fois par jour (voir _rappels.js)
+    context.waitUntil(rappelDocs(context.env, url.origin).catch(() => {}));
   } catch { /* jamais bloquant */ }
   return rep;
 }
