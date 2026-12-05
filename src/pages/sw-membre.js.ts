@@ -46,10 +46,8 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k.startsWith('acbt-membre-app-') && k !== APP) await caches.delete(k);
-    // On retire les documents qui ne sont plus en ligne
-    const docs = await caches.open(DOCS);
-    const garder = new Set(C.fichiers.map((f) => new URL(f, self.location).href));
-    for (const r of await docs.keys()) if (!garder.has(r.url)) await docs.delete(r);
+    // Seuls les documents choisis (icône « hors ligne ») restent sur l'appareil : les copies faites à l'ouverture sont effacées
+    await caches.delete(DOCS);
     await self.clients.claim();
   })());
 });
@@ -84,13 +82,9 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const garde = await (await caches.open(CHOISIS)).match(u.pathname);
       if (garde) return garde;
-      try {
-        const rep = await fetch(req);
-        if (rep.ok && !rep.redirected) (await caches.open(APP)).put(u.pathname, rep.clone());
-        return rep;
-      } catch {
-        return (await caches.match(u.pathname)) || Response.error();
-      }
+      // Pas choisi : jamais gardé, ni par l'appli ni par le navigateur (sans réseau, il ne s'ouvre pas)
+      if (req.headers.has('range')) return fetch(req);
+      return fetch(u.href, { credentials: 'same-origin', cache: 'no-cache' });
     })());
     return;
   }
@@ -123,18 +117,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Documents des pilotes : la copie gardée d'abord (ouverture immédiate, même en vol)
+  // Documents des pilotes : la copie de l'appareil s'ils ont été choisis « hors ligne », sinon le réseau seulement
   if (ici && u.pathname.startsWith(C.docs)) {
     e.respondWith((async () => {
-      const cache = await caches.open(DOCS);
       const cle = VERSIONS[u.pathname] || u.pathname;
-      // Gardé hors ligne par choix (même version que celle en ligne), sinon copie gardée à la dernière ouverture
-      const garde = (await (await caches.open(CHOISIS)).match(cle)) || (await cache.match(cle));
+      const garde = await (await caches.open(CHOISIS)).match(cle);
       if (garde) return garde;
       if (req.headers.has('range')) return fetch(req);
-      const rep = await fetch(cle, { cache: 'reload', credentials: 'same-origin' }).catch(() => fetch(req));
-      if (rep.ok && rep.status === 200 && !rep.redirected) cache.put(cle, rep.clone());
-      return rep;
+      return fetch(cle, { credentials: 'same-origin', cache: 'no-cache' });
     })());
     return;
   }

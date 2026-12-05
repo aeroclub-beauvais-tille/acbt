@@ -111,7 +111,7 @@ function majBoutons(id: string) {
 /** Télécharge le fichier et le range dans le cache « choisis » (copie complète, sans redirection). */
 async function telecharger(href: string): Promise<{ cle: string; taille: number }> {
   const cle = versionDe(href);
-  const rep = await fetch(cle, { credentials: 'same-origin', cache: 'reload', headers: { 'X-Acbt-Hors-Ligne': '1' } });
+  const rep = await fetch(cle, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Acbt-Hors-Ligne': '1' } });
   const type = rep.headers.get('content-type') || '';
   // Session expirée : le serveur renvoie la page de connexion au lieu du fichier
   if (!rep.ok || type.includes('text/html')) throw new Error('refus');
@@ -128,6 +128,8 @@ async function telecharger(href: string): Promise<{ cle: string; taille: number 
 
 async function oublierFichier(url: string) {
   try { await (await caches.open(CACHE_CHOISIS)).delete(url); } catch { /* rien */ }
+  // Ancienne copie faite à l'ouverture (versions précédentes de l'appli) : effacée aussi
+  try { for (const n of await caches.keys()) { const c = await caches.open(n); await c.delete(url, { ignoreSearch: true }); } } catch { /* rien */ }
 }
 
 const mo = (n?: number) => (!n ? '' : n < 1e6 ? ` (${Math.max(1, Math.round(n / 1e3))} ko)` : ` (${(n / 1e6).toFixed(1).replace('.', ',')} Mo)`);
