@@ -20,6 +20,8 @@ export const GET: APIRoute = async () => {
   const code = `const C = ${JSON.stringify(conf)};
 const APP = 'acbt-membre-app-' + C.version;
 const DOCS = 'acbt-membre-docs';
+// Documents que la personne a choisi de garder hors ligne (icône sur chaque document, voir src/scripts/membre-hors-ligne.ts)
+const CHOISIS = 'acbt-membre-choisis';
 // Adresse de chaque document → adresse avec son empreinte (?v=…)
 const VERSIONS = Object.fromEntries(C.fichiers.map((f) => [f.split('?')[0], f]));
 
@@ -74,6 +76,25 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(req.url);
   const ici = u.origin === self.location.origin;
 
+  // Téléchargement demandé par l'appli pour garder un document hors ligne : directement au réseau
+  if (req.headers.has('x-acbt-hors-ligne')) return;
+  // Fichier d'un document déposé depuis l'appli (avion ou club) gardé hors ligne par choix : la copie de l'appareil
+  const fichierAppli = ici && (u.pathname.startsWith(C.membre + 'api/documents/') || u.pathname.startsWith(C.membre + 'api/documents-club/'));
+  if (fichierAppli) {
+    e.respondWith((async () => {
+      const garde = await (await caches.open(CHOISIS)).match(u.pathname);
+      if (garde) return garde;
+      try {
+        const rep = await fetch(req);
+        if (rep.ok && !rep.redirected) (await caches.open(APP)).put(u.pathname, rep.clone());
+        return rep;
+      } catch {
+        return (await caches.match(u.pathname)) || Response.error();
+      }
+    })());
+    return;
+  }
+
   // Données en direct de l'espace membre (ex. MAA reçus par mail) : le réseau d'abord, la dernière réponse si hors ligne
   if (ici && u.pathname.startsWith(C.membre + 'api/')) {
     e.respondWith((async () => {
@@ -107,7 +128,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(DOCS);
       const cle = VERSIONS[u.pathname] || u.pathname;
-      const garde = await cache.match(cle);
+      // Gardé hors ligne par choix (même version que celle en ligne), sinon copie gardée à la dernière ouverture
+      const garde = (await (await caches.open(CHOISIS)).match(cle)) || (await cache.match(cle));
       if (garde) return garde;
       if (req.headers.has('range')) return fetch(req);
       const rep = await fetch(cle, { cache: 'reload', credentials: 'same-origin' }).catch(() => fetch(req));
