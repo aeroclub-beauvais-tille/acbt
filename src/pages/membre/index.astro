@@ -355,7 +355,7 @@ const outilsAdmin = [
     <ul class="nh-liste" id="nh-liste"></ul>
     <p class="nh-pas-push" id="nh-pas-push" hidden>Pour recevoir les notifications sur iPhone, installez l'appli sur l'écran d'accueil.</p>
     <button type="button" class="mc-lu" id="nh-regler" hidden>Choisir mes notifications</button>
-    <div class="nc-bas"><button type="button" class="nc-lien" id="nh-fermer">Fermer</button></div>
+    <div class="nc-bas"><button type="button" class="nc-lien" id="nh-effacer" hidden>Effacer</button><button type="button" class="nc-lien" id="nh-fermer">Fermer</button></div>
   </dialog>
 
   <dialog class="notif-un" id="notif-un" aria-labelledby="nu-titre">
@@ -388,10 +388,6 @@ const outilsAdmin = [
     </div>
   </dialog>
 
-  <dialog class="feuille-msg" id="msg-club" aria-label="Message du club">
-    <div class="mc-corps"></div>
-    <button type="button" class="mc-lu" id="mc-lu">J'ai lu</button>
-  </dialog>
 
   <dialog class="modale" id="signalement" aria-label="Signaler un problème technique" data-api={url('/membre/api/signalements')} data-cle-mail={cleFormulaire(club.formulaire_cle)} data-page={url('/membre/signalements/')}>
     <form method="dialog">

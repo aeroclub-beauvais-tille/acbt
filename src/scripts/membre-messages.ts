@@ -1,12 +1,10 @@
 // Messages du club côté membre :
 //  - cloche dans la barre du haut : historique des messages et alertes, et choix des notifications reçues sur ce téléphone ;
 //  - toucher une notification ouvre l'appli sur ce message (/membre/?notif=<ref>) ;
-//  - à l'ouverture de l'appli, les messages « à valider » non encore lus s'affichent l'un après l'autre,
-//    et il faut cliquer « J'ai lu » pour continuer. Tout le club partage un seul mot de passe :
-//    la lecture est donc retenue sur ce téléphone (et personne ne peut voir qui a lu quoi).
+//  - à l'ouverture de l'appli, le dernier message ou la dernière alerte pas encore vus s'affichent en plein écran
+//    (ce qui est vu est retenu sur ce téléphone) ; « Effacer » vide la liste sur ce téléphone.
 import { url } from '../lib/utils';
 
-interface Msg { id: number; titre: string; texte: string | null; auteur: string | null; date: string; valider: boolean }
 const LUS = 'acbt-messages-lus';
 const lus = (): number[] => { try { return JSON.parse(localStorage.getItem(LUS) || '[]'); } catch { return []; } };
 const marquer = (id: number) => { try { localStorage.setItem(LUS, JSON.stringify([...new Set([...lus(), id])].slice(-200))); } catch { /* privé */ } };
@@ -33,11 +31,13 @@ type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
 interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string }
 const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
+const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
 const TOUS: Sujets = { meteo: true, documents: true, messages: true };
 const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message du club' };
 const choixLocaux = (): Sujets => { try { return { ...TOUS, ...JSON.parse(localStorage.getItem(CHOIX) || '{}') }; } catch { return { ...TOUS }; } };
 const poster = (corps: object) => fetch(ABO, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
 const lireVu = () => { try { return localStorage.getItem(VU) || ''; } catch { return ''; } };
+const lireEfface = () => { try { return localStorage.getItem(EFFACE) || ''; } catch { return ''; } };
 
 async function cloche(bouton: HTMLButtonElement) {
   const hist = document.getElementById('notif-hist') as HTMLDialogElement | null;
@@ -65,6 +65,7 @@ async function cloche(bouton: HTMLButtonElement) {
   const liste = hist.querySelector<HTMLElement>('#nh-liste')!;
   const reglerBtn = hist.querySelector<HTMLButtonElement>('#nh-regler')!;
   const pasPush = hist.querySelector<HTMLElement>('#nh-pas-push')!;
+  const effacerBtn = hist.querySelector<HTMLButtonElement>('#nh-effacer')!;
   reglerBtn.hidden = !a;
   pasPush.hidden = !!a;
   let notifs: Notif[] = [];
@@ -76,13 +77,16 @@ async function cloche(bouton: HTMLButtonElement) {
     bouton.classList.toggle('nouveau', !!notifs[0] && notifs[0].date > lireVu());
   };
   const afficher = (ref = '') => {
-    liste.innerHTML = notifs.length ? notifs.map((n) => {
+    const efface = lireEfface();
+    const visibles = notifs.filter((n) => n.date > efface || n.ref === ref);
+    effacerBtn.hidden = !visibles.length;
+    liste.innerHTML = visibles.length ? visibles.map((n) => {
       const voir = n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
       return `<li class="nh-n${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}" data-ref="${esc(n.ref)}">`
         + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>`
         + `<b>${esc(majuscule(n.titre))}</b>${n.texte ? `<p>${esc(majuscule(n.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
         + `<small>${n.auteur ? esc(n.auteur) + ' · ' : ''}${quand(n.date)}</small>${voir}</li>`;
-    }).join('') : '<li class="nh-vide">Aucun message ni alerte ces 60 derniers jours.</li>';
+    }).join('') : '<li class="nh-vide">Aucune notification.</li>';
   };
   const ouvrirHist = async (ref = '') => {
     afficher(ref);
@@ -96,9 +100,18 @@ async function cloche(bouton: HTMLButtonElement) {
   };
   bouton.addEventListener('click', () => ouvrirHist());
   hist.querySelector('#nh-fermer')!.addEventListener('click', () => hist.close());
+  // Effacer : vide la liste sur ce téléphone (les messages restent pour les autres membres) et retire les notifications affichées
+  effacerBtn.addEventListener('click', async () => {
+    if (notifs[0]) try { localStorage.setItem(EFFACE, notifs[0].date); localStorage.setItem(VU, notifs[0].date); } catch { /* privé */ }
+    afficher();
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration(url('/'));
+      (await reg?.getNotifications())?.forEach((n) => n.close());
+      (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
+    } catch { /* rien à retirer */ }
+  });
   hist.addEventListener('click', (e) => { if (e.target === hist) hist.close(); });
   liste.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('.nh-voir')) hist.close(); });
-  charger();
 
   // Un message seul, en plein écran : ouvert en touchant sa notification, ou arrivé pendant que l'appli est ouverte
   const un = document.getElementById('notif-un') as HTMLDialogElement | null;
@@ -144,6 +157,12 @@ async function cloche(bouton: HTMLButtonElement) {
     u.searchParams.delete('notif');
     history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     ouvrirUn(ref);
+  } else {
+    // À l'ouverture de l'appli : le dernier message ou la dernière alerte pas encore vus s'affichent en plein écran
+    const vu = lireVu();
+    await charger();
+    const n = notifs[0];
+    if (n && n.date > vu && n.date > lireEfface() && !un?.open && !hist.open) ouvrirUn(n.ref, n);
   }
 
   // Réglages de ce téléphone
@@ -219,31 +238,6 @@ function bulle(pres: HTMLElement, texte: string) {
   setTimeout(() => b.remove(), 3500);
 }
 
-// Messages à valider : une feuille en bas de l'écran, à fermer seulement par « J'ai lu »
-async function aValider(dlg: HTMLDialogElement) {
-  let l: Msg[] = [];
-  try {
-    const d = await (await fetch(url('/membre/api/messages'), { credentials: 'same-origin', cache: 'no-store' })).json();
-    const deja = new Set(lus());
-    l = (d.messages || []).filter((m: Msg) => m.valider && !deja.has(m.id)).sort((a: Msg, b: Msg) => a.id - b.id);
-  } catch { return; }
-  if (!l.length) return;
-  let i = 0;
-  const corps = dlg.querySelector<HTMLElement>('.mc-corps')!;
-  const montrer = () => {
-    const m = l[i];
-    corps.innerHTML = `<span class="mc-tag">Message du club</span><h3>${esc(majuscule(m.titre))}</h3>${m.texte ? `<p>${esc(majuscule(m.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
-      + `<small>${m.auteur ? esc(m.auteur) + ' · ' : ''}${quand(m.date)}</small>${l.length > 1 ? `<small class="mc-n">${i + 1} message${''} sur ${l.length}</small>` : ''}`;
-  };
-  dlg.addEventListener('cancel', (e) => e.preventDefault()); // pas de fermeture par la touche Échap / retour
-  dlg.querySelector('#mc-lu')!.addEventListener('click', () => {
-    marquer(l[i].id);
-    if (++i < l.length) montrer(); else dlg.close();
-  });
-  montrer();
-  dlg.showModal();
-}
-
 // Pastille sur l'icône de l'appli (nombre de notifications reçues) : effacée dès que l'appli est ouverte
 function effacerPastille() {
   if (document.visibilityState !== 'visible') return;
@@ -258,8 +252,6 @@ export function messagesClub() {
   if (ref && /^m\d+$/.test(ref)) marquer(Number(ref.slice(1)));
   const b = document.getElementById('btn-notif') as HTMLButtonElement | null;
   if (b) cloche(b);
-  const dlg = document.getElementById('msg-club') as HTMLDialogElement | null;
-  if (dlg) aValider(dlg);
 }
 
 // Première lettre en majuscule (titre et texte)
