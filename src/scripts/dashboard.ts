@@ -441,20 +441,29 @@ function reservations() {
     html += '<div class="sep"></div>';
     for (const i of instr) {
       let b = '';
-      // Fonds d'abord (indisponible gris, disponible vert), puis les vols par-dessus
-      const fonds = i.creneaux.filter((c) => c.flottant || c.indispo), vols = i.creneaux.filter((c) => !c.flottant && !c.indispo);
-      for (const c of [...fonds, ...vols]) {
-        const a = mins(c.debut, auj), z = mins(c.fin, auj);
-        if (c.indispo && Math.min(z, d1) - Math.max(a, d0) < 15) continue; // morceau hors de la fenêtre affichée
-        const t = c.indispo && a < d0 ? `jusqu’à ${agH(c.fin)}` : c.indispo && z > d1 ? `dès ${agH(c.debut)}` : `${agH(c.debut)} – ${agH(c.fin)}`;
-        b += c.indispo ? barre(mins(c.debut, auj), mins(c.fin, auj), 'ind', 'Indisponible', t)
-          : c.flottant ? barre(mins(c.debut, auj), mins(c.fin, auj), 'pres', 'Disponible', t) : barre(mins(c.debut, auj), mins(c.fin, auj), classeType(c.type), court(c.pilote) || c.texte || 'Vol', t);
+      // Fonds d'abord (indisponible gris, disponible vert), puis les vols par-dessus.
+      // Un vol réservé pendant une indisponibilité (Aerogest le hachure) : le gris est coupé à cet endroit
+      // et le vol est marqué « pendant une indispo ».
+      const vols = i.creneaux.filter((c) => !c.flottant && !c.indispo).map((c) => ({ c, a: mins(c.debut, auj), z: mins(c.fin, auj) }));
+      const morceaux = (a: number, z: number) => vols.reduce((r, v) => r.flatMap(([x, y]) => (v.z <= x || v.a >= y ? [[x, y]] : [...(v.a > x ? [[x, v.a]] : []), ...(v.z < y ? [[v.z, y]] : [])])), [[a, z]] as number[][]);
+      const ind = i.creneaux.filter((c) => c.indispo).map((c) => [mins(c.debut, auj), mins(c.fin, auj)]);
+      for (const c of i.creneaux.filter((x) => x.flottant)) b += barre(mins(c.debut, auj), mins(c.fin, auj), 'pres', 'Disponible', `${agH(c.debut)} – ${agH(c.fin)}`);
+      for (const [a0, z0] of ind) {
+        for (const [a, z] of morceaux(a0, z0)) {
+          if (Math.min(z, d1) - Math.max(a, d0) < 15) continue; // morceau trop court ou hors de la fenêtre affichée
+          const h = (m: number) => `${p2(Math.floor(m / 60))}:${p2(m % 60)}`;
+          b += z - a < 60 ? barre(a, z, 'ind', '') : barre(a, z, 'ind', 'Indisponible', a < d0 ? `jusqu’à ${h(z)}` : z > d1 ? `dès ${h(a)}` : `${h(a)} – ${h(z)}`);
+        }
+      }
+      for (const { c, a, z } of vols) {
+        const conflit = ind.some(([x, y]) => a < y && z > x);
+        b += barre(a, z, classeType(c.type) + (conflit ? ' conflit' : ''), court(c.pilote) || c.texte || 'Vol', `${agH(c.debut)} – ${agH(c.fin)}`);
       }
       html += `<div class="lab ins"><b>${esc(court(i.nom))}</b></div><div class="trk ins">${fond()}${b}</div>`;
     }
   }
   html += '</div><div class="leg"><span><i style="background:var(--r1)"></i>Vol</span><span><i style="background:var(--r2)"></i>Instruction</span><span><i style="background:var(--r3)"></i>Club / baptême</span><span><i style="background:#6d7c92"></i>Indisponible</span><span><i style="background:var(--ok)"></i>Temps volé (Aerogest)</span>'
-    + (instr.some((i) => i.creneaux.some((c) => c.flottant)) ? '<span><i style="background:rgba(64,201,127,.4)"></i>Instructeur disponible</span>' : '') + '<span><i style="background:repeating-linear-gradient(135deg,rgba(143,166,255,.5) 0 3px,transparent 3px 6px)"></i>Nuit aéronautique</span><span><i style="width:3px;background:var(--warn)"></i>Limite jour / nuit aéro.</span></div>';
+    + (instr.some((i) => i.creneaux.some((c) => c.indispo)) ? '<span><i style="background:color-mix(in srgb,var(--muted) 24%,var(--panel));border:1px solid var(--muted)"></i>Instructeur indisponible</span><span><i style="background:var(--r2);outline:2px solid var(--bad)"></i>Vol pendant une indispo</span>' : '') + (instr.some((i) => i.creneaux.some((c) => c.flottant)) ? '<span><i style="background:rgba(64,201,127,.4)"></i>Instructeur disponible</span>' : '') + '<span><i style="background:repeating-linear-gradient(135deg,rgba(143,166,255,.5) 0 3px,transparent 3px 6px)"></i>Nuit aéronautique</span><span><i style="width:3px;background:var(--warn)"></i>Limite jour / nuit aéro.</span></div>';
   $('timeline').innerHTML = avions.length ? html : '<p class="vide">Données Aerogest indisponibles pour le moment.</p>';
   const enCours = jour.filter((r) => mins(r.debut, auj) <= now && mins(r.fin, auj) > now).length;
   // Vols effectués aujourd'hui (temps volé Aerogest, la bande verte) et leur durée totale, vol en cours compris
