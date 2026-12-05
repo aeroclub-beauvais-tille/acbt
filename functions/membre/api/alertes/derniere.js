@@ -9,8 +9,8 @@ export async function onRequestGet({ env }) {
   const quoi = dernier ? JSON.parse(dernier.valeur) : null;
   if (quoi?.type === 'message') {
     await tableMessages(env.DB);
-    const m = await env.DB.prepare('SELECT titre, texte, date FROM messages_club WHERE id = ?1').bind(Number(quoi.id) || 0).first();
-    if (m) return json({ ok: true, alerte: { titre: m.titre, texte: m.texte || 'Message du club', lien: `/membre/?notif=m${Number(quoi.id) || 0}`, date: m.date } });
+    const m = await env.DB.prepare('SELECT titre, texte, date, important FROM messages_club WHERE id = ?1').bind(Number(quoi.id) || 0).first();
+    if (m) return json({ ok: true, alerte: { titre: m.titre, texte: m.texte || 'Message du club', lien: `/membre/?notif=m${Number(quoi.id) || 0}`, date: m.date, important: !!m.important } });
   }
   const a = await env.DB.prepare('SELECT titre, texte, lien, date FROM alertes ORDER BY id DESC LIMIT 1').first();
   return json({ ok: true, alerte: a || null });

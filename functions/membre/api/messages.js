@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
   if (push) {
     await tablesAlertes(env.DB);
     await noterEnvoi(env.DB, { type: 'message', id });
-    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}` });
+    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}`, ...(d.important ? { important: true } : {}) });
     envoyes = details.filter((x) => x.ok).length;
   }
   return json({ ok: true, id, envoyes });
@@ -82,7 +82,7 @@ export async function onRequestPut({ request, env }) {
   if (push) {
     await tablesAlertes(env.DB);
     await noterEnvoi(env.DB, { type: 'message', id });
-    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}` });
+    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}`, ...(d.important ? { important: true } : {}) });
     envoyes = details.filter((x) => x.ok).length;
   }
   return json({ ok: true, id, envoyes });

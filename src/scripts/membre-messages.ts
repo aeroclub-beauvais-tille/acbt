@@ -28,7 +28,7 @@ async function abonnement() {
 // Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
 // en bas, « Choisir mes notifications » ouvre les réglages de ce téléphone.
 type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
-interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean }
+interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean; important?: boolean }
 const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
 const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
@@ -95,8 +95,8 @@ async function cloche(bouton: HTMLButtonElement) {
     effacerBtn.hidden = !visibles.length;
     liste.innerHTML = visibles.length ? visibles.map((n) => {
       const voir = n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
-      return `<li class="nh-n${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}${n.termine ? ' fini' : ''}" data-ref="${esc(n.ref)}">`
-        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>${n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : ''}`
+      return `<li class="nh-n${n.important ? ' imp' : ''}${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}${n.termine ? ' fini' : ''}" data-ref="${esc(n.ref)}">`
+        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>${n.important ? '<span class="nh-tag nh-imp">Important</span>' : ''}${n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : ''}`
         + `<b>${esc(majuscule(n.titre))}</b>${n.texte ? `<p>${esc(majuscule(n.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
         + `<small>${n.auteur ? esc(n.auteur) + ' · ' : ''}${quand(n.date)}</small>${voir}</li>`;
     }).join('') : '<li class="nh-vide">Aucune notification.</li>';
@@ -131,7 +131,8 @@ async function cloche(bouton: HTMLButtonElement) {
   const ouvrirUn = async (ref: string, provisoire?: Partial<Notif>) => {
     if (!un) { ouvrirHist(ref); return; }
     const remplir = (n: Partial<Notif>) => {
-      un.querySelector<HTMLElement>('#nu-tag')!.textContent = NOMS[n.sujet || ''] || (ref.startsWith('m') ? NOMS.messages : 'Notification');
+      un.querySelector<HTMLElement>('#nu-tag')!.textContent = (NOMS[n.sujet || ''] || (ref.startsWith('m') ? NOMS.messages : 'Notification')) + (n.important ? ' · Important' : '');
+      un.classList.toggle('imp', !!n.important);
       un.querySelector<HTMLElement>('#nu-titre')!.textContent = majuscule(n.titre || '');
       const t = un.querySelector<HTMLElement>('#nu-texte')!;
       t.innerHTML = n.texte ? esc(majuscule(n.texte)).replace(/\n/g, '<br>') : '';
