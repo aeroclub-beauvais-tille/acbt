@@ -348,6 +348,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .rz.mnt { background: repeating-linear-gradient(45deg, #5b6a80 0 10px, #6d7c92 10px 20px); }
   .trk.ins .rz { top: 5px; bottom: 5px; padding: 5px 9px; }
   .trk.ins .rz b { font-size: 15px; -webkit-line-clamp: 1; }
+  .trk.ins .rz.ind { background: color-mix(in srgb, var(--muted) 24%, var(--panel)); color: var(--muted); border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent); }
   .trk.ins .rz.pres { background: rgba(64,201,127,.22); color: var(--ok); border: 1px solid rgba(64,201,127,.5); }
   .trk .now { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--bad); z-index: 3; }
   .sep { grid-column: 1 / -1; height: 1px; background: var(--line); margin: 4px 0; }
