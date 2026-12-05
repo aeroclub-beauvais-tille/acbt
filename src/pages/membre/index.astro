@@ -682,6 +682,19 @@ const outilsAdmin = [
   .nu-voir[hidden] { display: none; }
   #nu-tous { justify-self: center; }
   @media (min-width: 700px) { .notif-un { width: min(560px, 92vw); height: auto; max-height: 85dvh; margin: auto; border-radius: 22px; padding: 26px 24px 18px; } }
+  /* Tablette et PC : les fenêtres Notifications (liste, réglages) deviennent de vraies fenêtres centrées ;
+     le téléphone garde la feuille qui monte du bas */
+  @media (min-width: 700px) {
+    .feuille-notif { margin: auto; width: min(620px, 92vw); max-height: 86dvh; border-radius: 22px; padding: 26px 26px 18px; }
+    .feuille-notif h3 { font-size: 1.45rem; }
+  }
+  /* PC (souris) : à l'échelle des autres blocs (comme la TV) */
+  @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+    .feuille-notif, .notif-un { zoom: 1.25; max-height: calc(86dvh / 1.25); }
+  }
+  @media (min-width: 1600px) and (hover: hover) and (pointer: fine) {
+    .feuille-notif, .notif-un { zoom: 1.4; max-height: calc(86dvh / 1.4); }
+  }
   .nh-pas-push { color: var(--muted); font-size: .9rem; margin: 14px 0 0; }
   :global(.bulle-notif) { position: fixed; right: 12px; z-index: 60; max-width: min(320px, calc(100vw - 24px)); background: var(--navy); color: #fff; font-size: .88rem; font-weight: 650; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 30px rgba(14,26,43,.3); }
   .ic { width: 36px; height: 38px; border: 0; background: transparent; color: var(--bar-ic); display: grid; place-items: center; border-radius: 10px; cursor: pointer; }
