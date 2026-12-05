@@ -4,14 +4,18 @@
 //   - abonnements   : l'adresse de notification de chaque téléphone (admin = alertes des responsables,
 //                     messages = messages du club envoyés à tous les membres) ;
 //   - alertes       : le texte de chaque alerte, que le téléphone vient lire quand il est réveillé.
-// La notification envoyée est vide : le téléphone vient chercher la dernière alerte lui-même (avec son cookie membre),
-// ce qui évite de chiffrer le contenu et ne fait passer aucune information par les serveurs de Google ou d'Apple.
+// Le titre et le texte partent DANS la notification, chiffrés (norme Web Push, RFC 8291) : seul le téléphone abonné
+// peut les lire, Google et Apple ne voient qu'un paquet illisible. Le téléphone affiche donc le bon texte même si
+// sa connexion à l'appli a expiré, et deux envois rapprochés gardent chacun le leur.
+// Secours : un téléphone abonné avant ce chiffrement (clés inconnues) reçoit une notification vide
+// et vient lire la dernière alerte lui-même (/membre/api/alertes/derniere), comme avant.
 import { egal } from './_session.js';
 import { cleAdminValide } from './_comptes.js';
 
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
+const b64dec = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (String(s).length % 4)) % 4)), (c) => c.charCodeAt(0));
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 export async function tablesAlertes(db) {
@@ -28,6 +32,68 @@ export async function tablesAlertes(db) {
   for (const [c, def] of [['admin', 1], ['messages', 0]]) {
     if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT ${def}`).run(); } catch { /* ajoutée entre-temps */ } }
   }
+  // Clés de chiffrement du téléphone (p256dh et auth), pour mettre le texte dans la notification
+  if (!deja.has('cles')) { try { await db.prepare('ALTER TABLE abonnements ADD COLUMN cles TEXT').run(); } catch { /* ajoutée entre-temps */ } }
+  // Choix de chaque membre (2026-12-05) : membre = la cloche est activée sur ce téléphone ;
+  // meteo, documents, messages = ce qu'il veut recevoir. Les téléphones déjà abonnés reçoivent tout.
+  if (!deja.has('membre')) {
+    try {
+      await db.prepare('ALTER TABLE abonnements ADD COLUMN membre INTEGER NOT NULL DEFAULT 0').run();
+      await db.prepare('UPDATE abonnements SET membre = messages').run();
+    } catch { /* ajoutée entre-temps */ }
+  }
+  for (const c of SUJETS.filter((x) => x !== 'messages')) {
+    if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 1`).run(); } catch { /* ajoutée entre-temps */ } }
+  }
+}
+
+/** Ce qu'un membre peut choisir de recevoir sur son téléphone. */
+export const SUJETS = ['meteo', 'documents', 'messages'];
+
+/** Clés de chiffrement d'un abonnement envoyé par le téléphone (sub.toJSON()), en texte pour la base, ou null. */
+export function clesAbonnement(abonnement) {
+  const k = abonnement && abonnement.keys;
+  if (!k || typeof k.p256dh !== 'string' || typeof k.auth !== 'string') return null;
+  try {
+    if (b64dec(k.p256dh).length !== 65 || b64dec(k.auth).length !== 16) return null;
+  } catch { return null; }
+  return JSON.stringify({ p256dh: k.p256dh, auth: k.auth });
+}
+
+const concat = (...parts) => {
+  const r = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of parts) { r.set(p, i); i += p.length; }
+  return r;
+};
+async function hmac(cle, donnees) {
+  const k = await crypto.subtle.importKey('raw', cle, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, donnees));
+}
+const txt = (t) => new TextEncoder().encode(t);
+
+/** Chiffre le contenu pour un téléphone (RFC 8291, codage aes128gcm, RFC 8188). */
+export async function chiffrer(clesTexte, contenu) {
+  const { p256dh, auth } = JSON.parse(clesTexte);
+  const uaPub = b64dec(p256dh), secret = b64dec(auth);
+  const paire = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', paire.publicKey));
+  const uaCle = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const partage = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaCle }, paire.privateKey, 256));
+  const prkCle = await hmac(secret, partage);
+  const ikm = await hmac(prkCle, concat(txt('WebPush: info\0'), uaPub, asPub, new Uint8Array([1])));
+  const sel = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmac(sel, ikm);
+  const cek = (await hmac(prk, concat(txt('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, concat(txt('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const clair = concat(txt(JSON.stringify(contenu)), new Uint8Array([2])); // 2 = dernier (et seul) bloc
+  const aes = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const chiffre = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, aes, clair));
+  const entete = new Uint8Array(21);
+  entete.set(sel, 0);
+  new DataView(entete.buffer).setUint32(16, 4096);
+  entete[20] = 65;
+  return concat(entete, asPub, chiffre);
 }
 
 /** Ce que le téléphone réveillé doit afficher : la dernière alerte admin ou le dernier message du club. */
@@ -75,21 +141,26 @@ async function enteteVapid(cles, endpoint, site) {
  * Envoie une notification vide à chaque téléphone abonné et renvoie le détail par téléphone.
  * Les abonnements refusés pour de bon (404/410 : appli désinstallée, notifications coupées) sont retirés.
  */
-export async function pousser(env, site, qui = 'admin') {
+export async function pousser(env, site, qui = 'admin', contenu = null) {
   const db = env.DB;
   const cles = await clesVapid(db);
-  const { results } = await db.prepare(`SELECT endpoint, nom FROM abonnements WHERE ${qui === 'messages' ? 'messages' : 'admin'} = 1`).all();
-  const details = await Promise.all(results.map(async ({ endpoint, nom }) => {
+  // qui : « admin » (alertes des responsables) ou un sujet choisi par les membres (meteo, documents, messages)
+  const filtre = SUJETS.includes(qui) ? `membre = 1 AND ${qui} = 1` : 'admin = 1';
+  const { results } = await db.prepare(`SELECT endpoint, nom, cles FROM abonnements WHERE ${filtre}`).all();
+  const details = await Promise.all(results.map(async ({ endpoint, nom, cles: clesTel }) => {
     const service = new URL(endpoint).host;
     try {
-      const rep = await fetch(endpoint, {
-        method: 'POST',
-        headers: { Authorization: await enteteVapid(cles, endpoint, site), TTL: '86400', Urgency: 'high' },
-        body: '',
-      });
+      const headers = { Authorization: await enteteVapid(cles, endpoint, site), TTL: '86400', Urgency: 'high' };
+      let body = '';
+      if (contenu && clesTel) {
+        body = await chiffrer(clesTel, { ...contenu, date: new Date().toISOString() });
+        headers['Content-Encoding'] = 'aes128gcm';
+        headers['Content-Type'] = 'application/octet-stream';
+      }
+      const rep = await fetch(endpoint, { method: 'POST', headers, body });
       const message = rep.ok ? '' : (await rep.text().catch(() => '')).slice(0, 200);
       if (rep.status === 404 || rep.status === 410) await db.prepare('DELETE FROM abonnements WHERE endpoint = ?1').bind(endpoint).run();
-      return { endpoint, nom, service, statut: rep.status, ok: rep.ok, message };
+      return { endpoint, nom, service, statut: rep.status, ok: rep.ok, chiffre: !!body.length, message };
     } catch (e) {
       return { endpoint, nom, service, statut: 0, ok: false, message: String((e && e.message) || e).slice(0, 200) };
     }
@@ -100,13 +171,13 @@ export async function pousser(env, site, qui = 'admin') {
   return details;
 }
 
-/** Enregistre une alerte et réveille tous les téléphones admins abonnés. */
-export async function alerter(env, site, { titre, texte = '', lien = '/membre/' }) {
+/** Enregistre une alerte et l'envoie aux téléphones admins abonnés (qui = 'admin') ou aux membres qui ont choisi ce sujet. */
+export async function alerter(env, site, { titre, texte = '', lien = '/membre/' }, qui = 'admin') {
   if (!env.DB) return { envoyes: 0, details: [] };
   await tablesAlertes(env.DB);
   await env.DB.prepare('INSERT INTO alertes (titre, texte, lien, date) VALUES (?1, ?2, ?3, ?4)')
     .bind(titre, texte, lien, new Date().toISOString()).run();
   await noterEnvoi(env.DB, { type: 'alerte' });
-  const details = await pousser(env, site);
+  const details = await pousser(env, site, qui, { titre, texte, lien });
   return { envoyes: details.filter((d) => d.ok).length, details };
 }

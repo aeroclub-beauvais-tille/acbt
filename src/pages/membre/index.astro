@@ -89,7 +89,7 @@ const outilsAdmin = [
     <a class="marque" href={url('/membre/')} aria-label="Accueil espace membres"><Logo class="logo" /><span>Espace membres</span></a>
     <div class="actions">
       <button type="button" class="ic" id="btn-theme" aria-label="Changer de thème"></button>
-      <button type="button" class="ic cloche" id="btn-notif" aria-label="Recevoir les messages du club en notification" hidden>
+      <button type="button" class="ic cloche" id="btn-notif" aria-label="Recevoir des notifications" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /><path class="barre" d="M3 3l18 18" /></svg>
       </button>
       <button type="button" class="ic" id="installer" aria-label="Installer l'appli" hidden>
@@ -349,6 +349,22 @@ const outilsAdmin = [
     <button type="button" class="mc-lu nd-fermer">Fermer</button>
   </dialog>
 
+  <dialog class="feuille-msg feuille-notif" id="notif-choix" aria-labelledby="nc-titre">
+    <span class="mc-tag">Notifications</span>
+    <h3 id="nc-titre">Que recevoir sur ce téléphone ?</h3>
+    <p class="nc-etat" id="nc-etat"></p>
+    <div class="nc-liste">
+      <label class="nc-l"><span><b>Alertes météo</b><small>MAA et LVP de Beauvais, dès leur arrivée</small></span><input type="checkbox" data-sujet="meteo" /></label>
+      <label class="nc-l"><span><b>Documents avion</b><small>document qui expire bientôt ou mis à jour</small></span><input type="checkbox" data-sujet="documents" /></label>
+      <label class="nc-l"><span><b>Messages du club</b><small>messages envoyés par les responsables</small></span><input type="checkbox" data-sujet="messages" /></label>
+    </div>
+    <button type="button" class="mc-lu" id="nc-ok">Enregistrer</button>
+    <div class="nc-bas">
+      <button type="button" class="nc-lien" id="nc-couper" hidden>Couper toutes les notifications</button>
+      <button type="button" class="nc-lien" id="nc-fermer">Fermer</button>
+    </div>
+  </dialog>
+
   <dialog class="feuille-msg" id="msg-club" aria-label="Message du club">
     <div class="mc-corps"></div>
     <button type="button" class="mc-lu" id="mc-lu">J'ai lu</button>
@@ -599,6 +615,23 @@ const outilsAdmin = [
   .feuille-msg :global(small) { display: block; color: var(--muted); font-size: .86rem; margin-top: 4px; }
   .feuille-msg :global(.mc-n) { margin-top: 10px; font-weight: 700; }
   .mc-lu { width: 100%; min-height: 50px; margin-top: 16px; border: 0; border-radius: 12px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: 1.02rem; cursor: pointer; }
+  /* Choix des notifications (cloche) : une ligne par sujet, interrupteur à droite */
+  .feuille-notif h3 { font-size: 1.25rem; margin: 12px 0 4px; }
+  .feuille-notif .nc-etat { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  .nc-liste { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .nc-l { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 13px 14px; cursor: pointer; }
+  .nc-l + .nc-l { border-top: 1px solid var(--line); }
+  .nc-l b { display: block; font-size: 1rem; }
+  .nc-l small { display: block; color: var(--muted); font-size: .84rem; margin-top: 2px; }
+  .nc-l input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 99px; background: var(--line); cursor: pointer; transition: background .15s; }
+  .nc-l input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(14,26,43,.3); transition: transform .15s; }
+  .nc-l input:checked { background: var(--accent); }
+  .nc-l input:checked::after { transform: translateX(20px); }
+  .nc-l input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nc-bas { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .nc-lien { border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .92rem; padding: 10px 2px; cursor: pointer; }
+  #nc-couper { color: var(--bad); }
+  #nc-fermer { margin-left: auto; }
   :global(.bulle-notif) { position: fixed; right: 12px; z-index: 60; max-width: min(320px, calc(100vw - 24px)); background: var(--navy); color: #fff; font-size: .88rem; font-weight: 650; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 30px rgba(14,26,43,.3); }
   .ic { width: 36px; height: 38px; border: 0; background: transparent; color: var(--bar-ic); display: grid; place-items: center; border-radius: 10px; cursor: pointer; }
   /* Mêmes icônes que Perfs : 18 px, trait 2. :global car l'icône du thème est injectée en JS (sans attribut de portée) */

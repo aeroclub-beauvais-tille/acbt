@@ -35,7 +35,7 @@ export async function onRequestPost({ request, env }) {
   if (push) {
     await tablesAlertes(env.DB);
     await noterEnvoi(env.DB, { type: 'message', id });
-    const details = await pousser(env, new URL(request.url).origin, 'messages');
+    const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: '/membre/' });
     envoyes = details.filter((x) => x.ok).length;
   }
   return json({ ok: true, id, envoyes });

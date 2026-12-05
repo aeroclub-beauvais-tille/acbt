@@ -1,7 +1,7 @@
 // Notification de test, pour vérifier qu'un téléphone admin reçoit bien les alertes.
 //   POST { motDePasse, abonnement } → réenregistre ce téléphone, envoie une alerte de test à tous les abonnés
 //   et renvoie le résultat de chaque envoi (réponse du service Apple, Google ou Mozilla).
-import { alerter, estAdmin, tablesAlertes, json } from '../../../_alertes.js';
+import { alerter, clesAbonnement, estAdmin, tablesAlertes, json } from '../../../_alertes.js';
 
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return json({ ok: false, erreur: 'Base non reliée.' }, 503);
@@ -13,6 +13,8 @@ export async function onRequestPost({ request, env }) {
   if (endpoint && /^https:\/\//.test(endpoint) && endpoint.length <= 1000) {
     await env.DB.prepare('INSERT OR IGNORE INTO abonnements (endpoint, nom, cree) VALUES (?1, ?2, ?3)')
       .bind(endpoint, String(d.nom || '').slice(0, 60), new Date().toISOString()).run();
+    const cles = clesAbonnement(d.abonnement);
+    if (cles) await env.DB.prepare('UPDATE abonnements SET cles = ?2 WHERE endpoint = ?1').bind(endpoint, cles).run();
   }
   const { details } = await alerter(env, new URL(request.url).origin, {
     titre: 'Test 2 : alerte du serveur',
