@@ -4,6 +4,7 @@
 //   DELETE { id, motDePasse }             → retire un message (mot de passe admin)
 import { estAdmin, json, noterEnvoi, pousser, tablesAlertes } from '../../_alertes.js';
 import { lireMessages, tableMessages } from '../../_messages.js';
+import { session } from '../../_comptes.js';
 
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ ok: false, messages: [] }, 503);
@@ -21,7 +22,12 @@ export async function onRequestPost({ request, env }) {
   const maj = (t) => t.replace(/^\p{L}/u, (c) => c.toUpperCase());
   const titre = maj(String(d.titre || '').trim().slice(0, 120));
   const texte = maj(String(d.texte || '').trim().slice(0, 600));
-  const auteur = String(d.auteur || '').trim().slice(0, 60);
+  let auteur = String(d.auteur || '').trim().slice(0, 60);
+  // Sans signature : le nom du compte connecté (Prénom NOM)
+  if (!auteur) {
+    const s = await session(request, env).catch(() => null);
+    if (s && s.membre) auteur = `${s.membre.prenom || ''} ${s.membre.nom || ''}`.trim().slice(0, 60);
+  }
   if (!titre) return json({ ok: false, erreur: 'Indiquez au moins un titre.' }, 400);
   const jours = Math.min(90, Math.max(0, Number(d.jours) || 0));
   const fin = jours ? new Date(Date.now() + jours * 86400000).toISOString() : null;
