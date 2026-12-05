@@ -12,6 +12,7 @@ export const GET: APIRoute = async () => {
     racine: url('/'),
     membre: url('/membre/'),
     connexion: url('/membre/connexion/'),
+    perfs: url('/membre/perfs/'),
     docs: url('/uploads/membre/'),
     coquille: [url('/membre/'), url('/membre/checklists/'), url('/membre/connexion/'), url('/membre/manifest.webmanifest'), url('/icones/acbt-192.png'), url('/icones/acbt-512.png'), url('/uploads/logo/logo-acbt.png')],
     fichiers: liste,
@@ -57,6 +58,18 @@ const depuisMembre = (req) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  // Route .gpx « partagée » depuis SDVFR, SkyDemon… : gardée un instant, puis Préparation des vols l'importe
+  if (req.method === 'POST' && new URL(req.url).pathname === C.perfs + 'partage-gpx') {
+    e.respondWith((async () => {
+      try {
+        const fd = await req.formData();
+        const f = fd.getAll('gpx').find((x) => x && typeof x.text === 'function');
+        if (f) await (await caches.open('acbt-share')).put('/shared-gpx', new Response(await f.text(), { headers: { 'Content-Type': 'application/gpx+xml' } }));
+      } catch { /* fichier illisible : Préparation des vols s'ouvre simplement */ }
+      return Response.redirect(C.perfs + '?gpx=partage', 303);
+    })());
+    return;
+  }
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   const ici = u.origin === self.location.origin;
