@@ -177,9 +177,8 @@ const outilsAdmin = [
           <div class="carte-vent" id="vent" data-api={url('/membre/api/vent')}><p class="vide">Chargement du vent…</p></div>
         </div>
         <div class="bloc-ciel">
-          <h2 class="bt bt-suite">Ciel au lever et au coucher</h2>
+          <h2 class="bt bt-suite">Qualité du ciel <span class="bt-nb">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
           <div class="carte-ciel" id="ciel" data-api={url('/membre/api/ciel')}><p class="vide">Chargement…</p></div>
-          <p class="cl-source">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></p>
         </div>
 
         </div>
@@ -889,7 +888,7 @@ const outilsAdmin = [
   }
   /* Ciel au lever et au coucher (Sunsethue) : jauge à 5 crans, couleurs du logo (bleus, rouge pour un ciel exceptionnel) */
   .bloc-ciel > .bt { flex-wrap: wrap; }
-  .cl-source { margin: 6px 2px 0 !important; font-size: .7rem; color: var(--muted); text-align: right; } .cl-source a { color: inherit; }
+  .bloc-ciel .bt-nb a { color: inherit; }
   .carte-ciel :global(.ciel) { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px 12px; }
   .carte-ciel :global(.ciel thead th:first-child) { width: 30%; }
