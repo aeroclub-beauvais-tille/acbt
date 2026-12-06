@@ -4,7 +4,7 @@
 //   ref = « m<id> » (message du club) ou « n<id> » (notification) : c'est le ?notif= de l'adresse ouverte par la notification.
 import { json, tableNotifs } from '../../_alertes.js';
 import { tableMessages } from '../../_messages.js';
-import { etatLvp } from '../../_lvp.js';
+import { etatLvp, finAuto } from '../../_lvp.js';
 import { tableMaa, MAA_VISIBLES } from '../../_maa.js';
 
 /**
@@ -45,6 +45,21 @@ export async function onRequestGet({ env }) {
   const aujourdhui = jour(Date.now());
   const estLvp = (r) => r.cle === 'lvp' || (r.cle === 'fin' && /^Fin des (Pré-)?LVP/.test(r.titre || ''));
   n.results = (n.results || []).filter((r) => !(estLvp(r) && jour(r.date) < aujourdhui));
+  // MAA : retirés le lendemain de leur fin de validité à 03h00 (heure de Paris) ; message « MAA annulé » : le lendemain de son envoi à 03h00
+  const maa = (n.results || []).filter((r) => r.cle && r.cle.startsWith('maa:'));
+  if (maa.length) {
+    await tableMaa(env.DB);
+    const { results: lus } = await env.DB.prepare('SELECT numero, fin, recu FROM maa WHERE recu >= ?1').bind(new Date(Date.now() - 62 * 86400000).toISOString()).all().catch(() => ({ results: [] }));
+    const finDe = (r) => {
+      // le MAA de même numéro reçu juste avant la notification (les numéros repartent chaque jour)
+      const c = (lus || []).filter((m) => String(m.numero) === r.cle.slice(4) && m.recu <= new Date(Date.parse(r.date) + 3600000).toISOString())
+        .sort((a, b) => (a.recu < b.recu ? 1 : -1))[0];
+      return c ? c.fin : null;
+    };
+    const passe = new Set(maa.filter((r) => { const f = finDe(r); return f && finAuto(f) < Date.now(); }).map((r) => r.id));
+    n.results = n.results.filter((r) => !passe.has(r.id));
+  }
+  n.results = (n.results || []).filter((r) => !(r.cle === 'fin' && /^Fin d'alerte météo : MAA/.test(r.titre || '') && finAuto(r.date) < Date.now()));
   const fini = await terminees(env.DB, n.results || []).catch(() => new Set());
   // termine : alerte météo finie (pas de fenêtre à l'ouverture, notification retirée du téléphone) ; fin : message de fin d'alerte
   const notifs = [
