@@ -619,6 +619,28 @@ export function demarrer() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.code && !ws) { essai = 0; connecter(); } });
   setInterval(() => { if (ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
   connecter();
+
+  /* ---------- Remise à zéro quotidienne : tous les jours à 3h (heure de Paris), toutes les checklists sont décochées ----------
+     Marche hors ligne : chaque appareil compare la « journée » (qui commence à 3h) à celle de sa dernière remise à zéro,
+     à l'ouverture, au retour sur l'appli et chaque minute. L'ATIS et les ATIS enregistrés ne sont pas touchés. */
+  const CLE_JOUR = 'acbt-ql-jour';
+  const journee = () => new Date(Date.now() - 3 * 3600e3).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); // ex. 2026-12-06
+  function nouveauJour(init = false) {
+    const j = journee();
+    let avant = ''; try { avant = localStorage.getItem(CLE_JOUR) || ''; } catch { /* */ }
+    if (avant === j) return false;
+    try { localStorage.setItem(CLE_JOUR, j); } catch { /* */ }
+    if (!avant && init) return false; // premier passage après la mise en ligne : on ne touche à rien
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-')) localStorage.removeItem(k); } catch { /* */ }
+    coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false;
+    sauver(); envoyer();
+    return true;
+  }
+  nouveauJour(true);
+  const verifierJour = () => { if (nouveauJour()) { menuCl = pasCommencee(etat.onglet); rendre(); } };
+  setInterval(verifierJour, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierJour(); });
+
   menuCl = pasCommencee(etat.onglet);
   rendre();
 }
