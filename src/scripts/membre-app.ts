@@ -1079,7 +1079,7 @@ export async function documentsDeposes() {
 
 /* Ciel au lever et au coucher du soleil à LFOB (prévision Sunsethue, modèle ICON) : aujourd'hui et demain. */
 type EvCiel = { type: 'lever' | 'coucher'; heure: string; prevision: boolean; qualite: number | null; nuages: number | null };
-const NIVEAUX_CIEL = ['Médiocre', 'Moyen', 'Bon', 'Très beau', 'Exceptionnel'];
+const NIVEAUX_CIEL = ['Mauvais', 'Moyen', 'Bon', 'Très beau', 'Exceptionnel'];
 const niveauCiel = (q: number) => Math.min(4, Math.max(0, Math.ceil(q * 5 - 1e-9) - 1));
 
 export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
