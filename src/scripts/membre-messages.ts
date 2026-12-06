@@ -66,7 +66,7 @@ function carte(n: Partial<Notif>, ref = '', grand = false) {
     ? `<div class="nb-val"><div><small>Du</small><span>${esc(l.du.j)}</span><em>${lt(l.du.h)}</em></div><div class="nb-fl" aria-hidden="true"><b>→</b></div><div><small>Au</small><span>${esc(l.au.j)}</span><em>${lt(l.au.h)}</em></div></div>`
     : l.depuis ? `<div class="nb-val nb-seul"><div><small>${esc(l.depuisNom || 'Depuis')}</small><span class="nb-ligne"><span>${esc(l.depuis.j)}</span>${sep}<em>${lt(l.depuis.h)}</em></span></div></div>` : '';
   const voir = !grand && n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
-  return `<div class="nb-bande"><span class="nb-tags">${tags}</span><span class="nb-em">${sujet === 'meteo' ? 'Émis' : 'Envoyé'} ${emission(n.date)}</span></div>`
+  return `<div class="nb-bande"><span class="nb-tags">${tags}</span><span class="nb-em">Émis ${emission(n.date)}</span></div>`
     + `<div class="nb-corps">${grand ? `<h2 id="nu-titre">${esc(l.titre)}</h2>` : `<b>${esc(l.titre)}</b>`}`
     + (l.note ? `<p class="nb-note">${esc(l.note)}</p>` : '')
     + (l.texte ? `<p>${esc(l.texte).replace(/\n/g, '<br>')}</p>` : '')
@@ -89,7 +89,7 @@ const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
 const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
 const TOUS: Sujets = { meteo: true, documents: true, messages: true };
-const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message du club' };
+const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message club' };
 const choixLocaux = (): Sujets => { try { return { ...TOUS, ...JSON.parse(localStorage.getItem(CHOIX) || '{}') }; } catch { return { ...TOUS }; } };
 const poster = (corps: object) => fetch(ABO, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
 const lireVu = () => { try { return localStorage.getItem(VU) || ''; } catch { return ''; } };
