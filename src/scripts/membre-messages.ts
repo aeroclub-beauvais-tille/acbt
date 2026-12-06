@@ -42,14 +42,15 @@ function lire(n: Partial<Notif>, ref = ''): Lu {
       if (t?.[2]) note = [note, majuscule(t[2])].filter(Boolean).join(' · ');
       return { badge: t ? `MAA ${t[1]} · ${m[1]}` : `Alerte météo · ${m[1]}`, titre: majuscule(motif), note, texte: t ? '' : texte, du: t ? lireDH(t[3]) : null, au: t ? lireDH(t[4]) : null };
     }
-    if ((m = titre.match(/^Fin d'alerte météo : (MAA \d+) (.*)$/))) return { badge: `Fin · ${m[1]}`, titre: `${m[1]} ${m[2]}`, note: texte, texte: '' };
-    if ((m = titre.match(/^((?:Pré-)?LVP) en vigueur/))) {
+    if ((m = titre.match(/^Fin d'alerte météo : (MAA \d+) (.*)$/))) return { badge: `Fin · ${m[1]} · LFOB`, titre: `${m[1]} ${m[2]}`, note: '', texte: '' };
+    // LVP : « Pré-LVP LFOB » (avant : « Pré-LVP en vigueur à Beauvais ») ; fin : « Fin des Pré-LVP LFOB »
+    if ((m = titre.match(/^((?:Pré-)?LVP)(?: LFOB| en vigueur)/))) {
       const d = lireDH(texte);
-      return { badge: m[1], titre, note: 'Procédures par faible visibilité', texte: d ? '' : texte, depuis: d, depuisNom: 'Depuis' };
+      return { badge: `${m[1]} · LFOB`, titre: 'Procédures par faible visibilité', note: '', texte: d ? '' : texte, depuis: d, depuisNom: 'Depuis' };
     }
     if ((m = titre.match(/^Fin des ((?:Pré-)?LVP)/))) {
       const d = lireDH(texte);
-      return { badge: `Fin · ${m[1]}`, titre, note: '', texte: d ? '' : texte, depuis: d, depuisNom: 'Désactivées' };
+      return { badge: `Fin · ${m[1]} · LFOB`, titre: 'Procédures par faible visibilité levées', note: '', texte: d ? '' : texte, depuis: d, depuisNom: 'Désactivées' };
     }
   }
   return { badge: NOMS[sujet] || 'Notification', titre: majuscule(titre), note: '', texte: majuscule(texte) };
