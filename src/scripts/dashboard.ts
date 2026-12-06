@@ -3,6 +3,7 @@
 import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
+import { rendreGivrage, diagrammeGivrage, legendeGivrage, type Givrage } from '../lib/givrage';
 import { rendreAltitude, rendreVoisins, legendeVoisins, categorie, nomCategorie } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
 import { VentAnime, legendeVent, CSS_VENT } from '../lib/vent-anime';
@@ -40,6 +41,7 @@ interface Donnees {
   messages?: { id: number; titre: string; texte?: string; auteur?: string; date: string; important?: boolean }[] | null;
   voisins?: { id: string; nom: string; raw: string; obs?: string }[] | null;
   altitude?: { heures: string[]; niveaux: { nom: string; dir: number[]; ff: number[]; t: number[] }[] } | null;
+  givrage?: Givrage | null;
   cartes?: Cartes | null;
 }
 
@@ -364,6 +366,17 @@ function animerWintem(depart: boolean) {
 function altitude() {
   const a = D?.altitude;
   $('altitude').innerHTML = a?.niveaux?.length ? rendreAltitude(a) : '<p class="vide">Prévision indisponible pour le moment.</p>';
+}
+
+// 6. Givrage carburateur : tableau heure par heure (terrain, 2000, 5000, 10000 ft) et diagramme du moment
+function givrage() {
+  const g = D?.givrage;
+  if (!g?.heures?.length) { $('givrage').innerHTML = '<p class="vide">Prévision indisponible pour le moment.</p>'; $('giv-diag').innerHTML = ''; return; }
+  $('givrage').innerHTML = rendreGivrage(g, D?.metar);
+  $('giv-diag').innerHTML = diagrammeGivrage(g, D?.metar, 0);
+  if (!$('giv-lg').innerHTML) $('giv-lg').innerHTML = legendeGivrage();
+  const m = D?.metar?.heure ? new Date(D.metar.heure) : null;
+  $('gd-h').textContent = m ? `maintenant · METAR ${p2(m.getUTCHours())}${p2(m.getUTCMinutes())} UTC` : 'maintenant';
 }
 
 function voisins() {
@@ -1044,7 +1057,7 @@ function alertes() {
 }
 
 function dessiner() {
-  for (const f of [alertes, accueil, flotteEcran, reservations, meteo, cartesAero]) { try { f(); } catch (e) { console.error(e); } }
+  for (const f of [alertes, accueil, flotteEcran, reservations, meteo, cartesAero, givrage]) { try { f(); } catch (e) { console.error(e); } }
   majPied();
 }
 
@@ -1059,7 +1072,7 @@ function majPied() {
   $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, FAA (NOTAM), Open-Meteo`) + alerte;
 }
 
-const DUREES = [40, 25, 20, 25, 33, 20]; // secondes par écran (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM)
+const DUREES = [40, 25, 20, 25, 33, 20, 20]; // secondes par écran (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM)
 const NB = DUREES.length;
 let ecran = 0, debutEcran = Date.now(), pauseJusqua = 0;
 const fige = (() => { const e = Number(new URLSearchParams(location.search).get('ecran')); return e >= 1 && e <= NB ? e - 1 : null; })();
