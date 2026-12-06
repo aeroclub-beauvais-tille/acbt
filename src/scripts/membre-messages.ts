@@ -38,7 +38,7 @@ function lire(n: Partial<Notif>, ref = ''): Lu {
       let motif = m[2], note = '';
       const c = motif.match(/^([\s\S]*?)\.?\s*Commentaire\s*:\s*([\s\S]*)$/i);
       if (c) { motif = c[1]; note = c[2].replace(/(-?\d+)\s*DEG\s*C\b/gi, (_x, v) => `${String(v).replace('-', '−')} °C`).replace(/\.$/, ''); }
-      motif = motif.replace(/\s*(?:sont |est )?prévu(?:e|s|es)? durant la période de validité/i, '').replace(/\.\s*$/, '').trim();
+      motif = motif.trim(); // phrase complète de Météo-France (« … sont prévues durant la période de validité. »)
       if (t?.[2]) note = [note, majuscule(t[2])].filter(Boolean).join(' · ');
       return { badge: t ? `MAA ${t[1]} · ${m[1]}` : `Alerte météo · ${m[1]}`, titre: majuscule(motif), note, texte: t ? '' : texte, du: t ? lireDH(t[3]) : null, au: t ? lireDH(t[4]) : null };
     }
