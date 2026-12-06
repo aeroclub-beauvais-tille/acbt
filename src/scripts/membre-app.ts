@@ -1077,7 +1077,7 @@ export async function documentsDeposes() {
   document.dispatchEvent(new Event('docs-maj'));
 }
 
-/* Ciel au lever et au coucher du soleil à LFOB (prévision Sunsethue, modèle ICON) : aujourd'hui, demain, après-demain. */
+/* Ciel au lever et au coucher du soleil à LFOB (prévision Sunsethue, modèle ICON) : aujourd'hui et demain. */
 type EvCiel = { type: 'lever' | 'coucher'; heure: string; prevision: boolean; qualite: number | null; nuages: number | null };
 const NIVEAUX_CIEL = ['Médiocre', 'Moyen', 'Bon', 'Très beau', 'Exceptionnel'];
 const niveauCiel = (q: number) => Math.min(4, Math.max(0, Math.ceil(q * 5 - 1e-9) - 1));
@@ -1104,7 +1104,7 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
     const nuages = e.nuages != null ? `<span class="cl-n">nuages ${Math.round(e.nuages * 100)} %</span>` : '';
     return `<td class="cl-${n}${passe ? ' cl-passe' : ''}">${heure}<span class="cl-q">${jauge}<b>${NIVEAUX_CIEL[n]}</b></span>${nuages}</td>`;
   };
-  const lignes = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 3)
+  const lignes = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 2)
     .map(([j, e]) => `<tr><th scope="row">${nomJour(j)}</th>${cellule(e.lever)}${cellule(e.coucher)}</tr>`).join('');
   return `<table class="ciel"><thead><tr><th></th><th scope="col">Lever</th><th scope="col">Coucher</th></tr></thead><tbody>${lignes}</tbody></table>`;
 }

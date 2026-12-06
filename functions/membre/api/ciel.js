@@ -1,6 +1,6 @@
 // Prévision Sunsethue (qualité du ciel au lever et au coucher du soleil) aux coordonnées de LFOB, pour l'onglet Météo de l'appli membres.
 // La clé API reste chez Cloudflare (secret SUNSETHUE_KEY du projet acbt60), jamais dans la page.
-// Offre gratuite : 1000 crédits par jour, 5 crédits par événement (3 jours = 6 événements = 30 crédits).
+// Offre gratuite : 1000 crédits par jour, 5 crédits par événement (2 jours = 4 événements = 20 crédits).
 // Sunsethue recalcule 4 fois par jour (05h, 11h, 17h, 23h UTC) : on garde la réponse jusqu'à la mise à jour suivante
 // annoncée (next_expected_update), entre 15 min et 6 h, et une copie de secours 24 h si l'API ne répond pas.
 import { json } from '../../_maa.js';
@@ -8,7 +8,7 @@ import { json } from '../../_maa.js';
 const CACHE_CLE = 'https://cache.acbt60.local/membre/api/ciel';
 const CACHE_SECOURS = 'https://cache.acbt60.local/membre/api/ciel-secours';
 const LFOB = { lat: 49.4544, lon: 2.1128 };
-const API = `https://api.sunsethue.com/forecast?latitude=${LFOB.lat}&longitude=${LFOB.lon}&days=3&timezone=Europe/Paris`;
+const API = `https://api.sunsethue.com/forecast?latitude=${LFOB.lat}&longitude=${LFOB.lon}&days=2&timezone=Europe/Paris`;
 
 const garder = (cache, cle, corps, secondes) =>
   cache.put(new Request(cle), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': `public, max-age=${Math.round(secondes)}` } }));
