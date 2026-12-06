@@ -680,7 +680,7 @@ export function soleil() {
     bloc(q('[data-soleil-c2]'), e.coucher, e.crepuscule ?? new Date(e.nuitAero.getTime() + 1800000));
     const maintenant = new Date(t);
     q('[data-soleil-now]').style.left = pct(maintenant);
-    q('[data-soleil-h]').textContent = `${heureLocale(maintenant)} LT`;
+    q('[data-soleil-h]').textContent = heureLocale(maintenant);
   }
 }
 
