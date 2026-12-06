@@ -40,6 +40,12 @@ export async function onRequestGet({ env }) {
     env.DB.prepare('SELECT id, sujet, titre, texte, lien, date, cle FROM notifications WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
     env.DB.prepare('SELECT id, titre, texte, auteur, date, important FROM messages_club WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
   ]);
+  // Notifications météo d'avant la colonne cle (avant le 05/12 21h) : cle retrouvée d'après le titre et le texte
+  for (const r of n.results || []) {
+    if (r.cle || r.sujet !== 'meteo') continue;
+    const t = r.titre || '', m = String(r.texte || '').match(/^MAA (\d+)/);
+    r.cle = /^(Pré-)?LVP\b/.test(t) ? 'lvp' : /^Fin (des|d'alerte)/.test(t) ? 'fin' : m ? `maa:${m[1]}` : null;
+  }
   // Messages LVP / Pré-LVP (en vigueur ou fin) de la veille ou plus anciens : retirés de la liste (demande d'Hugo)
   const jour = (d) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
   const aujourdhui = jour(Date.now());
