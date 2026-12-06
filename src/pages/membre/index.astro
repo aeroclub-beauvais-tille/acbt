@@ -361,12 +361,7 @@ const outilsAdmin = [
   </dialog>
 
   <dialog class="notif-un" id="notif-un" aria-labelledby="nu-titre">
-    <div class="nu-corps">
-      <span class="mc-tag" id="nu-tag">Notification</span>
-      <h2 id="nu-titre"></h2>
-      <p id="nu-texte"></p>
-      <small id="nu-date"></small>
-    </div>
+    <div class="nu-corps nh-n" id="nu-carte"><h2 id="nu-titre"></h2></div>
     <div class="nu-actions">
       <a class="mc-lu nu-voir" id="nu-voir" hidden>Voir</a>
       <button type="button" class="mc-lu" id="nu-fermer">Fermer</button>
@@ -693,7 +688,58 @@ const outilsAdmin = [
   .nu-voir { display: grid; place-items: center; text-decoration: none; background: var(--accent); color: var(--accent-ink, #fff); }
   .nu-voir[hidden] { display: none; }
   #nu-tous { justify-self: center; }
-  @media (min-width: 700px) { .notif-un { width: min(560px, 92vw); height: auto; max-height: 85dvh; margin: auto; border-radius: 22px; padding: 26px 24px 18px; } }
+  /* Carte « modèle B » (liste et plein écran) : bande type + émission, titre, validité Du → Au en gros, heures LT */
+  .nh-liste :global(.nh-n) { padding: 0; overflow: hidden; }
+  :global(.nb-bande) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 9px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+  :global(.nb-tags) { display: flex; flex-wrap: wrap; gap: 6px; }
+  :global(.nb-em) { margin-left: auto; font-size: .8rem; color: var(--muted); white-space: nowrap; }
+  :global(.nb-em .dh) { color: var(--ink); font-weight: 800; }
+  :global(.nb-corps) { padding: 10px 14px 12px; }
+  .nh-liste :global(.nb-corps b) { display: block; font-size: 1rem; line-height: 1.3; margin: 0 0 4px; }
+  :global(.nb-note) { color: var(--muted) !important; font-size: .9rem !important; margin: 0 0 8px !important; }
+  :global(.dh) { display: inline-flex; align-items: baseline; gap: 0; font-variant-numeric: tabular-nums; }
+  :global(.dh-sep) { display: inline-block; width: 1px; height: .95em; background: currentColor; opacity: .35; margin: 0 7px; align-self: center; }
+  :global(.dh-h small), :global(.nb-val em small) { font-size: .6em; font-weight: 800; letter-spacing: .04em; color: var(--muted); margin-left: 3px; }
+  :global(.nb-val) { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; border: 1.5px solid var(--ink); border-radius: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  :global(.nb-val > div) { padding: 6px 10px; }
+  :global(.nb-val > div:last-child) { text-align: right; }
+  :global(.nb-val small) { display: block; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  :global(.nb-val > div > span) { display: block; font-size: .82rem; font-weight: 700; padding-bottom: 3px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+  :global(.nb-val em) { display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
+  :global(.nb-val .nb-fl) { padding: 0; text-align: center; color: var(--muted); font-weight: 800; }
+  :global(.nb-seul) { grid-template-columns: 1fr; }
+  :global(.nb-seul > div:last-child) { text-align: left; }
+  :global(.nb-ligne) { display: flex; align-items: baseline; }
+  :global(.nb-val > div > span.nb-ligne) { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; font-size: inherit; }
+  :global(.nb-ligne > span) { font-size: .82rem; font-weight: 700; }
+  :global(.nb-ligne .dh-sep) { height: 1.1em; margin: 0 9px; }
+  :global(.nb-ligne em) { display: inline; }
+  :global(.nb-signe) { display: block; color: var(--muted); font-size: .84rem; margin-top: 6px; }
+  .nh-liste :global(.nh-lvp), :global(.nh-tag.nh-meteo.nh-fin) { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+  .nh-liste :global(.nh-messages) { background: #fff2b8; color: #7a5a00; }
+  .feuille-msg :global(.dh-h small), .notif-un :global(.dh-h small) { display: inline; margin: 0 0 0 3px; font-size: .62em; color: var(--muted); }
+  .feuille-msg :global(.nb-val > div > small), .notif-un :global(.nb-val > div > small) { margin: 0; font-size: .64rem; }
+  .notif-un :global(.nb-val > div > small) { font-size: .72rem; }
+  /* Plein écran : la même carte, en plus grand */
+  .notif-un .nu-corps { flex: 1; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; align-self: stretch; flex: 0 0 auto; }
+  .notif-un .nu-actions { margin-top: auto; padding-top: 20px; }
+  .notif-un :global(.nb-bande) { padding: 12px 16px; }
+  .notif-un :global(.nh-tag) { display: inline-block; font-size: .76rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 5px 10px; border-radius: 7px; background: var(--surface-2); color: var(--muted); }
+  .notif-un :global(.nh-meteo) { background: var(--bad-bg); color: var(--bad); }
+  .notif-un :global(.nh-documents) { background: var(--accent-soft, var(--surface-2)); color: var(--accent-text, var(--accent)); }
+  .notif-un :global(.nh-messages) { background: #fff2b8; color: #7a5a00; }
+  .notif-un :global(.nh-imp) { background: var(--bad); color: #fff; }
+  .notif-un :global(.nb-em) { font-size: .92rem; }
+  .notif-un :global(.nb-corps) { padding: 14px 16px 16px; }
+  .notif-un :global(.nb-corps h2) { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; overflow-wrap: anywhere; }
+  .notif-un :global(.nb-note) { font-size: 1.05rem !important; }
+  .notif-un :global(.nb-val) { margin-top: 14px; border-width: 2px; }
+  .notif-un :global(.nb-val > div) { padding: 10px 14px; }
+  .notif-un :global(.nb-val small) { font-size: .72rem; }
+  .notif-un :global(.nb-val > div > span), .notif-un :global(.nb-ligne > span) { font-size: 1rem; }
+  .notif-un :global(.nb-val em) { font-size: 2rem; }
+  @media (min-width: 700px) { .notif-un .nu-actions { margin-top: 0; } }
+  @media (min-width: 700px) { .notif-un { width: min(560px, 92vw); height: fit-content; max-height: 85dvh; margin: auto; border-radius: 22px; padding: 26px 24px 18px; } }
   /* Tablette et PC : les fenêtres Notifications (liste, réglages) deviennent de vraies fenêtres centrées ;
      le téléphone garde la feuille qui monte du bas */
   @media (min-width: 700px) {

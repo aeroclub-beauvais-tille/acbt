@@ -12,11 +12,64 @@ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const b64 = (s: string) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
 const ABO = url('/membre/api/messages/abonnement');
 
-function quand(iso: string) {
-  const d = new Date(iso), n = new Date();
-  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+// Carte « modèle B » (liste et plein écran) : bande du haut (type + heure d'émission), titre, précision,
+// puis la validité « Du → Au » en gros chiffres. Toutes les heures sont en heure locale (LT).
+const sep = '<i class="dh-sep" aria-hidden="true"></i>';
+const lt = (h: string) => `<span class="dh-h">${esc(h)}<small>LT</small></span>`;
+const dh = (j: string, h: string) => `<span class="dh"><span class="dh-j">${esc(j)}</span>${sep}${lt(h)}</span>`;
+function emission(iso?: string) {
+  const d = iso ? new Date(iso) : new Date(), n = new Date();
+  const h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const j = Math.round((new Date(n.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86400000);
-  return j === 0 ? `aujourd'hui ${h}` : j === 1 ? `hier ${h}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à ${h}`;
+  return dh(j === 0 ? "aujourd'hui" : j === 1 ? 'hier' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }), h);
+}
+// « dim. 6 déc. 23h00 » (heure de Paris, écrite par le serveur) → { j: 'dim. 6 déc.', h: '23:00' }
+const DATE_H = /(\p{L}+\.? \d{1,2} \p{L}+\.?) (\d{1,2})h(\d{2})/u;
+const lireDH = (t = '') => { const m = t.match(DATE_H); return m ? { j: m[1], h: `${m[2].padStart(2, '0')}:${m[3]}` } : null; };
+interface Lu { badge: string; titre: string; note: string; texte: string; du?: { j: string; h: string } | null; au?: { j: string; h: string } | null; depuis?: { j: string; h: string } | null; depuisNom?: string }
+function lire(n: Partial<Notif>, ref = ''): Lu {
+  const titre = n.titre || '', texte = n.texte || '';
+  const sujet = n.sujet || (ref.startsWith('m') ? 'messages' : '');
+  let m: RegExpMatchArray | null;
+  if (sujet === 'meteo') {
+    // MAA : « Alerte météo LFOB : <motif>. Commentaire: TN -1 DEG C » / « MAA 2 (remplace le MAA 1), du … au … »
+    if ((m = titre.match(/^Alerte météo (\w{4}) : ([\s\S]*)$/))) {
+      const t = texte.match(/^MAA (\d+)(?: \(([^)]*)\))?, du (.+?) au (.+?)\.?$/);
+      let motif = m[2], note = '';
+      const c = motif.match(/^([\s\S]*?)\.?\s*Commentaire\s*:\s*([\s\S]*)$/i);
+      if (c) { motif = c[1]; note = c[2].replace(/(-?\d+)\s*DEG\s*C\b/gi, (_x, v) => `${String(v).replace('-', '−')} °C`).replace(/\.$/, ''); }
+      motif = motif.replace(/\s*(?:sont |est )?prévu(?:e|s|es)? durant la période de validité/i, '').replace(/\.\s*$/, '').trim();
+      if (t?.[2]) note = [note, majuscule(t[2])].filter(Boolean).join(' · ');
+      return { badge: t ? `MAA ${t[1]} · ${m[1]}` : `Alerte météo · ${m[1]}`, titre: majuscule(motif), note, texte: t ? '' : texte, du: t ? lireDH(t[3]) : null, au: t ? lireDH(t[4]) : null };
+    }
+    if ((m = titre.match(/^Fin d'alerte météo : (MAA \d+) (.*)$/))) return { badge: `Fin · ${m[1]}`, titre: `${m[1]} ${m[2]}`, note: texte, texte: '' };
+    if ((m = titre.match(/^((?:Pré-)?LVP) en vigueur/))) {
+      const d = lireDH(texte);
+      return { badge: m[1], titre, note: 'Procédures par faible visibilité', texte: d ? '' : texte, depuis: d, depuisNom: 'Depuis' };
+    }
+    if ((m = titre.match(/^Fin des ((?:Pré-)?LVP)/))) {
+      const d = lireDH(texte);
+      return { badge: `Fin · ${m[1]}`, titre, note: '', texte: d ? '' : texte, depuis: d, depuisNom: 'Désactivées' };
+    }
+  }
+  return { badge: NOMS[sujet] || 'Notification', titre: majuscule(titre), note: '', texte: majuscule(texte) };
+}
+function carte(n: Partial<Notif>, ref = '', grand = false) {
+  const l = lire(n, ref);
+  const sujet = n.sujet || (ref.startsWith('m') ? 'messages' : '');
+  const fin = /^Fin/.test(l.badge);
+  const tags = `<span class="nh-tag nh-${esc(sujet)}${fin ? ' nh-fin' : ''}">${esc(l.badge)}</span>`
+    + (n.important ? '<span class="nh-tag nh-imp">Important</span>' : '')
+    + (n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : '');
+  const val = l.du && l.au
+    ? `<div class="nb-val"><div><small>Du</small><span>${esc(l.du.j)}</span><em>${lt(l.du.h)}</em></div><div class="nb-fl" aria-hidden="true">→</div><div><small>Au</small><span>${esc(l.au.j)}</span><em>${lt(l.au.h)}</em></div></div>`
+    : l.depuis ? `<div class="nb-val nb-seul"><div><small>${esc(l.depuisNom || 'Depuis')}</small><span class="nb-ligne"><span>${esc(l.depuis.j)}</span>${sep}<em>${lt(l.depuis.h)}</em></span></div></div>` : '';
+  const voir = !grand && n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
+  return `<div class="nb-bande"><span class="nb-tags">${tags}</span><span class="nb-em">${sujet === 'meteo' ? 'Émis' : 'Envoyé'} ${emission(n.date)}</span></div>`
+    + `<div class="nb-corps">${grand ? `<h2 id="nu-titre">${esc(l.titre)}</h2>` : `<b>${esc(l.titre)}</b>`}`
+    + (l.note ? `<p class="nb-note">${esc(l.note)}</p>` : '')
+    + (l.texte ? `<p>${esc(l.texte).replace(/\n/g, '<br>')}</p>` : '')
+    + val + (n.auteur ? `<small class="nb-signe">${esc(n.auteur)}</small>` : '') + voir + '</div>';
 }
 
 async function abonnement() {
@@ -96,11 +149,7 @@ async function cloche(bouton: HTMLButtonElement) {
     const visibles = notifs.filter((n) => n.date > efface || n.ref === ref);
     effacerBtn.hidden = !visibles.length;
     liste.innerHTML = visibles.length ? visibles.map((n) => {
-      const voir = n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
-      return `<li class="nh-n${n.important ? ' imp' : ''}${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}${n.termine ? ' fini' : ''}" data-ref="${esc(n.ref)}">`
-        + `<span class="nh-tag nh-${esc(n.sujet)}">${esc(NOMS[n.sujet] || 'Notification')}</span>${n.important ? '<span class="nh-tag nh-imp">Important</span>' : ''}${n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : ''}`
-        + `<b>${esc(majuscule(n.titre))}</b>${n.texte ? `<p>${esc(majuscule(n.texte)).replace(/\n/g, '<br>')}</p>` : ''}`
-        + `<small>${n.auteur ? esc(n.auteur) + ' · ' : ''}${quand(n.date)}</small>${voir}</li>`;
+      return `<li class="nh-n${n.important ? ' imp' : ''}${n.ref === ref ? ' choisi' : ''}${n.date > lireVu() ? ' neuf' : ''}${n.termine ? ' fini' : ''}" data-ref="${esc(n.ref)}">${carte(n, n.ref)}</li>`;
     }).join('') : '<li class="nh-vide">Aucune notification.</li>';
   };
   const ouvrirHist = async (ref = '') => {
@@ -133,12 +182,8 @@ async function cloche(bouton: HTMLButtonElement) {
   const ouvrirUn = async (ref: string, provisoire?: Partial<Notif>) => {
     if (!un) { ouvrirHist(ref); return; }
     const remplir = (n: Partial<Notif>) => {
-      un.querySelector<HTMLElement>('#nu-tag')!.textContent = (NOMS[n.sujet || ''] || (ref.startsWith('m') ? NOMS.messages : 'Notification')) + (n.important ? ' · Important' : '');
       un.classList.toggle('imp', !!n.important);
-      un.querySelector<HTMLElement>('#nu-titre')!.textContent = majuscule(n.titre || '');
-      const t = un.querySelector<HTMLElement>('#nu-texte')!;
-      t.innerHTML = n.texte ? esc(majuscule(n.texte)).replace(/\n/g, '<br>') : '';
-      un.querySelector<HTMLElement>('#nu-date')!.textContent = (n.auteur ? n.auteur + ' · ' : '') + (n.date ? quand(n.date) : '');
+      un.querySelector<HTMLElement>('#nu-carte')!.innerHTML = carte(n, ref, true);
       const voir = un.querySelector<HTMLAnchorElement>('#nu-voir')!;
       voir.hidden = !n.lien || n.lien === '/membre/' || n.lien.includes('notif=');
       if (!voir.hidden) voir.href = url(n.lien!);
