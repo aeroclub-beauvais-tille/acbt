@@ -15,7 +15,9 @@ export const GET: APIRoute = () =>
       display: 'standalone',
       orientation: 'any',
       background_color: '#eef1f4',
-      theme_color: '#082B50',
+      // Android : la barre système du bas (gestes) prend la couleur du manifeste → blanc, comme la barre d'onglets.
+      // La barre du haut reste marine grâce aux balises theme-color de la page.
+      theme_color: '#ffffff',
       icons: [
         { src: url('/icones/acbt-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: url('/icones/acbt-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },

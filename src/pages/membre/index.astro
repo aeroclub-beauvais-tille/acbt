@@ -891,10 +891,10 @@ const outilsAdmin = [
   .bloc-ciel > .bt { flex-wrap: wrap; }
   .cl-source { margin: 6px 2px 0 !important; font-size: .7rem; color: var(--muted); text-align: right; } .cl-source a { color: inherit; }
   .carte-ciel :global(.ciel) { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px; }
+  .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px 12px; }
   .carte-ciel :global(.ciel thead th:first-child) { width: 30%; }
   .carte-ciel :global(.ciel tbody th) { font-size: .86rem; text-transform: none; letter-spacing: 0; color: var(--ink); padding: 9px 6px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
-  .carte-ciel :global(.ciel td) { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  .carte-ciel :global(.ciel td) { padding: 8px 6px 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
   .carte-ciel :global(.cl-h) { display: block; font-weight: 800; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
   .carte-ciel :global(.cl-h small) { font-size: .68em; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
   .carte-ciel :global(.cl-q) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 4px; font-size: .86rem; }
@@ -911,7 +911,7 @@ const outilsAdmin = [
   .carte-ciel :global(.cl-vide) { color: var(--muted); }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; } }
   :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; }
-  @media (max-width: 480px) { .carte-ciel :global(.ciel thead th:first-child) { width: 25%; } .carte-ciel :global(.ciel td) { padding-inline: 4px; } .carte-ciel :global(.cl-q) { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 480px) { .carte-ciel :global(.ciel thead th:first-child) { width: 31%; } .carte-ciel :global(.ciel td) { padding-inline: 10px 4px; } .carte-ciel :global(.ciel thead th) { padding-left: 10px; } .carte-ciel :global(.cl-q) { flex-direction: column; align-items: flex-start; } }
   .carte-alt { border: 0; padding: 0; background: none; }
   .carte-vent { border: 0; padding: 0; background: none; }
   .carte-alt { overflow-x: auto; }
