@@ -276,7 +276,38 @@ function effacerPastille() {
   try { (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {}); } catch { /* sans pastille */ }
 }
 
+// Fenêtre qui monte du bas (téléphone) : la croix ferme, et on peut la faire glisser vers le bas pour la fermer
+// (depuis l'en-tête, ou n'importe où quand la liste est tout en haut).
+function glisserPourFermer(dlg: HTMLDialogElement) {
+  dlg.querySelector('.fn-x')?.addEventListener('click', () => dlg.close());
+  const telephone = matchMedia('(max-width: 699px)');
+  let y0 = 0, dy = 0, actif = false;
+  dlg.addEventListener('touchstart', (e) => {
+    if (!telephone.matches || e.touches.length !== 1) return;
+    const tete = (e.target as HTMLElement).closest('.fn-tete');
+    if (!tete && dlg.scrollTop > 0) return;
+    y0 = e.touches[0].clientY; dy = 0; actif = true;
+    dlg.classList.remove('retour');
+  }, { passive: true });
+  dlg.addEventListener('touchmove', (e) => {
+    if (!actif) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    if (dy > 0) { dlg.classList.add('glisse'); dlg.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  const fin = () => {
+    if (!actif) return;
+    actif = false;
+    dlg.classList.remove('glisse');
+    if (dy > 90) { dlg.close(); dlg.style.transform = ''; return; }
+    dlg.classList.add('retour');
+    dlg.style.transform = '';
+  };
+  dlg.addEventListener('touchend', fin);
+  dlg.addEventListener('touchcancel', fin);
+}
+
 export function messagesClub() {
+  document.querySelectorAll<HTMLDialogElement>('dialog.feuille-notif').forEach(glisserPourFermer);
   effacerPastille();
   document.addEventListener('visibilitychange', effacerPastille);
   // Message ouvert depuis sa notification : il est lu, inutile de le redemander par « J'ai lu »

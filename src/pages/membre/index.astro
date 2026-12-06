@@ -353,8 +353,7 @@ const outilsAdmin = [
   </dialog>
 
   <dialog class="feuille-msg feuille-notif" id="notif-hist" aria-labelledby="nh-titre">
-    <span class="mc-tag">Notifications</span>
-    <h3 id="nh-titre">Messages et alertes</h3>
+    <div class="fn-tete"><span class="fn-poignee" aria-hidden="true"></span><h3 id="nh-titre">Notifications</h3><button type="button" class="fn-x" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
     <ul class="nh-liste" id="nh-liste"></ul>
     <p class="nh-pas-push" id="nh-pas-push" hidden>Pour recevoir les notifications sur iPhone, installez l'appli sur l'écran d'accueil.</p>
     <button type="button" class="mc-lu" id="nh-regler" hidden>Choisir mes notifications</button>
@@ -376,8 +375,8 @@ const outilsAdmin = [
   </dialog>
 
   <dialog class="feuille-msg feuille-notif" id="notif-choix" aria-labelledby="nc-titre">
-    <span class="mc-tag">Notifications</span>
-    <h3 id="nc-titre">Que recevoir sur ce téléphone ?</h3>
+    <div class="fn-tete"><span class="fn-poignee" aria-hidden="true"></span><h3 id="nc-titre">Notifications</h3><button type="button" class="fn-x" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+    <p class="nc-q">Que recevoir sur ce téléphone ?</p>
     <p class="nc-etat" id="nc-etat"></p>
     <div class="nc-liste">
       <label class="nc-l"><span><b>Alertes météo</b><small>MAA et LVP de Beauvais, dès leur arrivée</small></span><input type="checkbox" data-sujet="meteo" /></label>
@@ -707,6 +706,19 @@ const outilsAdmin = [
   }
   @media (min-width: 1600px) and (hover: hover) and (pointer: fine) {
     .feuille-notif, .notif-un { zoom: 1.4; max-height: calc(86dvh / 1.4); }
+  }
+  /* En-tête des fenêtres Notifications : reste en haut quand la liste défile ; poignée = on peut glisser vers le bas pour fermer */
+  .fn-tete { position: sticky; top: -22px; z-index: 2; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin: -22px -20px 6px; padding: 18px 12px 10px; background: var(--surface); border-bottom: 1px solid var(--line); touch-action: none; }
+  .fn-poignee { position: absolute; top: 7px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: var(--line); }
+  .feuille-notif .fn-tete h3 { grid-column: 2; margin: 0; text-align: center; font-size: 1.15rem; }
+  .fn-x { grid-column: 3; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); cursor: pointer; }
+  .fn-x svg { width: 18px; height: 18px; }
+  .nc-q { font-size: 1.15rem; font-weight: 800; margin: 10px 0 4px; }
+  .feuille-notif.glisse { transition: none; }
+  .feuille-notif.retour { transition: transform .2s ease; }
+  @media (min-width: 700px) {
+    .fn-tete { top: -26px; margin: -26px -26px 8px; padding: 14px 14px 12px; border-radius: 22px 22px 0 0; }
+    .fn-poignee { display: none; }
   }
   .nh-pas-push { color: var(--muted); font-size: .9rem; margin: 14px 0 0; }
   :global(.bulle-notif) { position: fixed; right: 12px; z-index: 60; max-width: min(320px, calc(100vw - 24px)); background: var(--navy); color: #fff; font-size: .88rem; font-weight: 650; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 30px rgba(14,26,43,.3); }
