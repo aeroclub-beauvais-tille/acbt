@@ -680,7 +680,7 @@ export function soleil() {
     bloc(q('[data-soleil-c2]'), e.coucher, e.crepuscule ?? new Date(e.nuitAero.getTime() + 1800000));
     const maintenant = new Date(t);
     q('[data-soleil-now]').style.left = pct(maintenant);
-    q('[data-soleil-h]').textContent = heureLocale(maintenant);
+    q('[data-soleil-h]').textContent = `${heureLocale(maintenant)} LT`;
   }
 }
 
@@ -1097,7 +1097,7 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
     if (!e) return '<td class="cl-vide">–</td>';
     const h = new Date(e.heure);
     const passe = h.getTime() < maintenant.getTime();
-    const heure = `<span class="cl-h">${heureLocale(h)}</span>`;
+    const heure = `<span class="cl-h">${heureLocale(h)} <small>LT</small></span>`;
     if (!e.prevision || e.qualite == null) return `<td class="${passe ? 'cl-passe' : ''}">${heure}<span class="cl-q cl-sans">pas de prévision</span></td>`;
     const n = niveauCiel(e.qualite);
     const jauge = `<span class="cl-jauge" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;

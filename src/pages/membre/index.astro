@@ -161,12 +161,12 @@ const outilsAdmin = [
             <span style="left:66.667%">16h</span><span style="left:75%">18h</span><span style="left:83.333%">20h</span><span style="left:91.667%">22h</span><span style="left:100%">24h</span>
           </div>
           <div class="sol-cases">
-            <div class="civ"><small>Aube civile</small><b><span data-soleil="aubeCivile">--:--</span></b></div>
-            <div class="aero"><small>Jour aéro.</small><b><span data-soleil="jourAero">--:--</span></b></div>
-            <div><small>Lever</small><b><span data-soleil="lever">--:--</span></b></div>
-            <div><small>Coucher</small><b><span data-soleil="coucher">--:--</span></b></div>
-            <div class="aero"><small>Nuit aéro.</small><b><span data-soleil="nuitAero">--:--</span></b></div>
-            <div class="civ"><small>Crépusc. civil</small><b><span data-soleil="crepuscule">--:--</span></b></div>
+            <div class="civ"><small>Aube civile</small><b><span data-soleil="aubeCivile">--:--</span><i class="lt">LT</i></b></div>
+            <div class="aero"><small>Jour aéro.</small><b><span data-soleil="jourAero">--:--</span><i class="lt">LT</i></b></div>
+            <div><small>Lever</small><b><span data-soleil="lever">--:--</span><i class="lt">LT</i></b></div>
+            <div><small>Coucher</small><b><span data-soleil="coucher">--:--</span><i class="lt">LT</i></b></div>
+            <div class="aero"><small>Nuit aéro.</small><b><span data-soleil="nuitAero">--:--</span><i class="lt">LT</i></b></div>
+            <div class="civ"><small>Crépusc. civil</small><b><span data-soleil="crepuscule">--:--</span><i class="lt">LT</i></b></div>
           </div>
       </div>
 
@@ -895,6 +895,7 @@ const outilsAdmin = [
   .carte-ciel :global(.ciel tbody th) { font-size: .86rem; text-transform: none; letter-spacing: 0; color: var(--ink); padding: 9px 6px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
   .carte-ciel :global(.ciel td) { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
   .carte-ciel :global(.cl-h) { display: block; font-family: var(--mono); font-weight: 700; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .carte-ciel :global(.cl-h small) { font-size: .68em; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
   .carte-ciel :global(.cl-q) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 4px; font-size: .86rem; }
   .carte-ciel :global(.cl-q b) { font-weight: 750; color: var(--ink); white-space: nowrap; }
   .carte-ciel :global(.cl-sans) { color: var(--muted); font-size: .78rem; }
@@ -1034,6 +1035,7 @@ const outilsAdmin = [
   .soleil small { display: block; color: var(--muted); font-size: .7rem; font-weight: 600; white-space: nowrap; }
   .soleil .sol-cases b { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .sol-cases .aero b span { color: #c98f00; }
+  .sol-cases b .lt { font-style: normal; font-size: .58em; font-weight: 700; color: var(--muted); margin-left: 3px; letter-spacing: .03em; }
   .sol-cases .civ b span { color: var(--accent); }
   #maa-zone:not([hidden]), .maa-rien:not([hidden]) { margin-bottom: 12px; }
 
