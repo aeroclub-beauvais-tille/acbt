@@ -1076,3 +1076,53 @@ export async function documentsDeposes() {
   badges();
   document.dispatchEvent(new Event('docs-maj'));
 }
+
+/* Ciel au lever et au coucher du soleil à LFOB (prévision Sunsethue, modèle ICON) : aujourd'hui, demain, après-demain. */
+type EvCiel = { type: 'lever' | 'coucher'; heure: string; prevision: boolean; qualite: number | null; nuages: number | null };
+const NIVEAUX_CIEL = ['Médiocre', 'Moyen', 'Bon', 'Très beau', 'Exceptionnel'];
+const niveauCiel = (q: number) => Math.min(4, Math.max(0, Math.ceil(q * 5 - 1e-9) - 1));
+
+export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
+  const jours = new Map<string, Partial<Record<'lever' | 'coucher', EvCiel>>>();
+  for (const e of evts) {
+    const j = jourParis(new Date(e.heure));
+    if (!jours.has(j)) jours.set(j, {});
+    jours.get(j)![e.type] = e;
+  }
+  const auj = jourParis(maintenant);
+  const dem = jourParis(new Date(maintenant.getTime() + 86400000));
+  const nomJour = (j: string) => j === auj ? "Aujourd'hui" : j === dem ? 'Demain'
+    : new Date(`${j.slice(0, 4)}-${j.slice(4, 6)}-${j.slice(6, 8)}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/^./, (c) => c.toUpperCase());
+  const cellule = (e?: EvCiel) => {
+    if (!e) return '<td class="cl-vide">–</td>';
+    const h = new Date(e.heure);
+    const passe = h.getTime() < maintenant.getTime();
+    const heure = `<span class="cl-h">${heureLocale(h)}</span>`;
+    if (!e.prevision || e.qualite == null) return `<td class="${passe ? 'cl-passe' : ''}">${heure}<span class="cl-q cl-sans">pas de prévision</span></td>`;
+    const n = niveauCiel(e.qualite);
+    const jauge = `<span class="cl-jauge" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    const nuages = e.nuages != null ? `<span class="cl-n">nuages ${Math.round(e.nuages * 100)} %</span>` : '';
+    return `<td class="cl-${n}${passe ? ' cl-passe' : ''}">${heure}<span class="cl-q">${jauge}<b>${NIVEAUX_CIEL[n]}</b></span>${nuages}</td>`;
+  };
+  const lignes = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 3)
+    .map(([j, e]) => `<tr><th scope="row">${nomJour(j)}</th>${cellule(e.lever)}${cellule(e.coucher)}</tr>`).join('');
+  return `<table class="ciel"><thead><tr><th></th><th scope="col">Lever</th><th scope="col">Coucher</th></tr></thead><tbody>${lignes}</tbody></table>`;
+}
+
+export function ciel() {
+  const zone = document.getElementById('ciel');
+  if (!zone) return;
+  const api = zone.dataset.api!;
+  let d: { ok: boolean; evenements?: EvCiel[] } | null = null;
+  const afficher = () => {
+    zone.innerHTML = d?.evenements?.length ? rendreCiel(d.evenements) : '<p class="vide">Prévision indisponible pour le moment.</p>';
+  };
+  const charger = async () => {
+    let r: typeof d = null;
+    try { r = await fetch(api, { cache: 'no-store' }).then((x) => x.json()); } catch { /* hors ligne */ }
+    if (r?.ok || !d) d = r;
+    afficher();
+  };
+  charger();
+  setInterval(() => { if (!document.hidden) charger(); }, 30 * 60_000);
+}

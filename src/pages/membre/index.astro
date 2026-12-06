@@ -176,6 +176,10 @@ const outilsAdmin = [
           <h2 class="bt bt-suite">Vent et pistes <span class="bt-nb" id="vent-info"></span></h2>
           <div class="carte-vent" id="vent" data-api={url('/membre/api/vent')}><p class="vide">Chargement du vent…</p></div>
         </div>
+        <div class="bloc-ciel">
+          <h2 class="bt bt-suite">Ciel au lever et au coucher <span class="bt-nb">prévision <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
+          <div class="carte-ciel" id="ciel" data-api={url('/membre/api/ciel')}><p class="vide">Chargement…</p></div>
+        </div>
 
         </div>
         <div class="col-d">
@@ -430,7 +434,7 @@ const outilsAdmin = [
 </MembreApp>
 
 <script>
-  import { enregistrer, boutonInstaller, seDeconnecter, badges, documentsDeposes, maa, maaEnLigne, onglets, signalement, theme, avions, soleil, flotte, notam, vent, aero } from '../../scripts/membre-app';
+  import { enregistrer, boutonInstaller, seDeconnecter, badges, documentsDeposes, maa, maaEnLigne, onglets, signalement, theme, avions, soleil, flotte, notam, vent, aero, ciel } from '../../scripts/membre-app';
   enregistrer();
   theme(document.getElementById('btn-theme'));
   const montrer = onglets();
@@ -455,6 +459,7 @@ const outilsAdmin = [
   notam();
   vent();
   aero();
+  ciel();
   setInterval(maaEnLigne, 5 * 60_000); // nouveaux MAA reçus par mail
   setInterval(maa, 60_000); // le MAA peut commencer ou se terminer pendant la consultation
   signalement();
@@ -860,14 +865,14 @@ const outilsAdmin = [
   .vue-terrain { display: flex; flex-direction: column; gap: 12px; }
   .vue-meteo .col-g, .vue-meteo .col-d { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   /* Vent et altitude : une carte, titre compris */
-  .bloc-vent, .bloc-alt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; }
-  .bloc-vent > .bt-suite, .bloc-alt > .bt-suite { margin: 0 2px 8px !important; }
+  .bloc-vent, .bloc-alt, .bloc-ciel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; }
+  .bloc-vent > .bt-suite, .bloc-alt > .bt-suite, .bloc-ciel > .bt-suite { margin: 0 2px 8px !important; }
   .bloc-vent > .bt { white-space: nowrap; } .bloc-vent > .bt .bt-nb { white-space: normal; text-align: right; }
   /* Tablette et PC : deux colonnes alignées en haut ; voisins sur deux colonnes */
   /* Téléphone : une colonne, vents en altitude juste sous Vent et pistes (sur PC/tablette, ils passent sous les METAR voisins) */
   @media (max-width: 759px) {
     .vue-meteo .col-g, .vue-meteo .col-d { display: contents; }
-    .bloc-vent { order: 1; } .bloc-alt { order: 2; } .vue-meteo .col-d > :not(.bloc-alt) { order: 3; }
+    .bloc-vent { order: 1; } .bloc-alt { order: 2; } .vue-meteo .col-d > :not(.bloc-alt) { order: 3; } .bloc-ciel { order: 4; }
   }
   @media (min-width: 760px) {
     .vue-terrain { flex-direction: row; align-items: flex-start; gap: 14px; }
@@ -881,6 +886,30 @@ const outilsAdmin = [
     .carte-alt :global(.alt .t) { display: block; font-size: .76rem; }
     .bloc-vent > .bt, .bloc-alt > .bt { flex-wrap: wrap; white-space: normal; }
   }
+  /* Ciel au lever et au coucher (Sunsethue) : jauge à 5 crans, couleurs du logo (bleus, rouge pour un ciel exceptionnel) */
+  .bloc-ciel > .bt { flex-wrap: wrap; }
+  .bloc-ciel .bt-nb a { color: inherit; }
+  .carte-ciel :global(.ciel) { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px; }
+  .carte-ciel :global(.ciel thead th:first-child) { width: 30%; }
+  .carte-ciel :global(.ciel tbody th) { font-size: .86rem; text-transform: none; letter-spacing: 0; color: var(--ink); padding: 9px 6px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  .carte-ciel :global(.ciel td) { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+  .carte-ciel :global(.cl-h) { display: block; font-family: var(--mono); font-weight: 700; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .carte-ciel :global(.cl-q) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 4px; font-size: .86rem; }
+  .carte-ciel :global(.cl-q b) { font-weight: 750; color: var(--ink); white-space: nowrap; }
+  .carte-ciel :global(.cl-sans) { color: var(--muted); font-size: .78rem; }
+  .carte-ciel :global(.cl-jauge) { display: inline-flex; gap: 2px; flex: none; }
+  .carte-ciel :global(.cl-jauge i) { width: 7px; height: 12px; border-radius: 2px; background: var(--line); }
+  .carte-ciel :global(.cl-jauge i.on) { background: var(--accent); }
+  .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: var(--navy); }
+  .carte-ciel :global(.cl-4 .cl-jauge i.on) { background: var(--bad); }
+  .carte-ciel :global(.cl-4 .cl-q b) { color: var(--bad); }
+  .carte-ciel :global(.cl-n) { display: block; margin-top: 2px; font-size: .74rem; color: var(--muted); }
+  .carte-ciel :global(.cl-passe) { opacity: .45; }
+  .carte-ciel :global(.cl-vide) { color: var(--muted); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; } }
+  :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; }
+  @media (max-width: 480px) { .carte-ciel :global(.ciel thead th:first-child) { width: 25%; } .carte-ciel :global(.ciel td) { padding-inline: 4px; } .carte-ciel :global(.cl-q) { flex-direction: column; align-items: flex-start; } }
   .carte-alt { border: 0; padding: 0; background: none; }
   .carte-vent { border: 0; padding: 0; background: none; }
   .carte-alt { overflow-x: auto; }
@@ -1224,7 +1253,14 @@ const outilsAdmin = [
     .carte-metar :global(.station) { font-size: 14px; }
     .carte-metar :global(.etat) { font-size: 12.5px; }
     .carte-metar :global(.raw) { font-size: 17.5px; line-height: 1.55; }
-    .bloc-vent, .bloc-alt, .bloc-voisins { padding: 16px 20px 14px; border-radius: 16px; }
+    .bloc-vent, .bloc-alt, .bloc-voisins, .bloc-ciel { padding: 16px 20px 14px; border-radius: 16px; }
+    .carte-ciel :global(.ciel th) { font-size: 13px; padding-bottom: 8px; }
+    .carte-ciel :global(.ciel tbody th) { font-size: 17px; padding-block: 12px; }
+    .carte-ciel :global(.ciel td) { padding-block: 11px; }
+    .carte-ciel :global(.cl-h) { font-size: 20px; }
+    .carte-ciel :global(.cl-q) { font-size: 16.5px; gap: 9px; margin-top: 6px; }
+    .carte-ciel :global(.cl-jauge) { gap: 3px; } .carte-ciel :global(.cl-jauge i) { width: 9px; height: 16px; }
+    .carte-ciel :global(.cl-n) { font-size: 14px; margin-top: 3px; }
     .carte-voisins { gap: 10px; }
     .carte-voisins :global(.mv) { padding: 10px 14px 10px 16px; font-size: 15px; }
     .carte-voisins :global(.mv b) { font-size: 17px; }
