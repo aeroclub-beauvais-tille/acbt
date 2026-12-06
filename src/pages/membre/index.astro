@@ -1163,10 +1163,12 @@ const outilsAdmin = [
     #notam-liste { columns: 2; column-gap: 22px; }
     #notam-liste > :global(*) { break-inside: avoid; }
   }
-  /* PC : cartes de la flotte plus grandes, 3 par ligne, la dernière ligne centrée (5 avions = 3 + 2) */
+  /* PC : cartes de la flotte plus grandes, 3 par ligne (2 par ligne avec 2 ou 4 avions), la dernière ligne centrée */
   @media (min-width: 1100px) {
     .fl-liste { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
     .fl-liste > :global(*) { flex: 0 1 calc((100% - 36px) / 3); min-width: 0; zoom: 1.15; }
+    /* 2 ou 4 avions : 2 par ligne (jamais une carte seule en dessous) ; 5 = 3 + 2, 6 = 3 + 3 */
+    .fl-liste:has(> :nth-child(2):last-child) > :global(*), .fl-liste:has(> :nth-child(4):last-child) > :global(*) { flex-basis: calc((100% - 18px) / 2); max-width: 760px; }
   }
   @media (min-width: 1600px) { .fl-liste > :global(*) { zoom: 1.3; } }
   /* PC et tablette en paysage : MAA côte à côte (jusqu'à 4 selon la largeur) */
