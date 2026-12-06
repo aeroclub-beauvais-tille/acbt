@@ -9,7 +9,7 @@ const rad = Math.PI / 180;
 /**
  * Heure (Date) du lever ou du coucher du soleil le jour civil `jour` (UTC) au lieu donné.
  * Calculateur solaire de la NOAA (algorithmes de Meeus) : donne les mêmes heures qu'Aerogest et Perfs
- * (ex. LFOB, 21/11/2026 : lever 08:11, coucher 17:02, heures locales tronquées à la minute).
+ * Heures arrondies à la minute la plus proche (choix du club, 06/12/2026 : ex. LFOB 06/12 lever 08:32, coucher 16:53).
  */
 function evenement(jour: Date, lat: number, lon: number, lever: boolean, zenith = 90.833): Date | null {
   const j0 = Date.UTC(jour.getUTCFullYear(), jour.getUTCMonth(), jour.getUTCDate());
@@ -32,7 +32,8 @@ function evenement(jour: Date, lat: number, lon: number, lever: boolean, zenith 
     const ha = Math.acos(cosH) / rad;
     min = 720 - 4 * (lon + (lever ? ha : -ha)) - eqt;
   }
-  return new Date(j0 + min * 60000);
+  // Arrondi à la minute la plus proche (comme timeanddate et Sunsethue), et non tronqué
+  return new Date(Math.round(j0 / 60000 + min) * 60000);
 }
 
 export interface Ephemeride { jourAero: Date; lever: Date; coucher: Date; nuitAero: Date; aubeCivile: Date | null; crepuscule: Date | null }
