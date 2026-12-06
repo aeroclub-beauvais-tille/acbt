@@ -34,7 +34,9 @@ export async function onRequestGet({ env, request, waitUntil }) {
     env.DB ? etatLvp(env.DB) : null,
     lireCartes(cache, waitUntil).catch(() => null),
   ]);
-  const corps = { ok: true, maj: new Date().toISOString(), flotte, maa, lvp, metar, taf, notam, historique, vigilance, messages, voisins, altitude, cartes, meteofrance: Boolean(env.METEOFRANCE_BASIC || env.METEOFRANCE_APIKEY), meteofranceExpire: expiration(env.METEOFRANCE_APIKEY) };
+  const givrage = altitude?.givrage ?? null;
+  if (altitude) delete altitude.givrage;
+  const corps = { ok: true, maj: new Date().toISOString(), flotte, maa, lvp, metar, taf, notam, historique, vigilance, messages, voisins, altitude, givrage, cartes, meteofrance: Boolean(env.METEOFRANCE_BASIC || env.METEOFRANCE_APIKEY), meteofranceExpire: expiration(env.METEOFRANCE_APIKEY) };
   const rep = (portee) => new Response(JSON.stringify(corps), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `${portee}, max-age=50` },
   });
@@ -121,18 +123,26 @@ export async function lireVoisins() {
 }
 
 // Vents et températures en altitude au-dessus de LFOB (Open-Meteo, modèle Météo-France AROME, sans clé) :
-// 950 hPa = FL020, 850 hPa = FL050, 700 hPa = FL100 (niveaux de la WINTEM officielle ; modèle AROME comme la WINTEM du club) ; maintenant, +3 h et +6 h
+// 950 hPa = FL020, 850 hPa = FL050, 700 hPa = FL100 (niveaux de la WINTEM officielle ; modèle AROME comme la WINTEM du club) ; maintenant, +3 h et +6 h.
+// La même demande sert l'écran « Givrage carburateur » : température et point de rosée au sol (2 m) et humidité
+// à 2000, 5000 et 10000 ft, heure par heure de maintenant à +8 h (le point de rosée en altitude est calculé par la page).
 export async function lireAltitude() {
   const niv = [['FL020', 950], ['FL050', 850], ['FL100', 700]];
-  const champs = niv.flatMap(([, p]) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `temperature_${p}hPa`]).join(',');
+  const champs = ['temperature_2m', 'dew_point_2m', ...niv.flatMap(([, p]) => [`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `temperature_${p}hPa`, `relative_humidity_${p}hPa`])].join(',');
   const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=49.4544&longitude=2.1128&hourly=${champs}&wind_speed_unit=kn&forecast_hours=9&models=meteofrance_arome_france&timezone=GMT`);
   if (!r.ok) return null;
   const h = (await r.json()).hourly;
   if (!h?.time?.length) return null;
   const idx = [0, 3, 6].filter((i) => i < h.time.length);
+  const givrage = {
+    heures: h.time.map((t) => `${t}:00Z`),
+    terrain: { t: h.temperature_2m ?? [], td: h.dew_point_2m ?? [] },
+    niveaux: [['2000 ft', 950], ['5000 ft', 850], ['10000 ft', 700]].map(([nom, p]) => ({ nom, hpa: p, t: h[`temperature_${p}hPa`] ?? [], hr: h[`relative_humidity_${p}hPa`] ?? [] })),
+  };
   return {
     heures: idx.map((i) => `${h.time[i]}:00Z`),
     niveaux: niv.map(([nom, p]) => ({ nom, dir: idx.map((i) => h[`wind_direction_${p}hPa`][i]), ff: idx.map((i) => h[`wind_speed_${p}hPa`][i]), t: idx.map((i) => h[`temperature_${p}hPa`][i]) })),
+    givrage,
   };
 }
 
