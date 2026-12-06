@@ -62,7 +62,7 @@ function carte(n: Partial<Notif>, ref = '', grand = false) {
     + (n.important ? '<span class="nh-tag nh-imp">Important</span>' : '')
     + (n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : '');
   const val = l.du && l.au
-    ? `<div class="nb-val"><div><small>Du</small><span>${esc(l.du.j)}</span><em>${lt(l.du.h)}</em></div><div class="nb-fl" aria-hidden="true">→</div><div><small>Au</small><span>${esc(l.au.j)}</span><em>${lt(l.au.h)}</em></div></div>`
+    ? `<div class="nb-val"><div><small>Du</small><span>${esc(l.du.j)}</span><em>${lt(l.du.h)}</em></div><div class="nb-fl" aria-hidden="true"><b>→</b></div><div><small>Au</small><span>${esc(l.au.j)}</span><em>${lt(l.au.h)}</em></div></div>`
     : l.depuis ? `<div class="nb-val nb-seul"><div><small>${esc(l.depuisNom || 'Depuis')}</small><span class="nb-ligne"><span>${esc(l.depuis.j)}</span>${sep}<em>${lt(l.depuis.h)}</em></span></div></div>` : '';
   const voir = !grand && n.lien && n.lien !== '/membre/' ? `<a class="nh-voir" href="${esc(url(n.lien))}">Voir</a>` : '';
   return `<div class="nb-bande"><span class="nb-tags">${tags}</span><span class="nb-em">${sujet === 'meteo' ? 'Émis' : 'Envoyé'} ${emission(n.date)}</span></div>`
@@ -135,12 +135,14 @@ async function cloche(bouton: HTMLButtonElement) {
   // Alerte météo terminée (LVP levées, MAA fini ou annulé) : sa notification est retirée du téléphone
   const retirerTerminees = async () => {
     const finies = new Set(notifs.filter((n) => n.termine).map((n) => n.ref));
-    if (!finies.size) return;
+    // Notification plus dans la liste (ex. LVP de la veille, retirées par le serveur) : retirée aussi du téléphone
+    const presentes = new Set(notifs.map((n) => n.ref));
+    const absente = (r: string) => notifs.length > 0 && r.startsWith('n') && !presentes.has(r);
     try {
       const reg = await navigator.serviceWorker?.getRegistration(url('/'));
       for (const n of (await reg?.getNotifications()) || []) {
         const r = (String(n.data?.lien || '').match(/[?&]notif=([mn]\d+)/) || [])[1];
-        if (r && finies.has(r)) n.close();
+        if (r && (finies.has(r) || absente(r))) n.close();
       }
     } catch { /* navigateur sans notifications */ }
   };
