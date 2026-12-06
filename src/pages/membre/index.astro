@@ -700,20 +700,22 @@ const outilsAdmin = [
   :global(.dh) { display: inline-flex; align-items: baseline; gap: 0; font-variant-numeric: tabular-nums; }
   :global(.dh-sep) { display: inline-block; width: 1px; height: .95em; background: currentColor; opacity: .35; margin: 0 7px; align-self: center; }
   :global(.dh-h small), :global(.nb-val em small) { font-size: .6em; font-weight: 800; letter-spacing: .04em; color: var(--muted); margin-left: 3px; }
-  :global(.nb-val) { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; border: 1.5px solid var(--ink); border-radius: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; }
-  :global(.nb-val > div) { padding: 6px 10px; }
-  :global(.nb-val > div:last-child) { text-align: right; }
-  :global(.nb-val small) { display: block; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
-  :global(.nb-val > div > span) { display: block; font-size: .82rem; font-weight: 700; padding-bottom: 3px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
-  :global(.nb-val em) { display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
-  :global(.nb-val .nb-fl) { padding: 0; text-align: center; color: var(--muted); font-weight: 800; }
+  /* Validité : grille 3 lignes (Du/Au, date, heure) ; le trait sous les dates traverse toute la largeur, flèche centrée dessus */
+  :global(.nb-val) { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto auto; border: 1.5px solid var(--ink); border-radius: 10px; margin-top: 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
+  :global(.nb-val > div) { display: contents; }
+  :global(.nb-val > div:first-child > *) { grid-column: 1; text-align: left; }
+  :global(.nb-val > div:last-child > *) { grid-column: 3; text-align: right; }
+  :global(.nb-val small) { grid-row: 1; display: block; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  :global(.nb-val > div > span) { grid-row: 2; display: block; font-size: .82rem; font-weight: 700; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+  :global(.nb-val em) { grid-row: 3; display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; line-height: 1.15; padding-top: 3px; }
+  :global(.nb-val .nb-fl) { grid-column: 2; grid-row: 2; align-self: end; display: block; border-bottom: 1px solid var(--line); padding: 0 8px; height: 0; position: relative; }
+  :global(.nb-val .nb-fl b) { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 0 6px; background: var(--surface); color: var(--muted); font-weight: 800; line-height: 1; }
   :global(.nb-seul) { grid-template-columns: 1fr; }
-  :global(.nb-seul > div:last-child) { text-align: left; }
-  :global(.nb-ligne) { display: flex; align-items: baseline; }
-  :global(.nb-val > div > span.nb-ligne) { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; font-size: inherit; }
+  :global(.nb-seul > div > *) { grid-column: 1 !important; text-align: left !important; }
+  :global(.nb-val > div > span.nb-ligne) { display: flex; align-items: baseline; border-bottom: 0; padding-bottom: 0; font-size: inherit; }
   :global(.nb-ligne > span) { font-size: .82rem; font-weight: 700; }
   :global(.nb-ligne .dh-sep) { height: 1.1em; margin: 0 9px; }
-  :global(.nb-ligne em) { display: inline; }
+  :global(.nb-ligne em) { display: inline; padding: 0; }
   :global(.nb-signe) { display: block; color: var(--muted); font-size: .84rem; margin-top: 6px; }
   .nh-liste :global(.nh-lvp), :global(.nh-tag.nh-meteo.nh-fin) { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
   .nh-liste :global(.nh-messages) { background: #fff2b8; color: #7a5a00; }
@@ -734,7 +736,7 @@ const outilsAdmin = [
   .notif-un :global(.nb-corps h2) { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; overflow-wrap: anywhere; }
   .notif-un :global(.nb-note) { font-size: 1.05rem !important; }
   .notif-un :global(.nb-val) { margin-top: 14px; border-width: 2px; }
-  .notif-un :global(.nb-val > div) { padding: 10px 14px; }
+  .notif-un :global(.nb-val) { padding: 10px 14px; }
   .notif-un :global(.nb-val small) { font-size: .72rem; }
   .notif-un :global(.nb-val > div > span), .notif-un :global(.nb-ligne > span) { font-size: 1rem; }
   .notif-un :global(.nb-val em) { font-size: 2rem; }

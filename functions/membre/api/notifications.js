@@ -40,6 +40,11 @@ export async function onRequestGet({ env }) {
     env.DB.prepare('SELECT id, sujet, titre, texte, lien, date, cle FROM notifications WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
     env.DB.prepare('SELECT id, titre, texte, auteur, date, important FROM messages_club WHERE date >= ?1 ORDER BY id DESC LIMIT 60').bind(depuis),
   ]);
+  // Messages LVP / Pré-LVP (en vigueur ou fin) de la veille ou plus anciens : retirés de la liste (demande d'Hugo)
+  const jour = (d) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
+  const aujourdhui = jour(Date.now());
+  const estLvp = (r) => r.cle === 'lvp' || (r.cle === 'fin' && /^Fin des (Pré-)?LVP/.test(r.titre || ''));
+  n.results = (n.results || []).filter((r) => !(estLvp(r) && jour(r.date) < aujourdhui));
   const fini = await terminees(env.DB, n.results || []).catch(() => new Set());
   // termine : alerte météo finie (pas de fenêtre à l'ouverture, notification retirée du téléphone) ; fin : message de fin d'alerte
   const notifs = [
