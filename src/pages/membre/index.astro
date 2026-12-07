@@ -807,6 +807,11 @@ const outilsAdmin = [
 
   .tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: max(0px, calc(var(--safe-b) - 16px)); box-shadow: 0 -2px 14px rgba(14,26,43,.06); }
   .tabbar button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .68rem; font-weight: 600; padding: 9px 2px; cursor: pointer; min-height: var(--tab-h); }
+  /* iPhone (zone du trait d'accueil) : moins de blanc sous les libellés. Android (zone nulle) : inchangé. */
+  @media (max-width: 819px) {
+    .tabbar button { padding-bottom: max(4px, calc(9px - var(--safe-b))); min-height: calc(var(--tab-h) - min(8px, var(--safe-b))); }
+    .tabbar { padding-bottom: max(0px, calc(var(--safe-b) - 22px)); }
+  }
   /* iPhone (appli installée) : iOS laisse parfois une bande sous la barre ; on prolonge la barre vers le bas pour la couvrir */
   .tabbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 140px; background: var(--surface); pointer-events: none; }
   .tabbar svg { width: 23px; height: 23px; }
