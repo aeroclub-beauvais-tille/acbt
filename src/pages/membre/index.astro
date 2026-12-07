@@ -845,6 +845,27 @@ const outilsAdmin = [
   .lvp-banniere[hidden] { display: none; }
   .lvp-logo { flex: none; font-weight: 900; font-size: .78rem; letter-spacing: .04em; color: #c4161c; background: #fff; border-radius: 7px; padding: 6px 7px; line-height: 1; }
   .maa-pdf { flex: none; font-size: .7rem; font-weight: 700; background: rgba(255,255,255,.2); padding: 5px 8px; border-radius: 8px; }
+  /* Téléphone : LVP et MAA regroupés dans UN seul bandeau rouge (version A choisie par Hugo, 07/12) :
+     LVP sur la 1re ligne, les MAA en pastilles « MAA n°1 ↗ » (ouvrent le PDF) en dessous. Orange si seulement des MAA à venir. */
+  @media (max-width: 759px) {
+    .alertes-haut:has(> :not([hidden])) { display: block; margin-bottom: 12px; color: #fff; border-radius: 14px; padding: 10px 12px;
+      background: linear-gradient(135deg, #b5700a, #e0982a); box-shadow: 0 5px 16px rgba(181,112,10,.26); }
+    .alertes-haut:has(.lvp-banniere:not([hidden]), .maa-banniere[data-etat='en-cours']:not([hidden])) {
+      background: linear-gradient(135deg, #c4161c, #e4482b); box-shadow: 0 5px 16px rgba(196,22,28,.26); }
+    .alertes-haut .lvp-banniere { background: none; box-shadow: none; padding: 0; margin: 0; border-radius: 0; gap: 9px; }
+    .alertes-haut .lvp-banniere .maa-txt strong { display: none; }
+    .alertes-haut .lvp-banniere .maa-num { font-size: .86rem; font-weight: 800; opacity: 1; }
+    .alertes-haut #maa-zone:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; margin: 0; }
+    .alertes-haut .lvp-banniere:not([hidden]) + #maa-zone:not([hidden]) { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.25); }
+    .alertes-haut #maa-zone::before { content: 'Alerte météo'; margin-right: auto; padding-left: 20px; font-size: .74rem; font-weight: 700; opacity: .92;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2L1 21h22L12 2z'/%3E%3Cpath d='M12 9v5M12 17.5v.01'/%3E%3C/svg%3E") left center / 15px no-repeat; }
+    .alertes-haut .maa-banniere { gap: 0; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.38); box-shadow: none; }
+    .alertes-haut .maa-banniere[data-etat='a-venir'] { background: linear-gradient(135deg, #b5700a, #e0982a); box-shadow: none; }
+    .alertes-haut .maa-banniere .maa-ic, .alertes-haut .maa-banniere .maa-pdf, .alertes-haut .maa-banniere [data-maa-titre] { display: none; }
+    .alertes-haut .maa-banniere .maa-num { font-size: .76rem; font-weight: 800; opacity: 1; white-space: nowrap; }
+    .alertes-haut .maa-banniere[data-etat='a-venir'] .maa-num::after { content: ' · à venir ↗'; }
+    .alertes-haut .maa-banniere .maa-num::after { content: ' ↗'; }
+  }
 
   .carte-metar { padding: 15px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; }
   /* Bord gauche du METAR LFOB = couleur de sa catégorie (comme les METAR voisins) ; le TAF garde un bord neutre */
