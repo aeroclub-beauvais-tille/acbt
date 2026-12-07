@@ -865,6 +865,13 @@ const outilsAdmin = [
     .alertes-haut .maa-banniere .maa-num { font-size: .76rem; font-weight: 800; opacity: 1; white-space: nowrap; }
     .alertes-haut .maa-banniere[data-etat='a-venir'] .maa-num::after { content: ' · à venir ↗'; }
     .alertes-haut .maa-banniere .maa-num::after { content: ' ↗'; }
+    /* 3 MAA ou plus : « Alerte météo » sur sa propre ligne, puis les pastilles en grille régulière sur toute la largeur
+       (3 → 3 colonnes, 4 → 2 × 2, 5 et plus → 3 colonnes) */
+    .alertes-haut #maa-zone:not([hidden]):has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden])) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .alertes-haut #maa-zone:not([hidden]):has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden])):not(:has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .alertes-haut #maa-zone:has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]))::before { grid-column: 1 / -1; justify-self: start; margin: 0 0 1px; }
+    .alertes-haut #maa-zone:has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden])) .maa-banniere { justify-content: center; text-align: center; min-width: 0; padding: 5px 6px; }
+    .alertes-haut #maa-zone:has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden])) .maa-num { white-space: normal; }
   }
 
   .carte-metar { padding: 15px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; }
