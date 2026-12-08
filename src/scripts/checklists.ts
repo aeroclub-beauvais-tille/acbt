@@ -471,8 +471,20 @@ export function demarrer() {
     }
   }
 
+  // Pavé ATIS : la touche agit dès l'appui du doigt (comme le clavier du téléphone), pas au relâcher.
+  // Le « click » qui suit ce même appui est ignoré, pour ne pas taper deux fois.
+  let appuiPave = 0;
+  racine.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.qa-touches [data-a="t"]');
+    if (!b || (b as HTMLButtonElement).disabled) return;
+    e.preventDefault();
+    appuiPave = Date.now();
+    action('t', b.dataset.v || '');
+  });
   racine.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
+    if (appuiPave && Date.now() - appuiPave < 1500 && e.detail > 0 && (!b || b.dataset.a === 't')) { appuiPave = 0; return; }
     if (!b || !racine.contains(b)) { if (menuOuvert) { menuOuvert = false; rendre(); } return; }
     e.stopPropagation();
     action(b.dataset.a!, b.dataset.v || '');
