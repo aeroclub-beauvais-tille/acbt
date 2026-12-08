@@ -24,7 +24,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>', suivant: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
   lien: '<rect x="2" y="6" width="8" height="13" rx="1.5"/><rect x="14" y="6" width="8" height="13" rx="1.5"/><path d="M10 12.5h4"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 };
@@ -260,7 +260,7 @@ export function demarrer() {
       const act = A.act === 'rcc' && k === A.rcc.length;
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
-    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(A.lang === 'en' ? en : fr, c.t === en, 'nuage', k + ':' + en, '', A.lang === 'en' ? fr : en)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : A.couches.length < 4 ? `<button class="qa-c qa-plus" data-a="plus-couche" aria-label="${T('Ajouter une couche', 'Add a layer')}">+</button>` : '<span></span>'}</div>`).join('');
+    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(en, c.t === en, 'nuage', k + ':' + en, '', fr)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : A.couches.length < 4 ? `<button class="qa-c qa-plus" data-a="plus-couche" aria-label="${T('Ajouter une couche', 'Add a layer')}">+</button>` : '<span></span>'}</div>`).join('');
     // Case libre façon « AUTRE » (autre piste, autre terrain) remplie au pavé
     const bouton = (k: 'pz') => {
       const v = A[k];
@@ -297,8 +297,8 @@ export function demarrer() {
     const k = A.act;
     const lettres = LETTRES.has(k);
     const touches = lettres
-      ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`
-      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button class="eff" data-a="t" data-v="eff">${T('SUPP.', 'DEL')}</button><button class="ok" data-a="t" data-v="ok">${T('SUIV.', 'NEXT')}</button></div>`;
+      ? `<div class="qa-touches abc">${ALPHA.map((_, n) => { const l = String.fromCharCode(65 + n); return `<button data-a="t" data-v="${l}" class="${val(k) === l ? 'on' : ''}">${l}</button>`; }).join('')}<button class="eff" data-a="t" data-v="eff" aria-label="${T('Effacer', 'Delete')}">${svg('gomme', 'width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"')}</button><button class="ok" data-a="t" data-v="ok" aria-label="${T('Suivant', 'Next')}">${svg('suivant', 'width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"')}</button></div>`
+      : `<div class="qa-touches">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => `<button data-a="t" data-v="${n}">${n}</button>`).join('')}<button class="eff" data-a="t" data-v="eff" aria-label="${T('Effacer', 'Delete')}">${svg('gomme', 'width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"')}</button><button class="ok" data-a="t" data-v="ok" aria-label="${T('Suivant', 'Next')}">${svg('suivant', 'width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"')}</button></div>`;
     return `<div class="qa"><div class="qa-g">${gauche}</div><section class="qa-pave">${touches}</section></div>`;
   }
 
