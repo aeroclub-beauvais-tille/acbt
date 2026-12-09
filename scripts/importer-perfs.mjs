@@ -48,6 +48,32 @@ function adapterCopie() {
 }
 
 const lire = (f) => readFileSync(join(src, f), 'utf8');
+
+// acbt60.fr : archives réservées aux comptes Administrateur, sans aucun mot de passe à saisir (demande d'Hugo, 09/12/2026).
+// La clé admin du compte (gardée sur l'appareil à la connexion) passe par le relais /membre/api/archives-perfs,
+// qui interroge l'archive du club. Compte membre : message + bouton pour se reconnecter avec un compte admin.
+function archivesAdmin(html) {
+  html = remplacer(html, "fetch('/api/fiches'", "fetch('/membre/api/archives-perfs'", 'archives.html');
+  html = html.replace('</head>', '<script>try{var a=localStorage.getItem("acbt-admin-alertes");a?sessionStorage.setItem("acbt-archives-pw",a):sessionStorage.removeItem("acbt-archives-pw");}catch(e){}</script>\n</head>');
+  html = remplacer(html,
+    '<input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe des archives" aria-label="Mot de passe des archives" required>\n      <button class="btn pri" type="submit">Ouvrir les archives</button>',
+    '<p class="admin-seul">Les archives sont réservées aux administrateurs. Vous êtes connecté avec un compte membre : reconnectez-vous avec un compte administrateur pour les voir.</p>\n      <button class="btn pri" type="submit">Se connecter avec un compte admin</button>',
+    'archives.html');
+  html = html.replace('</style>', '.admin-seul{margin:0 0 6px;color:var(--muted);line-height:1.45}</style>');
+  // Bouton : ferme la session membre, puis écran de connexion qui ramène ici
+  html = remplacer(html,
+    "$('loginForm').addEventListener('submit', e => { e.preventDefault(); pw = $('pw').value.trim(); $('loginMsg').textContent = ''; enter(); });",
+    "$('loginForm').addEventListener('submit', async e => { e.preventDefault(); try { ['acbt-membre', 'acbt-admin-alertes', 'acbt-compte', 'acbt-compte-perso'].forEach(k => localStorage.removeItem(k)); sessionStorage.removeItem(KEY); } catch (_) {} try { await fetch('/api/deconnexion', { method: 'POST', credentials: 'same-origin' }); } catch (_) {} location.href = '/membre/connexion/?retour=' + encodeURIComponent('/membre/perfs/archives.html'); });",
+    'archives.html');
+  html = remplacer(html, "e.status === 401 || e.status === 403 ? 'Mot de passe incorrect.' : e.message", "e.status === 401 || e.status === 403 ? '' : e.message", 'archives.html');
+  // Pas de « Se déconnecter » : l'accès suit le compte de l'espace membre
+  html = remplacer(html, "$('logout').hidden = false;", '', 'archives.html');
+  // Compte admin : on ne montre pas l'écran « réservé » pendant le chargement ; en cas de panne, seulement l'erreur
+  html = remplacer(html, "  if (pw) enter();", "  if (pw) { $('loginCard').hidden = true; enter(); }", 'archives.html');
+  html = remplacer(html, "$('loginCard').hidden = false; $('app').hidden = true; $('band').hidden = true;",
+    "$('loginCard').hidden = false; $('app').hidden = true; $('band').hidden = true; if (e.status !== 401 && e.status !== 403) { $('loginCard').querySelector('.admin-seul').hidden = true; $('loginCard').querySelector('button').hidden = true; }", 'archives.html');
+  return html;
+}
 function remplacer(texte, avant, apres, fichier) {
   if (!texte.includes(avant)) throw new Error(`[perfs] « ${avant} » introuvable dans ${fichier} : à adapter.`);
   return texte.split(avant).join(apres);
@@ -70,9 +96,13 @@ try {
   index = remplacer(index, '</h1></div>', '</h1></a>', 'index.html');
 
   let doc = lire('documentation.html').split('href="/icons/').join('href="icons/');
-  let archives = lire('archives.html').split("fetch('/api/fiches").join(`fetch('${ARCHIVE}/api/fiches`);
-  // Connecté en admin dans l'espace membre : le mot de passe admin gardé sur l'appareil ouvre directement les archives
-  archives = archives.replace('</head>', '<script>try{if(!sessionStorage.getItem("acbt-archives-pw")){var a=localStorage.getItem("acbt-admin-alertes");if(a)sessionStorage.setItem("acbt-archives-pw",a);}}catch(e){}</script>\n</head>');
+  let archives = lire('archives.html');
+  if (SERVEUR === '') archives = archivesAdmin(archives);
+  else {
+    archives = archives.split("fetch('/api/fiches").join(`fetch('${ARCHIVE}/api/fiches`);
+    // Connecté en admin dans l'espace membre : le mot de passe admin gardé sur l'appareil ouvre directement les archives
+    archives = archives.replace('</head>', '<script>try{if(!sessionStorage.getItem("acbt-archives-pw")){var a=localStorage.getItem("acbt-admin-alertes");if(a)sessionStorage.setItem("acbt-archives-pw",a);}}catch(e){}</script>\n</head>');
+  }
 
   rmSync(CIBLE, { recursive: true, force: true });
   mkdirSync(CIBLE, { recursive: true });
