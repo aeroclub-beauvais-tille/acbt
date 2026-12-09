@@ -298,7 +298,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-vrb .qa-box:first-child { border-radius: 9px 0 0 9px; }
   .qa-vrb .qa-box:last-child { border-radius: 0 9px 9px 0; }
   .qa-vrb .v { height: 46px; padding: 0 10px; display: flex; align-items: center; font-weight: 800; font-size: 15px; color: #8b95a4; background: #0b0e13; border-top: 1.5px solid #2b323c; border-bottom: 1.5px solid #2b323c; }
-  .qa-vrb.off { opacity: .45; pointer-events: none; }
+  .qa-vrb.off { opacity: .55; pointer-events: none; }
+  .qa-vrb.off .qa-box:disabled { opacity: 1; }
+  .qa-vrb.off .v { background: #1e242d; }
   /* Nuages : CAVOK et NSC sur toute la largeur, puis une ligne par couche (4 types, hauteur, + ou ×) */
   .qa-nuages { display: flex; flex-direction: column; gap: 6px; }
   .qa-nh { flex-wrap: nowrap; } .qa-nh .qa-c { flex: 1; }
@@ -315,6 +317,8 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   /* Terrain (LFOB ou autre code OACI), bouton Enregistrer et ATIS enregistrés (en réduit) */
   .qa-enr { height: 40px; padding: 0 14px !important; border-radius: 9px; background: var(--ciel) !important; color: #000 !important; font-weight: 800; font-size: 14px; letter-spacing: .5px; text-transform: uppercase; flex: none; }
   .qa-enr:disabled { opacity: .3; }
+  .qa-suppr { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #1e242d !important; border: 1.5px solid #2b323c !important; color: #ff6b6b !important; padding: 0 !important; }
+  .ql.clair .qa-suppr { background: #fff !important; border-color: #cfd8e1 !important; color: #c62828 !important; }
   .qa-arch { display: flex; gap: 6px; align-items: center; overflow-x: auto; flex: none; padding-bottom: 2px; }
   .qa-arch > span { font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #8b95a4; flex: none; }
   .qa-arch .qa-c { flex: none; height: 44px; font-size: 15px; }
@@ -395,6 +399,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql.clair .qa-tick.on { border-color: var(--vert) !important; background: rgba(29,138,78,.1) !important; }
   .ql.clair .qa-tick.on i { border-color: var(--vert); }
   .ql.clair .qa-vrb .v { background: #e9eef3; color: #5d6b78; border-color: #cfd8e1; }
+  .ql.clair .qa-vrb.off .v { background: #f4f6f8; }
   .ql.clair .qa-touches button { background: #e3eaf1 !important; color: #15212c !important; }
   .ql.clair .qa-touches button:active, .ql.clair .qa-touches.abc .on { background: #cde6f7 !important; }
   .ql.clair .qa-touches .eff { color: #b3261e !important; }

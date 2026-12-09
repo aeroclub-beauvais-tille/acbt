@@ -25,6 +25,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>', suivant: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
+  corbeille: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M9 7V4h6v3"/>',
   lien: '<rect x="2" y="6" width="8" height="13" rx="1.5"/><rect x="14" y="6" width="8" height="13" rx="1.5"/><path d="M10 12.5h4"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
 };
@@ -108,7 +109,7 @@ export function demarrer() {
       ${`<div class="ql-lang"><button data-a="lang" data-v="fr" class="${A.lang === 'fr' ? 'on' : ''}">FR</button><button data-a="lang" data-v="en" class="${A.lang === 'en' ? 'on' : ''}">EN</button></div>`}
       <button class="ql-ic ql-part ${P.code ? (enLigne ? (nb > 1 ? 'vert' : 'bleu') : 'orange') : ''}" data-a="partage" aria-label="Partager entre tablettes">${svg('lien')}${P.code ? `<b>${nb > 1 ? nb : ''}</b>` : ''}</button>
       <button class="ql-ic" data-a="theme" aria-label="${etat.clair ? 'Mode sombre' : 'Mode clair'}">${svg(etat.clair ? 'lune' : 'soleil')}</button>
-      <button class="ql-ic" data-a="raz" aria-label="${enAtis ? 'Effacer l’ATIS' : 'Nouveau vol : tout décocher'}">${svg(enAtis ? 'gomme' : 'reset')}</button>
+      ${enAtis ? '' : `<button class="ql-ic" data-a="raz" aria-label="Nouveau vol : tout décocher">${svg('reset')}</button>`}
       ${nav ? `<button class="ql-ic ql-nav" data-a="prec" aria-label="Checklist précédente">${svg('prev')}</button><button class="ql-ic ql-nav" data-a="suiv" aria-label="Checklist suivante">${svg('next')}</button>` : ''}
       <button class="ql-ic x" data-a="fermer" aria-label="Fermer">${svg('x')}</button>
     </div>
@@ -275,7 +276,7 @@ export function demarrer() {
     const libre = (k: 'pz') => `<div class="qa-paire qa-pz">${bouton(k)}</div>`;
     const rangees = archive.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${archive.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
     const gauche = `${rangees}<section class="qa-pan">
-      <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button></h3>
+      <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button><button class="qa-suppr" data-a="raz" aria-label="${T('Effacer l’ATIS', 'Clear ATIS')}">${svg('corbeille', 'width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button></h3>
       <div class="qa-rang qa-col3 qa-r1">
         <div class="qa-lh"><button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Heure', 'Time'), box('heure'))}</div>
