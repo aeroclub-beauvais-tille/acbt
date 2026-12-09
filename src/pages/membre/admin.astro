@@ -126,6 +126,7 @@ const site = docsAvion.map((d) => {
 </MembreApp>
 
 <script>
+  import { demander, informer, montrerLien } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   const ecran = document.getElementById('ecran')!;
   const API = ecran.dataset.api!;
@@ -409,20 +410,20 @@ const site = docsAvion.map((d) => {
       }
       case 'retirer-un': {
         const im = b.dataset.av!;
-        if (!confirm(`Retirer « ${g.titre} » de ${im} ? Il restera dans l’historique de ${im}.`)) return;
+        if (!(await demander(`Retirer « ${g.titre} » de ${im} ? Il restera dans l’historique de ${im}.`, { ok: 'Retirer' }))) return;
         return action({ action: 'archiver', ref: g.ref, avions: [im] }, b);
       }
       case 'retirer':
-        if (!confirm(`Retirer « ${g.titre} » de ${liste(trier(actifs))} ? Il restera dans l’historique.`)) return;
+        if (!(await demander(`Retirer « ${g.titre} » de ${liste(trier(actifs))} ? Il restera dans l’historique.`, { ok: 'Retirer' }))) return;
         return action({ action: 'archiver', ref: g.ref, avions: actifs }, b);
       case 'remplacer':
         return remplacer(g, actifs.length ? actifs : g.avions.filter((a) => a.actif).map((a) => a.im));
       case 'restaurer':
-        if (!confirm(`Remettre « ${g.titre} » en ligne sur ${liste(trier(anciens))} ? Le document actuel du même type passera dans l’historique.`)) return;
+        if (!(await demander(`Remettre « ${g.titre} » en ligne sur ${liste(trier(anciens))} ? Le document actuel du même type passera dans l’historique.`, { ok: 'Remettre en ligne' }))) return;
         return action({ action: 'restaurer', ref: g.ref, avions: anciens, places: places(g, anciens) }, b);
       case 'supprimer': {
         const l = g.avions.filter((a) => !a.actif && (!filtre || a.im === filtre)).map((a) => a.im);
-        if (!confirm(`Supprimer définitivement « ${g.titre} » de l’historique de ${liste(trier(l))} ? Il ne pourra pas être récupéré.`)) return;
+        if (!(await demander(`Supprimer définitivement « ${g.titre} » de l’historique de ${liste(trier(l))} ? Il ne pourra pas être récupéré.`, { ok: 'Supprimer', danger: true }))) return;
         return action({ action: 'supprimer', ref: g.ref, avions: l }, b);
       }
     }

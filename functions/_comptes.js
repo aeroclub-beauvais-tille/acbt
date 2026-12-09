@@ -236,7 +236,7 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ESC[c]);
 
 /** Envoie un mail. Renvoie { ok: true } ou { ok: false, raison }. */
-export async function envoyerMail(env, { a, cc, repondre: reponse, sujet, texte, html }) {
+export async function envoyerMail(env, { a, cc, repondre: reponse, sujet, texte, html, pieces = [] }) {
   const de = String(env.MAIL_EXPEDITEUR || 'Aéroclub de Beauvais-Tillé <espace-membres@acbt60.fr>');
   const repondre = String(reponse || env.MAIL_REPONSE || 'acbt60@gmail.com');
   try {
@@ -244,7 +244,7 @@ export async function envoyerMail(env, { a, cc, repondre: reponse, sujet, texte,
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: de, to: [a], ...(cc ? { cc: [cc] } : {}), reply_to: repondre, subject: sujet, text: texte, html }),
+        body: JSON.stringify({ from: de, to: [a], ...(cc ? { cc: [cc] } : {}), reply_to: repondre, subject: sujet, text: texte, html, ...(pieces.length ? { attachments: pieces.map((p) => ({ filename: p.nom, content: p.data })) } : {}) }),
       });
       return r.ok ? { ok: true } : { ok: false, raison: `Resend ${r.status} ${(await r.text()).slice(0, 200)}` };
     }
@@ -253,7 +253,7 @@ export async function envoyerMail(env, { a, cc, repondre: reponse, sujet, texte,
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ sender: m ? { name: m[1].trim(), email: m[2].trim() } : { email: de }, to: [{ email: a }], ...(cc ? { cc: [{ email: cc }] } : {}), replyTo: { email: repondre }, subject: sujet, textContent: texte, htmlContent: html }),
+        body: JSON.stringify({ sender: m ? { name: m[1].trim(), email: m[2].trim() } : { email: de }, to: [{ email: a }], ...(cc ? { cc: [{ email: cc }] } : {}), replyTo: { email: repondre }, subject: sujet, textContent: texte, htmlContent: html, ...(pieces.length ? { attachment: pieces.map((p) => ({ name: p.nom, content: p.data })) } : {}) }),
       });
       return r.ok ? { ok: true } : { ok: false, raison: `Brevo ${r.status} ${(await r.text()).slice(0, 200)}` };
     }

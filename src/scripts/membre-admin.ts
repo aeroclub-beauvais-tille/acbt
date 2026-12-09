@@ -162,8 +162,8 @@ export function modeAdmin() {
     });
   });
 
-  document.getElementById('adm-quitter')?.addEventListener('click', () => {
-    if (confirm('Quitter le mode admin sur cet appareil ?')) { oublierJeton(); location.reload(); }
+  document.getElementById('adm-quitter')?.addEventListener('click', async () => {
+    if ((await demander('Quitter le mode admin sur cet appareil ?', { ok: 'Quitter' }))) { oublierJeton(); location.reload(); }
   });
 
   // ---------- Fenêtre Ajouter / Modifier ----------
@@ -290,14 +290,14 @@ export function modeAdmin() {
   async function supprimer(d: DocAdmin) {
     const nom = d.titre || `${d.avions[0]} - ${d.type}`;
     const retour = d.remplace && parId.get(d.remplace);
-    if (!confirm(`Supprimer « ${nom} » ?${retour ? '\nLa version précédente redeviendra le document en cours.' : ''}`)) return;
+    if (!(await demander(`Supprimer « ${nom} » ?${retour ? '\nLa version précédente redeviendra le document en cours.' : ''}`, { ok: 'Supprimer', danger: true }))) return;
     const chemins: Changement[] = [{ chemin: `src/content/documents/${d.id}.yml`, supprimer: true }];
     if (d.fichier?.startsWith('/uploads/membre/') && usages(d.fichier) <= 1) chemins.push({ chemin: `public${d.fichier}`, supprimer: true });
     try {
       await publier(`Espace membre : suppression « ${nom} »`, chemins);
       marquer(d.id);
       toast(`« ${nom} » est supprimé. L'appli sera à jour d'ici 2 à 3 minutes.`);
-    } catch (e) { alert(`Suppression impossible : ${(e as Error).message}.`); }
+    } catch (e) { await informer(`Suppression impossible : ${(e as Error).message}.`); }
   }
 }
 

@@ -82,6 +82,7 @@ import { url } from '../../lib/utils';
 </MembreApp>
 
 <script>
+  import { demander, informer, montrerLien } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   type Membre = { id: string; identifiant: string; role: string; email: string; prenom: string; nom: string; actif: number; cree: string; derniere: string | null; invite: string | null; a_mdp: number; appareils: number };
   const API = document.getElementById('ecran')!.dataset.api!;
@@ -232,8 +233,8 @@ import { url } from '../../lib/utils';
 
   $('commun-btn').addEventListener('click', async () => {
     const couper = communActif;
-    if (couper && !confirm('Ne plus accepter le mot de passe commun du club ?\n\nLes membres qui n’ont pas encore de compte personnel ne pourront plus entrer, et les appareils connectés avec le mot de passe commun seront déconnectés.')) return;
-    try { await poster({ action: 'mdpCommun', actif: !couper }); charger(); } catch (err) { alert((err as Error).message); }
+    if (couper && !(await demander('Ne plus accepter le mot de passe commun du club ?\n\nLes membres qui n’ont pas encore de compte personnel ne pourront plus entrer, et les appareils connectés avec le mot de passe commun seront déconnectés.', { ok: 'Ne plus accepter', danger: true }))) return;
+    try { await poster({ action: 'mdpCommun', actif: !couper }); charger(); } catch (err) { await informer((err as Error).message); }
   });
 
   $('cherche').addEventListener('input', afficher);
@@ -261,7 +262,7 @@ import { url } from '../../lib/utils';
   document.querySelector('main')!.addEventListener('click', async (ev) => {
     const copie = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-copier]');
     if (copie) {
-      try { await navigator.clipboard.writeText(copie.dataset.copier!); copie.textContent = 'Copié'; } catch { prompt('Copiez ce lien :', copie.dataset.copier); }
+      try { await navigator.clipboard.writeText(copie.dataset.copier!); copie.textContent = 'Copié'; } catch { await montrerLien('Copiez ce lien :', copie.dataset.copier!); }
       return;
     }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
@@ -302,13 +303,13 @@ import { url } from '../../lib/utils';
         return;
       }
       if (b.dataset.action === 'actif') {
-        if (m.actif && !confirm(`Désactiver le compte de ${qui} ?\n\nIl sera déconnecté de tous ses appareils et ne pourra plus entrer. Vous pourrez le réactiver plus tard.`)) return;
+        if (m.actif && !(await demander(`Désactiver le compte de ${qui} ?\n\nIl sera déconnecté de tous ses appareils et ne pourra plus entrer. Vous pourrez le réactiver plus tard.`, { ok: 'Désactiver', danger: true }))) return;
         await poster({ action: 'actif', id: m.id, actif: !m.actif });
         charger();
         return;
       }
       if (b.dataset.action === 'supprimer') {
-        if (!confirm(`Supprimer définitivement le compte de ${qui} ?\n\nPour un départ temporaire, préférez « Désactiver ».`)) return;
+        if (!(await demander(`Supprimer définitivement le compte de ${qui} ?\n\nPour un départ temporaire, préférez « Désactiver ».`, { ok: 'Supprimer', danger: true }))) return;
         await poster({ action: 'supprimer', id: m.id });
         if (edition === m.id) viderForm();
         charger();

@@ -96,6 +96,7 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
 </script>
 
 <script>
+  import { demander, informer, montrerLien } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   type Ligne = { a_partir_du: string; prix: number; prix2: number | null; note: string | null; id?: string };
   type El = { cible: string; groupe: string; nom: string; double: boolean; base: Ligne[] };
@@ -221,8 +222,8 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
     if (!mdp.value) { montrer(erreur, 'Indiquez le mot de passe admin.'); mdp.focus(); return; }
     const e = el(c.cible);
     const futur = c.a_partir_du > aujourdhui;
-    if (!confirm(futur ? `Annuler ce changement ? ${e?.nom ?? ''} gardera son prix actuel après le ${jourFr(c.a_partir_du)}.`
-      : `Annuler ce changement déjà en vigueur ? ${e?.nom ?? ''} reviendra au prix précédent sur le site.`)) return;
+    if (!(await demander(futur ? `Annuler ce changement ? ${e?.nom ?? ''} gardera son prix actuel après le ${jourFr(c.a_partir_du)}.`
+      : `Annuler ce changement déjà en vigueur ? ${e?.nom ?? ''} reviendra au prix précédent sur le site.`, { ok: 'Annuler le changement', annuler: 'Garder', danger: true }))) return;
     b.disabled = true;
     try {
       await poster({ action: 'annuler', id: c.id });

@@ -80,7 +80,11 @@ export async function onRequestPost({ request, env, waitUntil }) {
       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'recu', ?8, ?8)`)
       .bind(m ? m.id : null, nom, m ? m.email : null, type, texte, propre(d.page, 200), propre(d.appareil, 300), t).run();
     const retour = { id: r.meta.last_row_id, type, texte, nom, email: m ? m.email : '', page: propre(d.page, 200), appareil: propre(d.appareil, 300) };
-    const envoi = await mailRetour(env, retour);
+    // Captures d'écran : 3 au plus, déjà réduites en JPEG par l'appli ; envoyées en pièces jointes du mail (pas gardées)
+    const captures = (Array.isArray(d.captures) ? d.captures : []).slice(0, 3)
+      .filter((c) => c && /^[A-Za-z0-9+/=]+$/.test(String(c.data || '')) && String(c.data).length < 2_000_000)
+      .map((c, i) => ({ nom: `capture-${retour.id}-${i + 1}.jpg`, data: String(c.data) }));
+    const envoi = await mailRetour(env, retour, captures);
     return json({ ok: true, id: retour.id, mail: envoi.ok });
   }
 

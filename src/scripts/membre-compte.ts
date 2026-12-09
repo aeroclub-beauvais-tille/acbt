@@ -100,6 +100,7 @@ export function compte() {
   function dessiner() {
     const c = E?.compte || null;
     racine.classList.toggle('cp-sans-compte', !c);
+    racine.classList.toggle('cp-mail', c?.role === 'admin');
     const club = $('cp-club');
     club.hidden = !!c || !E;
     if (E?.qui === 'admin') club.textContent = 'Vous êtes connecté avec le mot de passe admin du site. Connectez-vous avec votre compte personnel pour régler vos infos, vos échéances et Face ID.';
@@ -229,7 +230,7 @@ export function compte() {
     }
     const notes: string[] = [];
     if (appareil && !appareil.possible) notes.push('Notifications dans l\'appli : sur iPhone, installez d\'abord l\'appli sur l\'écran d\'accueil.');
-    if (E?.compte && !E.mailPret) notes.push('E-mail : pas encore en service.');
+    if (E?.compte?.role === 'admin' && !E.mailPret) notes.push('E-mail : pas encore en service.');
     $('cp-notif-note').textContent = notes.join(' ');
   }
   sec.querySelector('#cp-notifs')!.addEventListener('change', async (e) => {
@@ -318,18 +319,46 @@ export function compte() {
       ${E?.compte ? '' : `<label for="cp-r-n">Votre nom</label><input id="cp-r-n" type="text" maxlength="60" value="${esc(nomActuel)}" placeholder="Prénom NOM">`}
       <label for="cp-r-t">${bug ? 'Qu\'est-ce qui ne marche pas ?' : 'Votre idée'}</label>
       <textarea id="cp-r-t" rows="5" maxlength="4000" placeholder="${bug ? 'Ex. le METAR ne se met plus à jour depuis ce matin…' : 'Ex. ajouter la carte VAC de…'}"></textarea>
-      ${bug ? '<small>La page ouverte et le modèle de l\'appareil sont joints automatiquement.</small>' : ''}`, [
+      ${bug ? '<small>La page ouverte et le modèle de l\'appareil sont joints automatiquement.</small>' : ''}
+      <label>Captures d'écran <small>(facultatif, 3 au plus)</small></label>
+      <div class="cp-caps" id="cp-caps"></div>
+      <button type="button" class="cp-cap-aj" id="cp-cap-aj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>Ajouter une capture</button>
+      <input type="file" id="cp-cap-f" accept="image/*" multiple hidden>`, [
       { txt: 'Envoyer', action: async () => {
         const texte = $<HTMLTextAreaElement>('cp-r-t').value.trim();
         if (texte.length < 3) throw new Error('Écrivez quelques mots.');
-        await poster({ action: 'retour', type: bug ? 'bug' : 'idee', texte, nom: $<HTMLInputElement>('cp-r-n')?.value || '', page: bug ? `${page} (${location.pathname})` : '', appareil: bug ? decrireAppareil() : '' });
+        await poster({ action: 'retour', type: bug ? 'bug' : 'idee', texte, captures: captures.map((c) => ({ data: c.split(',')[1] })), nom: $<HTMLInputElement>('cp-r-n')?.value || '', page: bug ? `${page} (${location.pathname})` : '', appareil: bug ? decrireAppareil() : '' });
         await charger();
         feuille('Merci !', '<p class="cp-f-centre">C\'est envoyé. Vous suivrez la réponse dans « Mes envois ».</p>', [{ txt: 'Fermer', action: () => {} }]);
         return true;
       } },
       { txt: 'Annuler', action: () => {} },
     ]);
+    // Captures d'écran : réduites (1600 px, JPEG) avant l'envoi
+    const captures: string[] = [];
+    const caps = $('cp-caps'), aj = $<HTMLButtonElement>('cp-cap-aj'), f = $<HTMLInputElement>('cp-cap-f');
+    const montrer = () => {
+      caps.innerHTML = captures.map((c, i) => `<span class="cp-cap"><img src="${c}" alt=""><button type="button" data-cap="${i}" aria-label="Retirer">✕</button></span>`).join('');
+      aj.hidden = captures.length >= 3;
+    };
+    aj.addEventListener('click', () => f.click());
+    caps.addEventListener('click', (e) => { const x = (e.target as HTMLElement).closest<HTMLElement>('[data-cap]'); if (x) { captures.splice(Number(x.dataset.cap), 1); montrer(); } });
+    f.addEventListener('change', async () => {
+      for (const fichier of [...(f.files || [])].slice(0, 3 - captures.length)) {
+        try { captures.push(await reduire(fichier)); } catch { /* image illisible */ }
+      }
+      f.value = '';
+      montrer();
+    });
   }));
+  async function reduire(fichier: File): Promise<string> {
+    const img = await createImageBitmap(fichier);
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
 
   /* ---------- Notes ATIS (bloc-notes des checklists, gardées sur l'appareil) ---------- */
   type Atis = { id: number; info?: string; heure?: string; p1?: string; p2?: string; wd?: string; wf?: string; wg?: string; qnh?: string };
