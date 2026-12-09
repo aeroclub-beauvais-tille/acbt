@@ -138,17 +138,33 @@ export async function mdpCommunActif(env) {
 
 // --- Sessions : le cookie vaut « s.<numéro au hasard> » ; la base garde l'empreinte du numéro et le membre
 // membre = id du membre, « club » (mot de passe commun) ou « admin » (mot de passe admin)
-export async function ouvrirSession(env, membre) {
+export async function ouvrirSession(env, membre, appareil = null) {
   const brut = hasard(32);
   const t = maintenant();
-  await env.DB.prepare('INSERT INTO sessions (jeton, membre, cree, vu) VALUES (?1, ?2, ?3, ?3)').bind(await sha(brut), membre, t).run();
+  try {
+    await env.DB.prepare('INSERT INTO sessions (jeton, membre, cree, vu, appareil) VALUES (?1, ?2, ?3, ?3, ?4)').bind(await sha(brut), membre, t, appareil).run();
+  } catch { // colonne « appareil » pas encore créée (voir _compte.js)
+    await env.DB.prepare('INSERT INTO sessions (jeton, membre, cree, vu) VALUES (?1, ?2, ?3, ?3)').bind(await sha(brut), membre, t).run();
+  }
   return `s.${brut}`;
 }
+
+export const empreinte = sha;
 
 export async function fermerSession(env, request) {
   const c = lireCookie(request);
   if (!c.startsWith('s.') || !env.DB) return;
   try { await env.DB.prepare('DELETE FROM sessions WHERE jeton = ?1').bind(await sha(c.slice(2))).run(); } catch { /* déjà partie */ }
+}
+
+/** Dernière coupure de la nuit : aujourd'hui 3h00 heure de Paris (ou hier si l'on est avant 3h), en ISO UTC. */
+export function coupureNuit(maintenant_ = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+    .formatToParts(maintenant_).map((x) => [x.type, Number(x.value)]));
+  const decalage = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(maintenant_.getTime() / 1000) * 1000;
+  let t = Date.UTC(p.year, p.month - 1, p.day, 3, 0, 0) - decalage;
+  if (t > maintenant_.getTime()) t -= 86400e3;
+  return new Date(t).toISOString();
 }
 
 /** Qui est connecté sur cet appareil ? { qui: 'membre'|'club'|'admin', membre? } ou null. */
@@ -159,10 +175,16 @@ export async function session(request, env, waitUntil) {
     if (!env.DB) return null;
     let r = null;
     try {
-      r = await env.DB.prepare(`SELECT s.jeton, s.membre, s.vu, m.actif, m.prenom, m.nom, m.email
+      r = await env.DB.prepare(`SELECT s.jeton, s.membre, s.vu, s.cree, m.actif, m.prenom, m.nom, m.email
         FROM sessions s LEFT JOIN membres m ON m.id = s.membre WHERE s.jeton = ?1`).bind(await sha(c.slice(2))).first();
     } catch { return null; }
     if (!r) return null;
+    // Toutes les sessions se ferment chaque nuit à 3h, heure de Paris (Hugo, 09/12/2026) : on se reconnecte chaque jour,
+    // en un geste avec Face ID / empreinte
+    if (String(r.cree || '') < coupureNuit()) {
+      try { await env.DB.prepare('DELETE FROM sessions WHERE jeton = ?1').bind(r.jeton).run(); } catch { /* déjà partie */ }
+      return null;
+    }
     if (r.membre === 'club' && !(await mdpCommunActif(env))) return null;
     if (r.membre === 'admin' && !env.MOT_DE_PASSE_ADMIN && !env.ARCHIVE_PASSWORD) return null;
     if (r.membre !== 'club' && r.membre !== 'admin' && r.actif !== 1) return null;
@@ -178,10 +200,10 @@ export async function session(request, env, waitUntil) {
       if (waitUntil) waitUntil(maj);
     }
     if (r.membre === 'club' || r.membre === 'admin') return { qui: r.membre };
-    return { qui: 'membre', membre: { id: r.membre, prenom: r.prenom, nom: r.nom, email: r.email } };
+    return { qui: 'membre', jeton: r.jeton, membre: { id: r.membre, prenom: r.prenom, nom: r.nom, email: r.email } };
   }
-  // Ancien cookie (avant les comptes) : l'empreinte du mot de passe commun
-  if (env.MOT_DE_PASSE_MEMBRES && (await mdpCommunActif(env)) && egal(c, await jeton(env.MOT_DE_PASSE_MEMBRES))) return { qui: 'club' };
+  // Ancien cookie (avant les comptes) : l'empreinte du mot de passe commun ; seulement sans base (il ne s'arrêterait jamais à 3h)
+  if (!env.DB && env.MOT_DE_PASSE_MEMBRES && (await mdpCommunActif(env)) && egal(c, await jeton(env.MOT_DE_PASSE_MEMBRES))) return { qui: 'club' };
   return null;
 }
 
@@ -214,15 +236,15 @@ const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ESC[c]);
 
 /** Envoie un mail. Renvoie { ok: true } ou { ok: false, raison }. */
-export async function envoyerMail(env, { a, sujet, texte, html }) {
+export async function envoyerMail(env, { a, cc, repondre: reponse, sujet, texte, html }) {
   const de = String(env.MAIL_EXPEDITEUR || 'Aéroclub de Beauvais-Tillé <espace-membres@acbt60.fr>');
-  const repondre = String(env.MAIL_REPONSE || 'acbt60@gmail.com');
+  const repondre = String(reponse || env.MAIL_REPONSE || 'acbt60@gmail.com');
   try {
     if (env.RESEND_API_KEY) {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: de, to: [a], reply_to: repondre, subject: sujet, text: texte, html }),
+        body: JSON.stringify({ from: de, to: [a], ...(cc ? { cc: [cc] } : {}), reply_to: repondre, subject: sujet, text: texte, html }),
       });
       return r.ok ? { ok: true } : { ok: false, raison: `Resend ${r.status} ${(await r.text()).slice(0, 200)}` };
     }
@@ -231,7 +253,7 @@ export async function envoyerMail(env, { a, sujet, texte, html }) {
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ sender: m ? { name: m[1].trim(), email: m[2].trim() } : { email: de }, to: [{ email: a }], replyTo: { email: repondre }, subject: sujet, textContent: texte, htmlContent: html }),
+        body: JSON.stringify({ sender: m ? { name: m[1].trim(), email: m[2].trim() } : { email: de }, to: [{ email: a }], ...(cc ? { cc: [{ email: cc }] } : {}), replyTo: { email: repondre }, subject: sujet, textContent: texte, htmlContent: html }),
       });
       return r.ok ? { ok: true } : { ok: false, raison: `Brevo ${r.status} ${(await r.text()).slice(0, 200)}` };
     }

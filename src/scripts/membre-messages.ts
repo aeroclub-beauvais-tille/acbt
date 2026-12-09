@@ -109,6 +109,12 @@ async function cloche(bouton: HTMLButtonElement) {
     bouton.title = bouton.getAttribute('aria-label')!;
   };
   maj();
+  // Réglages changés depuis l'onglet Compte : la cloche suit
+  document.addEventListener('notif-maj', async () => {
+    const b = await abonnement().catch(() => null);
+    try { actif = !!b?.sub && localStorage.getItem('acbt-notif-club') === b.sub.endpoint; } catch { /* privé */ }
+    maj();
+  });
   // Téléphone déjà abonné : renvoie l'abonnement (avec ses clés de chiffrement, pour que le texte arrive dans la notification)
   // et reprend les choix enregistrés sur le serveur
   if (actif && a?.sub) {
@@ -367,3 +373,33 @@ export function messagesClub() {
 
 // Première lettre en majuscule (titre et texte)
 function majuscule(t: string) { return t.replace(/^\s*\p{L}/u, (c) => c.toUpperCase()); }
+
+/** Notifications de cet appareil, pour l'onglet Compte : possibles ? activées ? quels sujets ? */
+export async function etatAppareil(): Promise<{ possible: boolean; actif: boolean; sujets: Sujets }> {
+  const a = await abonnement().catch(() => null);
+  let actif = false;
+  try { actif = !!a?.sub && localStorage.getItem('acbt-notif-club') === a.sub.endpoint; } catch { /* privé */ }
+  return { possible: !!a && 'Notification' in window, actif, sujets: actif ? choixLocaux() : { meteo: false, documents: false, messages: false } };
+}
+
+/** Enregistre les sujets reçus sur cet appareil (tout décoché = notifications coupées sur cet appareil). */
+export async function reglerAppareil(sujets: Sujets): Promise<'ok' | 'coupe' | 'refuse' | 'erreur'> {
+  try {
+    const reg = (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready);
+    let sub = await reg.pushManager.getSubscription();
+    if (!Object.values(sujets).some(Boolean)) {
+      if (sub) await fetch(ABO, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+      try { localStorage.removeItem('acbt-notif-club'); localStorage.setItem(CHOIX, JSON.stringify(sujets)); } catch { /* privé */ }
+      return 'coupe';
+    }
+    if ((await Notification.requestPermission()) !== 'granted') return 'refuse';
+    if (!sub) {
+      const { cle } = await (await fetch(ABO, { credentials: 'same-origin', cache: 'no-store' })).json();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cle) });
+    }
+    const r = await poster({ abonnement: sub.toJSON(), sujets });
+    if (!r.ok) return 'erreur';
+    try { localStorage.setItem('acbt-notif-club', sub.endpoint); localStorage.setItem(CHOIX, JSON.stringify(sujets)); } catch { /* privé */ }
+    return 'ok';
+  } catch { return 'erreur'; } finally { document.dispatchEvent(new Event('notif-maj')); }
+}

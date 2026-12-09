@@ -1,0 +1,117 @@
+---
+// Idées et problèmes envoyés par les membres (Compte › Une idée, un problème ?) : suivi par l'admin.
+// Chaque envoi part aussi par mail (Hugo, copie acbt60@gmail.com). Changer le statut prévient le membre sur ses téléphones.
+import MembreApp from '../../layouts/MembreApp.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
+import { url } from '../../lib/utils';
+---
+<MembreApp title="Idées et problèmes">
+  <div class="ecran" id="ecran" data-api={url('/membre/api/retours')}>
+    <BarreMembre titre="Idées et problèmes" lien={url('/membre/#compte')} label="Retour à l'administration" />
+
+    <main class="corps">
+      <div class="filtres" role="tablist" id="filtres">
+        <button type="button" data-f="ouverts" aria-selected="true">À traiter</button>
+        <button type="button" data-f="regle" aria-selected="false">Réglés</button>
+        <button type="button" data-f="tous" aria-selected="false">Tous</button>
+      </div>
+      <p class="etat" id="etat">Chargement…</p>
+      <ul class="liste" id="liste"></ul>
+
+      <section class="carte zone-mdp">
+        <label for="m-mdp">Mot de passe admin</label>
+        <input id="m-mdp" type="password" autocomplete="current-password" />
+        <button type="button" class="pri" id="m-ok">Afficher</button>
+      </section>
+    </main>
+  </div>
+</MembreApp>
+
+<script>
+  import { champAdmin } from '../../scripts/champ-admin';
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const API = $('ecran').dataset.api!;
+  const mdp = $<HTMLInputElement>('m-mdp');
+  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
+  const esc = (t: unknown) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', ' | ');
+  type R = { id: number; nom: string; email: string; type: string; typeNom: string; texte: string; page: string; appareil: string; statut: string; statutNom: string; reponse: string; cree: string };
+  let tous: R[] = [];
+  let filtre = 'ouverts';
+
+  async function appeler(corps: object) {
+    if (!mdp.value) { $('etat').textContent = 'Indiquez le mot de passe admin en bas de la page.'; return; }
+    const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !d.ok) { $('etat').textContent = d.erreur || 'Impossible pour le moment (pas de réseau ?).'; return; }
+    try { localStorage.setItem('acbt-admin-alertes', mdp.value); } catch { /* privé */ }
+    tous = d.retours;
+    dessiner();
+  }
+
+  function dessiner() {
+    const l = tous.filter((r) => filtre === 'tous' || (filtre === 'regle' ? r.statut === 'regle' : r.statut !== 'regle'));
+    $('etat').textContent = l.length ? '' : filtre === 'ouverts' ? 'Rien à traiter.' : 'Aucun envoi.';
+    $('liste').innerHTML = l.map((r) => `<li class="ret ${r.type}" data-id="${r.id}">
+      <div class="r-tete"><span class="r-type">${esc(r.typeNom)}</span><span class="r-quand">${esc(quand(r.cree))}</span></div>
+      <p class="r-texte">${esc(r.texte)}</p>
+      <p class="r-de">${esc(r.nom || 'Membre')}${r.email ? ` · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}</p>
+      ${r.page ? `<p class="r-meta">Page : ${esc(r.page)}</p>` : ''}
+      ${r.appareil ? `<details class="r-meta"><summary>Appareil</summary>${esc(r.appareil)}</details>` : ''}
+      <label>Réponse au membre <small>(facultatif, visible dans son appli)</small></label>
+      <textarea rows="2" data-rep>${esc(r.reponse || '')}</textarea>
+      <div class="r-statuts">${[['recu', 'Reçu'], ['cours', 'En cours'], ['regle', 'Réglé']].map(([k, n]) => `<button type="button" data-statut="${k}" aria-pressed="${r.statut === k}">${n}</button>`).join('')}</div>
+      <button type="button" class="r-suppr" data-suppr>Supprimer</button>
+    </li>`).join('');
+  }
+
+  $('liste').addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const li = t.closest<HTMLElement>('[data-id]');
+    if (!li) return;
+    const id = Number(li.dataset.id);
+    const s = t.closest<HTMLElement>('[data-statut]');
+    if (s) appeler({ action: 'statut', id, statut: s.dataset.statut, reponse: li.querySelector<HTMLTextAreaElement>('[data-rep]')!.value });
+    if (t.closest('[data-suppr]') && confirm('Supprimer cet envoi ?')) appeler({ action: 'supprimer', id });
+  });
+  $('filtres').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]');
+    if (!b) return;
+    filtre = b.dataset.f!;
+    $('filtres').querySelectorAll('[data-f]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    dessiner();
+  });
+  $('m-ok').addEventListener('click', () => appeler({ action: 'liste' }));
+  if (mdp.value) appeler({ action: 'liste' }); else $('etat').textContent = 'Indiquez le mot de passe admin en bas de la page.';
+</script>
+
+<style>
+  .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
+  .corps { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
+  .filtres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .filtres button { height: 40px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .filtres button[aria-selected="true"] { background: var(--navy); color: #fff; }
+  .etat { margin: 0; color: var(--muted); }
+  .etat:empty { display: none; }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .liste :global(.ret) { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; padding: 14px; }
+  .liste :global(.ret.bug) { border-left-color: var(--bad); }
+  .liste :global(.r-tete) { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; color: var(--muted); }
+  .liste :global(.r-type) { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+  .liste :global(.r-texte) { margin: 8px 0 6px; font-size: 1rem; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  .liste :global(.r-de) { margin: 0; font-weight: 700; font-size: .9rem; }
+  .liste :global(.r-de a) { color: var(--accent-text, var(--accent)); font-weight: 600; }
+  .liste :global(.r-meta) { margin: 4px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+  .liste :global(label) { display: block; margin: 12px 0 5px; font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .liste :global(label small) { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .liste :global(textarea) { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font: inherit; background: var(--surface-2); color: var(--ink); resize: vertical; }
+  .liste :global(.r-statuts) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .liste :global(.r-statuts button) { height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .liste :global(.r-statuts button[aria-pressed="true"]) { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .liste :global(.r-suppr) { display: block; margin: 10px 0 0 auto; border: 0; background: none; color: var(--bad); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+  .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .carte label { display: block; font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 6px; }
+  .carte input { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2); color: var(--ink); box-sizing: border-box; }
+  .pri { width: 100%; min-height: 46px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+</style>

@@ -13,6 +13,14 @@ const essai = !process.env.CF_PAGES;
       <!-- Étape 1 : identifiant et mot de passe -->
       <form class="carte" id="form" novalidate>
         <h1>Connexion</h1>
+        <div class="bio" id="bio" hidden>
+          <button type="button" class="pri bio-btn" id="bio-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.6 1.2 4.4 1.2 6 0" /></svg>
+            <span id="bio-txt">Se connecter avec Face ID</span>
+          </button>
+          <p class="erreur" id="bio-erreur" role="alert" hidden></p>
+          <p class="ou"><span>ou avec le mot de passe</span></p>
+        </div>
         <label for="email">Identifiant ou adresse e-mail</label>
         <div class="champ">
           <input id="email" name="username" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="prenom.nom" />
@@ -115,6 +123,24 @@ const essai = !process.env.CF_PAGES;
   if (new URLSearchParams(location.search).get('fin')) oublierSession();
   if (estConnecte()) suite();
 
+  // Face ID / empreinte : bouton en tête si une clé a été activée sur cet appareil (Compte › Connexion)
+  import('../../scripts/membre-bio').then(async (b) => {
+    if (!b.cleBio() || !(await b.bioPossible())) return;
+    $('bio').hidden = false;
+    $('bio-txt').textContent = `Se connecter avec ${b.nomBio().replace(/^l'/, 'l\u2019')}`;
+    const btn = $('bio-btn') as HTMLButtonElement;
+    btn.addEventListener('click', async () => {
+      montrer($('bio-erreur'), '');
+      btn.disabled = true;
+      const r = await b.connexionBio();
+      btn.disabled = false;
+      if (r === 'ok') { suite(); return; }
+      if (r === 'inconnue') { $('bio').hidden = true; montrer(erreur, 'Face ID / empreinte n\u2019est plus activé pour ce compte : connectez-vous avec le mot de passe.'); return; }
+      montrer($('bio-erreur'), r === 'desactive' ? 'Ce compte est désactivé. Contactez le bureau du club.'
+        : r === 'annule' ? '' : 'Connexion impossible pour le moment. Réessayez, ou utilisez le mot de passe.');
+    });
+  });
+
   const form = $('form') as HTMLFormElement;
   const email = $('email') as HTMLInputElement;
   const mdp = $('mdp') as HTMLInputElement;
@@ -199,6 +225,10 @@ const essai = !process.env.CF_PAGES;
   .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
   .pri { width: 100%; height: 50px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
   .pri:disabled { opacity: .7; cursor: wait; }
+  .bio-btn { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 0; height: 56px; font-size: 1.05rem; }
+  .bio-btn svg { width: 26px; height: 26px; }
+  .ou { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; color: var(--muted); font-size: .82rem; }
+  .ou::before, .ou::after { content: ''; flex: 1; height: 1px; background: var(--line); }
   .aide { font-size: .85rem; color: var(--muted); margin: 12px 0 0; text-align: center; }
   .maquette { font-size: .8rem; color: var(--muted); margin: 10px 0 0; text-align: center; }
   #etape-installer { text-align: center; }

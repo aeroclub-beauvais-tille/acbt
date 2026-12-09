@@ -1,0 +1,279 @@
+---
+// Onglet « Compte » de l'espace membres (onglet du bas) : réglages du membre, et outils admin pour les responsables.
+// Rempli par src/scripts/membre-compte.ts (données : /membre/api/compte, et ce qui est gardé sur l'appareil).
+import { url } from '../lib/utils';
+import club from '../data/club.json';
+
+interface Outil { lien: string; nom: string; desc: string; svg: string }
+interface Props { outilsAdmin: Outil[] }
+const { outilsAdmin } = Astro.props;
+const I = {
+  visage: 'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.6 1.2 4.4 1.2 6 0',
+  bug: 'M8 8h8v6a4 4 0 0 1-8 0zM12 8V5M9 5l1 2M15 5l-1 2M4 12h4M16 12h4M5 18l3-2M19 18l-3-2',
+  idee: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z',
+  ext: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
+  sortie: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+  chev: 'M9 6l6 6-6 6',
+  cad: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
+};
+const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+---
+<section class="panneau cp" id="compte" hidden data-api={url('/membre/api/compte')} data-checklists={url('/membre/checklists/')}>
+  <div class="cp-moi">
+    <span class="cp-avatar" id="cp-avatar">··</span>
+    <div class="cp-moi-t">
+      <h1 id="cp-nom">Mon compte</h1>
+      <p id="cp-ident"></p>
+      <p class="cp-dc" id="cp-derniere"></p>
+    </div>
+  </div>
+  <p class="cp-club" id="cp-club" hidden>Vous êtes connecté avec le mot de passe commun du club. Demandez votre compte personnel au bureau pour régler vos infos, vos échéances et Face ID.</p>
+
+  <div class="cp-grille">
+    <!-- ADMINISTRATION (responsables) : tous les outils de l'ancien onglet Admin -->
+    <section class="cp-bloc cp-admin" data-admin>
+      <h2>Administration</h2>
+      <div class="cp-groupe">
+        {outilsAdmin.map((o) => (
+          <a class="cp-l cp-lien" href={url(o.lien)}>
+            <i class="cp-ico" set:html={svg(o.svg)} />
+            <span class="cp-x"><b>{o.nom}</b><small>{o.desc}</small></span>
+            <i class="cp-chev" set:html={svg(I.chev)} />
+          </a>
+        ))}
+      </div>
+      <button type="button" class="cp-petit" id="adm-sortir">Quitter le mode admin</button>
+    </section>
+
+    <!-- MES INFOS -->
+    <section class="cp-bloc" data-perso>
+      <h2>Mes infos</h2>
+      <form class="cp-groupe" id="cp-infos" novalidate>
+        <div class="cp-l cp-fixe"><span class="cp-lb">Nom</span><span class="cp-v" id="cp-i-nom"></span><i class="cp-cad" set:html={svg(I.cad)} /></div>
+        <div class="cp-l cp-fixe"><span class="cp-lb">Identifiant</span><span class="cp-v" id="cp-i-ident"></span><i class="cp-cad" set:html={svg(I.cad)} /></div>
+        <label class="cp-l"><span class="cp-lb">E-mail</span><input type="email" id="cp-email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" /></label>
+        <label class="cp-l"><span class="cp-lb">Téléphone</span><input type="tel" id="cp-tel" autocomplete="tel" inputmode="tel" placeholder="06 12 34 56 78" /></label>
+        <div class="cp-l cp-save" id="cp-infos-save" hidden><span class="cp-msg" id="cp-infos-msg"></span><button type="submit" class="cp-btn">Enregistrer</button></div>
+      </form>
+      <p class="cp-note">Nom et identifiant : modifiables par l'admin du club.</p>
+    </section>
+
+    <!-- CONNEXION -->
+    <section class="cp-bloc" data-perso>
+      <h2>Connexion</h2>
+      <div class="cp-groupe">
+        <label class="cp-l cp-inter" id="cp-bio-l" hidden><i class="cp-ico" set:html={svg(I.visage)} /><span class="cp-x"><b id="cp-bio-t">Face ID / empreinte</b><small>Se connecter sans mot de passe sur cet appareil</small></span><input type="checkbox" id="cp-bio" /></label>
+        <button type="button" class="cp-l cp-lien" id="cp-mdp"><span class="cp-x"><b>Changer le mot de passe</b></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
+        <button type="button" class="cp-l cp-lien" id="cp-deco-tous"><span class="cp-x"><b>Déconnecter mes autres appareils</b><small id="cp-appareils"></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
+      </div>
+      <p class="cp-note">L'appli se déconnecte chaque nuit à 3h : on se reconnecte en un geste avec Face ID / empreinte.</p>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section class="cp-bloc">
+      <h2>Notifications</h2>
+      <div class="cp-groupe" id="cp-notifs">
+        <div class="cp-l cp-tete"><span class="cp-x"></span><span class="cp-col">Appli</span><span class="cp-col" data-perso>E-mail</span></div>
+        {[
+          ['meteo', 'Alertes météo', 'MAA, LVP'],
+          ['messages', 'Messages du club', ''],
+          ['documents', 'Documents avion', 'Expiration, mise à jour'],
+          ['echeances', 'Mes échéances', 'Licence, médical, SEP'],
+        ].map(([k, t, s]) => (
+          <div class="cp-l cp-notif" data-sujet={k} data-perso={k === 'echeances' ? '' : undefined}>
+            <span class="cp-x"><b>{t}</b>{s && <small>{s}</small>}</span>
+            <input type="checkbox" class="cp-coche" data-canal="app" aria-label={`${t} dans l'appli`} />
+            <input type="checkbox" class="cp-coche" data-canal="mail" data-perso aria-label={`${t} par e-mail`} />
+          </div>
+        ))}
+      </div>
+      <p class="cp-note" id="cp-notif-note"></p>
+    </section>
+
+    <!-- MES ÉCHÉANCES -->
+    <section class="cp-bloc" data-perso>
+      <h2>Mes échéances</h2>
+      <div class="cp-groupe" id="cp-echeances"></div>
+      <p class="cp-note">Rappel un mois avant et le jour même.</p>
+    </section>
+
+    <!-- MES NOTES ATIS -->
+    <section class="cp-bloc">
+      <h2>Mes notes ATIS</h2>
+      <div class="cp-groupe" id="cp-atis"></div>
+    </section>
+
+    <!-- UNE IDÉE, UN PROBLÈME ? -->
+    <section class="cp-bloc">
+      <h2>Une idée, un problème ?</h2>
+      <div class="cp-deux">
+        <button type="button" class="cp-choix" data-retour="bug"><i set:html={svg(I.bug)} /><b>Un bug sur l'appli</b></button>
+        <button type="button" class="cp-choix" data-retour="idee"><i set:html={svg(I.idee)} /><b>Une suggestion</b></button>
+      </div>
+      <div id="cp-envois-bloc" hidden>
+        <h3>Mes envois</h3>
+        <div class="cp-groupe" id="cp-envois"></div>
+      </div>
+    </section>
+
+    <!-- HORS LIGNE -->
+    <section class="cp-bloc">
+      <h2>Hors ligne</h2>
+      <div class="cp-groupe" id="cp-hl"></div>
+    </section>
+
+    <!-- AFFICHAGE -->
+    <section class="cp-bloc">
+      <h2>Affichage</h2>
+      <div class="cp-seg" id="cp-theme" role="radiogroup" aria-label="Thème">
+        <button type="button" role="radio" data-theme-choix="light">Clair</button>
+        <button type="button" role="radio" data-theme-choix="dark">Sombre</button>
+        <button type="button" role="radio" data-theme-choix="auto">Auto</button>
+      </div>
+      <p class="cp-note">Auto : suit le réglage du téléphone.</p>
+    </section>
+
+    <!-- AEROGEST -->
+    <section class="cp-bloc">
+      <h2>Mes vols et réservations</h2>
+      <div class="cp-groupe">
+        <a class="cp-l cp-lien" href={club.aerogest} target="_blank" rel="noopener"><span class="cp-x"><b>Ouvrir Aerogest</b><small>Réservations, heures de vol, compte pilote</small></span><i class="cp-chev" set:html={svg(I.ext)} /></a>
+      </div>
+    </section>
+  </div>
+
+  <button type="button" class="cp-deco" id="deconnexion"><i set:html={svg(I.sortie)} />Se déconnecter</button>
+  <p class="cp-version" id="cp-version"></p>
+</section>
+
+<!-- Fenêtre des réglages (mot de passe, échéance, idée/bug, Face ID) : contenu posé par le script -->
+<dialog class="cp-feuille" id="cp-feuille" aria-labelledby="cp-f-titre">
+  <form method="dialog" id="cp-f-form" novalidate>
+    <div class="cp-f-tete"><h3 id="cp-f-titre"></h3><button type="button" class="cp-f-x" data-fermer aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+    <div class="cp-f-corps" id="cp-f-corps"></div>
+    <p class="cp-f-erreur" id="cp-f-erreur" role="alert" hidden></p>
+    <div class="cp-f-pied" id="cp-f-pied"></div>
+  </form>
+</dialog>
+
+<style is:global>
+  .cp { max-width: 560px; margin: 0 auto; }
+  .cp-moi { display: flex; align-items: center; gap: 14px; margin: 4px 2px 22px; }
+  .cp-avatar { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; font-size: 1.2rem; letter-spacing: .02em; }
+  .cp-moi h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.01em; }
+  .cp-moi p { margin: 1px 0 0; color: var(--muted); font-size: .9rem; }
+  .cp-moi .cp-dc { font-size: .84rem; }
+  .cp-moi p:empty { display: none; }
+  .cp-club { margin: -8px 0 20px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--ink); font-size: .9rem; }
+  html.cp-sans-compte .cp [data-perso] { display: none !important; }
+
+  .cp-bloc { margin: 0 0 22px; break-inside: avoid; }
+  .cp h2 { margin: 0 0 8px 4px; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .cp h3 { margin: 16px 0 8px 4px; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .cp-note { margin: 7px 4px 0; color: var(--muted); font-size: .82rem; }
+  .cp-note:empty { display: none; }
+
+  .cp-groupe { display: block; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .cp-groupe:empty { display: none; }
+  .cp-l { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 9px 14px; text-decoration: none; color: var(--ink); box-sizing: border-box; border: 0; background: none; font: inherit; text-align: left; }
+  .cp-l + .cp-l, .cp-l[hidden] + .cp-l { border-top: 1px solid var(--line); }
+  .cp-groupe > .cp-l:first-child, .cp-groupe > [hidden] + .cp-l:first-of-type { border-top: 0; }
+  .cp-lien { cursor: pointer; }
+  .cp-lien:active { background: var(--surface-2); }
+  .cp-x { flex: 1; min-width: 0; }
+  .cp-x b { display: block; font-size: .98rem; font-weight: 700; }
+  .cp-x small { display: block; color: var(--muted); font-size: .83rem; margin-top: 1px; }
+  .cp-lb { flex: none; width: 96px; color: var(--muted); font-size: .9rem; font-weight: 600; }
+  .cp-v { flex: 1; min-width: 0; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+  .cp-l input[type="email"], .cp-l input[type="tel"] { flex: 1; min-width: 0; height: 34px; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--accent-text, var(--accent)); background: transparent; outline: none; }
+  .cp i { display: inline-grid; place-items: center; font-style: normal; }
+  .cp i svg { width: 100%; height: 100%; }
+  .cp-cad { width: 16px; height: 16px; color: var(--muted); flex: none; }
+  .cp-chev { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .cp-ico { width: 24px; height: 24px; color: var(--accent); flex: none; }
+  .cp-save { justify-content: flex-end; }
+  .cp-msg { flex: 1; color: var(--muted); font-size: .85rem; }
+  .cp-msg.err { color: var(--bad); }
+  .cp-btn { border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: .92rem; padding: 9px 16px; cursor: pointer; }
+  .cp-btn:disabled { opacity: .6; }
+
+  .cp-inter input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 99px; background: var(--line); cursor: pointer; transition: background .15s; }
+  .cp-inter input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(14,26,43,.3); transition: transform .15s; }
+  .cp-inter input:checked { background: var(--accent); }
+  .cp-inter input:checked::after { transform: translateX(20px); }
+  .cp-inter input:disabled { opacity: .6; }
+
+  .cp-tete { min-height: 34px; padding-block: 6px; background: var(--surface-2); }
+  .cp-col { flex: none; width: 52px; text-align: center; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .cp-coche { appearance: none; -webkit-appearance: none; flex: none; width: 26px; height: 26px; margin: 0 13px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+  .cp-coche:checked { background: var(--accent); border-color: var(--accent); }
+  .cp-coche:checked::after { content: ''; width: 6px; height: 11px; border: solid var(--accent-ink, #fff); border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+  .cp-coche:disabled { opacity: .45; cursor: default; }
+
+  .cp-pas, .cp-st { flex: none; font-size: .78rem; font-weight: 800; padding: 4px 9px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+  .cp-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
+  .cp-warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn-line); }
+  .cp-bad { color: var(--bad); background: var(--bad-bg); border-color: var(--bad-line); }
+  .cp-vide { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
+  .cp-st-recu { color: var(--muted); background: var(--surface-2); border-color: var(--line); }
+  .cp-st-cours { color: var(--accent-text, var(--accent)); background: var(--accent-soft); border-color: var(--accent-line); }
+  .cp-st-regle { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
+  .cp-ajout .cp-x b { color: var(--accent-text, var(--accent)); }
+  .cp-envoi .cp-rep { display: block; margin-top: 4px; color: var(--ink-2); font-size: .86rem; }
+
+  .cp-lettre { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--navy); color: #fff; font-weight: 800; font-size: 1.15rem; }
+
+  .cp-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cp-choix { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+  .cp-choix i { width: 28px; height: 28px; color: var(--accent); }
+  .cp-choix b { font-size: .95rem; }
+  .cp-choix:active { background: var(--surface-2); }
+
+  .cp-jauge { min-height: 0; padding-top: 0; border-top: 0 !important; }
+  .cp-jauge span { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--line); }
+  .cp-jauge span i { display: block; height: 100%; background: var(--accent); }
+  .cp-doc { min-height: 46px; }
+  .cp-doc .cp-x b { font-weight: 600; font-size: .93rem; }
+  .cp-retirer { flex: none; border: 0; background: none; color: var(--bad); font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; padding: 6px 0; }
+
+  .cp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .cp-seg button { height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+  .cp-seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+
+  .cp-petit { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; padding: 6px; }
+  .cp-deco { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin: 4px 0 0; border: 1px solid var(--bad-line); border-radius: 14px; background: var(--surface); color: var(--bad); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .cp-deco i { width: 20px; height: 20px; }
+  .cp-version { text-align: center; color: var(--muted); font-size: .75rem; margin: 12px 0 0; }
+
+  @media (min-width: 900px) {
+    .cp { max-width: 980px; }
+    .cp-grille { columns: 2; column-gap: 24px; }
+    .cp-deco { max-width: 466px; }
+  }
+
+  /* Fenêtre des réglages : feuille en bas sur téléphone, centrée sur tablette/PC */
+  .cp-feuille { width: min(460px, 100vw); max-width: 100vw; max-height: calc(100dvh - 30px); margin: auto auto 0; border: 0; border-radius: 20px 20px 0 0; padding: 0; background: var(--surface); color: var(--ink); box-shadow: 0 -10px 40px rgba(14,26,43,.25); }
+  @media (min-width: 600px) { .cp-feuille { margin: auto; border-radius: 20px; } }
+  .cp-feuille::backdrop { background: rgba(14,26,43,.5); }
+  .cp-feuille form { display: flex; flex-direction: column; max-height: calc(100dvh - 30px); }
+  .cp-f-tete { display: flex; align-items: center; gap: 10px; padding: 16px 18px 8px; }
+  .cp-f-tete h3 { flex: 1; margin: 0; font-size: 1.2rem; }
+  .cp-f-x { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .cp-f-x svg { width: 18px; height: 18px; }
+  .cp-f-corps { padding: 4px 18px 6px; overflow-y: auto; display: grid; gap: 6px; }
+  .cp-f-corps p { margin: 0 0 6px; color: var(--ink-2); }
+  .cp-f-corps label { font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-top: 8px; }
+  .cp-f-corps input, .cp-f-corps textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 0 13px; height: 48px; font: inherit; font-size: 1.02rem; background: var(--surface-2); color: var(--ink); }
+  .cp-f-corps textarea { height: auto; min-height: 130px; padding: 12px 13px; resize: vertical; }
+  .cp-f-corps input:focus, .cp-f-corps textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .cp-f-corps small { color: var(--muted); font-size: .82rem; }
+  .cp-f-bio { display: grid; place-items: center; width: 68px; height: 68px; margin: 4px auto 8px; border-radius: 18px; background: var(--accent-soft); color: var(--accent); }
+  .cp-f-bio svg { width: 40px; height: 40px; }
+  .cp-f-centre { text-align: center; }
+  .cp-f-erreur { margin: 8px 18px 0; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; font-size: .9rem; }
+  .cp-f-pied { display: grid; gap: 8px; padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .cp-f-pied .cp-f-pri { height: 50px; border: 0; border-radius: 12px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .cp-f-pied .cp-f-pri:disabled { opacity: .65; cursor: wait; }
+  .cp-f-pied .cp-f-sec { height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+  .cp-f-pied .cp-f-danger { color: var(--bad); }
+</style>

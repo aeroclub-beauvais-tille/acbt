@@ -243,3 +243,17 @@ export function horsLigneChoisis() {
   addEventListener('online', passer);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') passer(); });
 }
+
+/** Documents gardés sur cet appareil (onglet Compte › Hors ligne). */
+export const listeHorsLigne = () => Object.entries(lireChoix()).map(([id, c]) => ({ id, ...c }));
+
+/** Retire un document gardé (depuis Compte › Hors ligne) ; l'icône du document repasse en flèche. */
+export async function retirerHorsLigne(id: string) {
+  const choix = lireChoix();
+  const c = choix[id];
+  if (!c) return;
+  delete choix[id];
+  ecrireChoix(choix);
+  await oublierFichier(c.url);
+  majBoutons(id);
+}

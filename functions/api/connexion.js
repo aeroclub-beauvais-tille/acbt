@@ -7,6 +7,7 @@
 // La session est rangée dans la base (cookie valable un an) : désactiver un membre le déconnecte partout.
 import { jeton, poserCookie, egal } from '../_session.js';
 import { estAdmin } from '../_alertes.js';
+import { tablesCompte, nomAppareil } from '../_compte.js';
 import { tablesComptes, mdpCommunActif, ouvrirSession, hacher, chercherMembre, noterPassage, creerCleAdmin } from '../_comptes.js';
 
 const json = (corps, status = 200, cookie) => new Response(JSON.stringify(corps), {
@@ -29,10 +30,10 @@ export async function onRequestPost({ request, env }) {
   try { ({ identifiant = '', motDePasse = '' } = await request.json()); } catch { /* formulaire vide */ }
   motDePasse = String(motDePasse);
   const saisie = String(identifiant || '').trim();
-  if (env.DB) await tablesComptes(env.DB);
+  if (env.DB) await tablesCompte(env.DB);
 
   // Sans base (cas de secours) : l'ancien fonctionnement, cookie = empreinte du mot de passe commun
-  const ouvrir = async (membre) => (env.DB ? ouvrirSession(env, membre) : jeton(env.MOT_DE_PASSE_MEMBRES));
+  const ouvrir = async (membre) => (env.DB ? ouvrirSession(env, membre, nomAppareil(request)) : jeton(env.MOT_DE_PASSE_MEMBRES));
 
   if (saisie) {
     if (!env.DB) return json({ ok: false }, 401);
@@ -43,7 +44,7 @@ export async function onRequestPost({ request, env }) {
     await noterPassage(env.DB, m.id);
     // Compte « Administrateur » : l'onglet Admin apparaît, avec une clé propre au compte à la place du mot de passe admin
     const admin = m.role === 'admin' ? { admin: true, cleAdmin: await creerCleAdmin(env, m.id) } : {};
-    return json({ ok: true, prenom: m.prenom || '', nom: m.nom || '', ...admin }, 200, poserCookie(await ouvrir(m.id)));
+    return json({ ok: true, compte: true, prenom: m.prenom || '', nom: m.nom || '', ...admin }, 200, poserCookie(await ouvrir(m.id)));
   }
   // Le mot de passe admin ouvre aussi l'espace membre, et fait apparaître l'onglet Admin sur l'appareil
   if (await estAdmin(env, motDePasse)) {

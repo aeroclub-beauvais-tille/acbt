@@ -4,6 +4,7 @@
 //   PUT    { id, titre, texte, auteur, important, jours, tv, push, motDePasse } → modifie un message publié
 //          (jours = -1 : fin d'affichage TV inchangée ; push : renvoie la notification)
 //   DELETE { id, motDePasse }             → retire un message (mot de passe admin)
+import { mailerAbonnes } from '../../_compte.js';
 import { estAdmin, json, noterEnvoi, pousser, tablesAlertes } from '../../_alertes.js';
 import { lireMessages, tableMessages } from '../../_messages.js';
 import { session } from '../../_comptes.js';
@@ -45,6 +46,8 @@ export async function onRequestPost({ request, env }) {
     await noterEnvoi(env.DB, { type: 'message', id });
     const details = await pousser(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}`, ...(d.important ? { important: true } : {}) });
     envoyes = details.filter((x) => x.ok).length;
+    // Par e-mail aussi, pour les membres qui l'ont choisi (Compte › Notifications)
+    await mailerAbonnes(env, new URL(request.url).origin, 'messages', { titre, texte: texte || 'Message du club', lien: `/membre/?notif=m${id}` });
   }
   return json({ ok: true, id, envoyes });
 }
