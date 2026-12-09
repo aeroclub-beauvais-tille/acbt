@@ -404,7 +404,7 @@ function reservations() {
   const ja = minutesParis(e.jourAero), na = minutesParis(e.nuitAero);
   const avions = triAvions(D?.flotte?.avions ?? []);
   // Instructeurs : seulement ceux qui ont un vol ou une présence aujourd'hui sur Aerogest
-  const instr = (D?.flotte?.instructeurs ?? []).map((i) => ({ ...i, creneaux: i.creneaux.filter((c) => String(c.debut).slice(0, 8) <= auj && String(c.fin).slice(0, 8) >= auj) })).filter((i) => i.creneaux.length);
+  const instr = (D?.flotte?.instructeurs ?? []).map((i) => ({ ...i, creneaux: i.creneaux.filter((c) => String(c.debut).slice(0, 8) <= auj && String(c.fin).slice(0, 8) >= auj) })).filter((i) => i.creneaux.some((c) => !c.indispo)); // indisponible toute la journée (aucune dispo ni vol) : ligne masquée
   const duJour = (j: string) => avions.flatMap((a) => (a.jour ?? []).filter((r) => r.debut.slice(0, 8) === j).map((r) => ({ ...r, immat: a.immat })))
     .sort((x, y) => x.debut.localeCompare(y.debut));
   const jour = duJour(auj);
