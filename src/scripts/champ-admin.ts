@@ -1,33 +1,24 @@
-// Champ « Mot de passe admin » des pages d'administration.
-// Quand l'admin s'est connecté avec son compte, l'appli garde sur l'appareil une clé admin
-// (« cle.… », longue) à la place du mot de passe. On ne l'affiche pas en points (trompeur) :
-// le champ est remplacé par « Connecté en admin », avec un bouton pour saisir un mot de passe.
-export function champAdmin(input: HTMLInputElement) {
-  if (!input.value.startsWith('cle.')) return;
+// Champ « Mot de passe admin » des pages d'administration : il ne s'affiche jamais (Hugo, 09/12/2026).
+// Un administrateur a sur son appareil sa clé admin (« cle.… », remise à la connexion avec son compte),
+// ou l'ancien mot de passe admin : le champ, caché, la contient et part avec chaque action.
+// Sans droits admin :
+//   - page en consultation (ex. Alertes météo) : html.sans-admin, les boutons d'action sont masqués par la page ;
+//   - autre page admin : retour à l'onglet Compte.
+import { url } from '../lib/utils';
+
+export const estAdminIci = () => { try { return !!localStorage.getItem('acbt-admin-alertes'); } catch { return false; } };
+
+export function champAdmin(input: HTMLInputElement, o: { consultation?: boolean } = {}) {
+  if (!input.value) { try { input.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ } }
   const label = document.querySelector<HTMLElement>(`label[for="${input.id}"]`);
-  let nom = '';
-  try { nom = localStorage.getItem('acbt-pilot') || ''; } catch { /* privé */ }
-  const bloc = document.createElement('div');
-  bloc.className = 'admin-connecte';
-  bloc.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 6px;padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2, var(--surface));color:var(--ink);font-size:.92rem';
-  const txt = document.createElement('span');
-  txt.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px;color:var(--navy, #0b2d52)"><path d="M20 6 9 17l-5-5"/></svg>';
-  const b = document.createElement('b');
-  b.textContent = nom ? `Connecté en admin (${nom})` : 'Connecté en admin avec votre compte';
-  txt.append(b);
-  const autre = document.createElement('button');
-  autre.type = 'button';
-  autre.textContent = 'Saisir le mot de passe';
-  autre.style.cssText = 'background:none;border:0;padding:4px 0;font:inherit;font-size:.85rem;color:var(--accent, #1d5fa8);text-decoration:underline;cursor:pointer';
-  autre.addEventListener('click', () => {
-    input.value = '';
-    bloc.remove();
-    if (label) label.hidden = false;
-    input.hidden = false;
-    input.focus();
-  });
-  bloc.append(txt, autre);
-  if (label) label.hidden = true;
   input.hidden = true;
-  input.after(bloc);
+  if (label) label.hidden = true;
+  // Carte qui ne servait qu'au mot de passe (et à son bouton) : cachée aussi
+  const carte = input.closest<HTMLElement>('.zone-mdp, #z-mdp');
+  const admin = !!input.value;
+  if (carte && (!admin || !carte.querySelector('.erreur, .ok, .note'))) carte.hidden = true;
+  if (admin) return true;
+  document.documentElement.classList.add('sans-admin');
+  if (!o.consultation) location.replace(url('/membre/#compte'));
+  return false;
 }

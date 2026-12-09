@@ -51,7 +51,7 @@ export function lirePrefs(texte) {
 
 // --- Échéances : licence, visite médicale, SEP (toujours présentes), et aide-mémoire du membre
 export const ECHEANCES0 = [
-  { id: 'licence', titre: 'Licence', fin: '', fixe: true },
+  { id: 'licence', titre: 'Licence FFA', fin: '', fixe: true },
   { id: 'medical', titre: 'Visite médicale', fin: '', fixe: true },
   { id: 'sep', titre: 'SEP (prorogation)', fin: '', fixe: true },
 ];
@@ -60,7 +60,7 @@ export function lireEcheances(texte) {
   try { l = JSON.parse(texte || '[]'); } catch { /* illisible */ }
   if (!Array.isArray(l)) l = [];
   const parId = new Map(l.map((e) => [e.id, e]));
-  const fixes = ECHEANCES0.map((e) => ({ ...e, ...(parId.get(e.id) || {}), fixe: true, titre: (parId.get(e.id)?.titre || e.titre) }));
+  const fixes = ECHEANCES0.map((e) => ({ ...e, ...(parId.get(e.id) || {}), fixe: true, titre: e.titre }));
   const perso = l.filter((e) => !ECHEANCES0.some((f) => f.id === e.id)).map((e) => ({ ...e, fixe: false }));
   return [...fixes, ...perso];
 }
