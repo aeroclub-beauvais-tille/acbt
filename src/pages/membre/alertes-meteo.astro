@@ -1,12 +1,12 @@
 ---
-// Alertes météo (admin) : voir les MAA et la LVP reçus par mail sur meteo@acbt60.fr, et les arrêter à la main.
+// Alertes météo : tous les membres voient les MAA et la LVP (consultation) ; les admins peuvent aussi les arrêter à la main (reçus par mail sur meteo@acbt60.fr).
 import MembreApp from '../../layouts/MembreApp.astro';
 import BarreMembre from '../../components/BarreMembre.astro';
 import { url } from '../../lib/utils';
 ---
 <MembreApp title="Alertes météo">
   <div class="ecran" id="ecran" data-api={url('/membre/api/alertes-meteo')}>
-    <BarreMembre titre="Alertes météo" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
+    <BarreMembre titre="Alertes météo" lien={url('/membre/#compte/admin')} label="Retour" />
 
     <main class="corps">
       <section class="carte zone-lvp">
@@ -41,8 +41,9 @@ import { url } from '../../lib/utils';
   type Maa = { id: string; numero: string | null; motif: string | null; debut: string | null; fin: string | null };
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const lt = (d: string | null) => (d ? new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }) + ' LT' : '…');
-  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
-  champAdmin(mdp);
+  // Membres : consultation seule (pas de boutons Arrêter / Désactiver), retour vers Compte
+  const admin = champAdmin(mdp, { consultation: true });
+  if (!admin) document.querySelectorAll<HTMLAnchorElement>('a.bm-marque, a.retour').forEach((a) => { a.href = a.href.replace(/#compte\/admin$/, '#compte'); });
   const montrer = (el: HTMLElement, t: string) => { el.textContent = t; el.hidden = !t; };
 
   async function charger() {
@@ -55,11 +56,11 @@ import { url } from '../../lib/utils';
       liste.innerHTML = l.map((m) => {
         const on = m.debut && Date.parse(m.debut) <= n;
         return `<li class="msg${on ? ' imp' : ''}"><div class="tags"><span class="tag">MAA n°${esc(m.numero || '—')}</span><span class="tag">${on ? 'En cours' : 'À venir'}</span></div><b>${esc(m.motif || 'Alerte météo')}</b>
-          <div class="pied"><span>${lt(m.debut)} → ${lt(m.fin)}</span><button type="button" data-id="${esc(m.id)}">Arrêter</button></div></li>`;
+          <div class="pied"><span>${lt(m.debut)} → ${lt(m.fin)}</span>${admin ? `<button type="button" data-id="${esc(m.id)}">Arrêter</button>` : ''}</div></li>`;
       }).join('');
       const lvp = d.lvp;
       $('lvp-etat').textContent = lvp == null ? 'État LVP indisponible.' : lvp.actif ? `${lvp.type || 'LVP'} en cours depuis ${lt(lvp.depuis)}.` : 'Pas de LVP en cours.';
-      $('lvp-off').hidden = !lvp?.actif;
+      $('lvp-off').hidden = !admin || !lvp?.actif;
     } catch { etat.hidden = false; etat.textContent = 'Impossible de charger les alertes (pas de réseau ?).'; }
   }
 
@@ -118,6 +119,9 @@ import { url } from '../../lib/utils';
   .sec { width: 100%; min-height: 46px; margin-top: 8px; border: 1px solid var(--bad); border-radius: 10px; background: transparent; color: var(--bad); font: inherit; font-weight: 800; cursor: pointer; }
   .sec:disabled { opacity: .6; cursor: wait; }
   .note { margin-top: 12px; font-size: .84rem; }
+  /* Le mot de passe n'est plus jamais affiché : la carte ne garde que les messages, sans cadre */
+  .zone-mdp { background: none; border: 0; padding: 0 4px !important; }
+  .zone-mdp .note { margin-top: 0; }
   #lvp-etat { margin: 4px 0 0; color: var(--ink); font-weight: 650; }
   .etat { margin: 0; color: var(--muted); }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }

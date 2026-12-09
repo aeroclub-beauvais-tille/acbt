@@ -128,7 +128,7 @@ export function compte() {
     const r = (k: string, t: string) => { const el = sec.querySelector<HTMLElement>(`[data-resume="${k}"]`); if (el) el.textContent = t; };
     const c = E?.compte;
     r('infos', c?.email || '');
-    r('connexion', bio.cleBio() ? `${nomBio()} activé` : 'Mot de passe');
+    r('connexion', bio.cleBio() ? `${nomBio()} ${nomBio() === 'Empreinte' ? 'activée' : 'activé'}` : 'Mot de passe');
     const n = appareil?.actif ? Object.values(appareil.sujets).filter(Boolean).length : 0;
     r('notifications', appareil && !appareil.possible ? 'Installez l\'appli pour les recevoir' : n ? `${n} sujet${n > 1 ? 's' : ''} sur cet appareil` : 'Désactivées sur cet appareil');
     const ech = E?.echeances || [];
