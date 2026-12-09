@@ -82,7 +82,7 @@ async function abonnement() {
 }
 
 // Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
-// en bas, « Choisir mes notifications » ouvre les réglages de ce téléphone.
+// les sujets se choisissent dans Compte › Notifications.
 type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
 interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean; important?: boolean }
 const CHOIX = 'acbt-notif-sujets';
@@ -125,10 +125,9 @@ async function cloche(bouton: HTMLButtonElement) {
 
   // Historique
   const liste = hist.querySelector<HTMLElement>('#nh-liste')!;
-  const reglerBtn = hist.querySelector<HTMLButtonElement>('#nh-regler')!;
+  // « Choisir mes notifications » retiré de la cloche (doublon avec Compte › Notifications, Hugo 09/12)
   const pasPush = hist.querySelector<HTMLElement>('#nh-pas-push')!;
   const effacerBtn = hist.querySelector<HTMLButtonElement>('#nh-effacer')!;
-  reglerBtn.hidden = !a;
   pasPush.hidden = !!a;
   let notifs: Notif[] = [];
   const charger = async () => {
@@ -253,7 +252,6 @@ async function cloche(bouton: HTMLButtonElement) {
     fermerBtn.textContent = premier ? 'Plus tard' : 'Fermer';
     dlg.showModal();
   };
-  reglerBtn.addEventListener('click', () => ouvrirChoix());
   fermerBtn.addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
