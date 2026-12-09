@@ -197,6 +197,12 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-dlg div { display: flex; gap: 10px; }
   .ql-dlg button { flex: 1; height: 50px; border-radius: 10px; font-weight: 800; background: #1d3657 !important; }
   .ql-dlg button.go { background: var(--rouge) !important; color: #fff !important; }
+  .ql-choix { max-width: 520px; }
+  .ql-choix > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .ql-choix > div button { height: auto; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--ciel) !important; color: #04182e !important; }
+  .ql-choix > div button b { font-size: 22px; letter-spacing: .5px; }
+  .ql-choix > div button small { font-size: 13px; font-weight: 700; opacity: .8; }
+  .ql-dlg .ql-choix-x { width: 100%; margin-top: 12px; }
   .ql-dlg button.bleu { background: var(--ciel) !important; color: #04182e !important; }
   .ql-pdlg { display: flex; flex-direction: column; gap: 12px; }
   .ql-pdlg p { margin: 0; }

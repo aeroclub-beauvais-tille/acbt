@@ -64,6 +64,8 @@ export function demarrer() {
   // Ouvert depuis Compte › Mes notes ATIS : ?atis=<numéro> (cet ATIS en grand) ou ?atis=tout (le bloc-notes)
   const atisDemande = q.get('atis');
   if (atisDemande) { etat.onglet = 'atis' as Onglet; if (/^\d+$/.test(atisDemande)) vueAtis = Number(atisDemande); }
+  // À chaque ouverture, l'avion est redemandé (aucun choisi d'avance) : on ne part pas sur la checklist d'un autre avion
+  let choixAvion = !atisDemande && D.avions.length > 1;
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];
@@ -116,6 +118,7 @@ export function demarrer() {
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${tr(l)}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
     ${vueAtis && enAtis ? fiche() : ''}
+    ${choixAvion ? `<div class="ql-voile"><div class="ql-dlg ql-choix" role="dialog"><p>${T('Quel avion ?', 'Which aircraft?')}</p><div>${D.avions.map((x) => `<button data-a="avion-choix" data-v="${x.im}"><b>${esc(x.im)}</b><small>${esc(x.type)}</small></button>`).join('')}</div><button class="ql-choix-x" data-a="fermer">${T('Fermer', 'Close')}</button></div></div>` : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${esc(confirmer.bouton || T('Effacer', 'Clear'))}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
@@ -372,7 +375,9 @@ export function demarrer() {
       case 'p-arreter': arreter(); break;
       case 'theme': etat.clair = !etat.clair; break;
       case 'menu': menuOuvert = !menuOuvert; break;
+      case 'avion-choix':
       case 'avion':
+        choixAvion = false;
         etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
         history.replaceState(null, '', location.pathname + '?avion=' + encodeURIComponent(v));
         break;
@@ -496,7 +501,7 @@ export function demarrer() {
   });
   // Clavier physique (ordinateur) dans l'onglet ATIS
   addEventListener('keydown', (e) => {
-    if (etat.onglet !== 'atis' || confirmer || fenetrePartage || vueAtis) return;
+    if (etat.onglet !== 'atis' || choixAvion || confirmer || fenetrePartage || vueAtis) return;
     const k = e.key;
     if (/^[0-9]$/.test(k) && !LETTRES.has(A.act)) touche(k);
     else if (/^[a-z]$/i.test(k) && LETTRES.has(A.act)) touche(k.toUpperCase());
@@ -657,6 +662,8 @@ export function demarrer() {
   const verifierJour = () => { if (nouveauJour()) { menuCl = pasCommencee(etat.onglet); rendre(); } };
   setInterval(verifierJour, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierJour(); });
+  // Retour sur la page par « précédent » (page gardée en mémoire) : on redemande aussi l'avion
+  addEventListener('pageshow', (e) => { if (e.persisted && D.avions.length > 1 && !atisDemande) { choixAvion = true; menuOuvert = false; rendre(); } });
 
   menuCl = pasCommencee(etat.onglet);
   rendre();
