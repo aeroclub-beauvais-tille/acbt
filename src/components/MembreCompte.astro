@@ -42,23 +42,27 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
 
   <!-- MENU (comme les Réglages du téléphone) : chaque rubrique ouvre son écran -->
   <nav class="cp-menu" id="cp-menu" aria-label="Compte">
-    <div class="cp-groupe">
+    <div class="cp-pile">
+    <div class="cp-groupe" style="order:1">
       {[['infos', I.infos, 'Mes infos', true], ['connexion', I.cle, 'Connexion', true], ['notifications', I.cloche, 'Notifications', false]].map(([v, d, t, perso]) => (
         <button type="button" class="cp-l cp-lien cp-m" data-aller={v} data-perso={perso ? '' : undefined}><i class="cp-ico" set:html={svg(d as string)} /><span class="cp-x"><b>{t}</b><small data-resume={v}></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
       ))}
     </div>
-    <div class="cp-groupe">
-      {[['echeances', I.cal, 'Mes échéances', true], ['atis', I.atis, 'Mes notes ATIS', false], ['horsligne', I.hl, 'Documents hors ligne', false], ['affichage', I.theme, 'Affichage', false]].map(([v, d, t, perso]) => (
-        <button type="button" class="cp-l cp-lien cp-m" data-aller={v} data-perso={perso ? '' : undefined}><i class="cp-ico" set:html={svg(d as string)} /><span class="cp-x"><b>{t}</b><small data-resume={v}></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
-      ))}
-    </div>
-    <div class="cp-groupe">
+    <div class="cp-groupe" style="order:3">
       <a class="cp-l cp-lien cp-m" href={url('/membre/alertes-meteo/')}><i class="cp-ico" set:html={svg(I.alerte)} /><span class="cp-x"><b>Alertes météo</b><small>MAA et LVP en cours ou à venir</small></span><i class="cp-chev" set:html={svg(I.chev)} /></a>
       <button type="button" class="cp-l cp-lien cp-m" data-aller="idee"><i class="cp-ico" set:html={svg(I.idee)} /><span class="cp-x"><b>Une idée, un problème ?</b><small data-resume="idee"></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
       <a class="cp-l cp-lien cp-m" href={club.aerogest} target="_blank" rel="noopener"><i class="cp-ico" set:html={svg(I.avion)} /><span class="cp-x"><b>Mes vols et réservations</b><small>Aerogest</small></span><i class="cp-chev" set:html={svg(I.ext)} /></a>
     </div>
-    <div class="cp-groupe" data-admin>
+    </div>
+    <div class="cp-pile">
+    <div class="cp-groupe" style="order:2">
+      {[['echeances', I.cal, 'Mes échéances', true], ['atis', I.atis, 'Mes notes ATIS', false], ['horsligne', I.hl, 'Documents hors ligne', false], ['affichage', I.theme, 'Affichage', false]].map(([v, d, t, perso]) => (
+        <button type="button" class="cp-l cp-lien cp-m" data-aller={v} data-perso={perso ? '' : undefined}><i class="cp-ico" set:html={svg(d as string)} /><span class="cp-x"><b>{t}</b><small data-resume={v}></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
+      ))}
+    </div>
+    <div class="cp-groupe" style="order:4" data-admin>
       <button type="button" class="cp-l cp-lien cp-m" data-aller="admin"><i class="cp-ico" set:html={svg(I.bouclier)} /><span class="cp-x"><b>Administration</b><small>{outilsAdmin.length} outils</small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
+    </div>
     </div>
   </nav>
 
@@ -210,6 +214,8 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
   .cp-bloc { margin: 0 0 22px; }
   .cp-bloc > h2 { display: none; }
   .cp-menu { display: grid; gap: 18px; margin-bottom: 22px; }
+  /* Téléphone : une seule colonne, rubriques dans l'ordre (order) ; tablette/PC : 2 colonnes indépendantes */
+  .cp-pile { display: contents; }
   .cp-m { min-height: 56px; }
   .cp-m .cp-x small:empty { display: none; }
   .cp-vue-tete { margin: -4px 0 16px; }
@@ -294,8 +300,15 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
   .cp-deco i { width: 20px; height: 20px; }
   .cp-version { text-align: center; color: var(--muted); font-size: .75rem; margin: 12px 0 0; }
 
+  /* Tablette / PC : toute la largeur, comme les autres onglets (Hugo 09/12) ; rubriques en 2 colonnes */
   @media (min-width: 900px) {
-    .cp { max-width: 640px; }
+    .cp { max-width: none; }
+    .cp-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    .cp-pile { display: grid; gap: 20px; align-content: start; }
+    .cp-pile > .cp-groupe { order: 0 !important; }
+    .cp-deco { max-width: 420px; margin-inline: auto; }
+    /* Une rubrique ouverte : colonne lisible au centre */
+    .cp.en-vue { max-width: 820px; }
   }
 
   /* Fenêtre des réglages : feuille en bas sur téléphone, centrée sur tablette/PC */
