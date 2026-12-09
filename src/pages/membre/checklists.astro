@@ -57,6 +57,9 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   html:has(.ql:not(.clair)), html:has(.ql:not(.clair)) body { background: #0b0e13; }
   html:has(.ql:not(.clair)) { --anti-flou: #0b0e13; }
   html:has(.ql) { --anti-flou: #082B50; --anti-flou-h: 7px; }
+  /* Fenêtre ouverte : la bande du haut est assombrie comme le bandeau sous le voile (sinon elle ressort en bleu plus clair) */
+  html:has(.ql.clair .ql-voile) { --anti-flou: #031120; }
+  html:has(.ql:not(.clair) .ql-voile) { --anti-flou: #040608; }
   .ql-haut { display: flex; align-items: center; gap: 8px; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top, 0px)); background: var(--marine); color: #fff; flex: none; }
   .ql-avw { position: relative; flex: none; }
   .ql-avion { white-space: nowrap; display: flex; flex-direction: column; align-items: flex-start; background: rgba(255,255,255,.1); border-radius: 8px; padding: 5px 12px; line-height: 1.15; min-width: 112px; }
@@ -384,6 +387,7 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql.clair .ql-pin { background: #f4f6f8; border-color: #cfd8e1; }
   .ql.clair .ql-perr { color: #b3261e; }
   .ql.clair .ql-dlg button.bleu { background: var(--ciel) !important; }
+  .ql.clair .ql-dlg button.go { background: var(--rouge) !important; color: #fff !important; }
   .ql.clair .qa { background: #eef1f4; }
   .ql.clair .qa-pan { background: #fff; border-color: #d5dce2; }
   .ql.clair .qa-pan h3, .ql.clair .qa-f > label, .ql.clair .qa-rcc em, .ql.clair .qa-box .u, .ql.clair .qa-c small { color: #5d6b78; }
