@@ -96,6 +96,55 @@ export function compte() {
   let page = location.hash.replace('#', '') || 'accueil';
   addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h && h !== 'compte') page = h; });
 
+  /* ---------- Menu et rubriques (#compte/<rubrique> : le retour du téléphone revient au menu) ---------- */
+  const TITRES: Record<string, string> = { infos: 'Mes infos', connexion: 'Connexion', notifications: 'Notifications', echeances: 'Mes échéances', atis: 'Mes notes ATIS', horsligne: 'Documents hors ligne', affichage: 'Affichage', idee: 'Une idée, un problème ?', admin: 'Administration' };
+  const vueDe = () => { const v = location.hash.slice(1).split('/')[1] || ''; return TITRES[v] ? v : ''; };
+  function afficherVue() {
+    if (!location.hash.startsWith('#compte') && !location.hash.startsWith('#admin')) return;
+    const v = vueDe();
+    sec.classList.toggle('en-vue', !!v);
+    $('cp-menu').hidden = !!v;
+    $('cp-vue-tete').hidden = !v;
+    $('cp-vue-titre').textContent = TITRES[v] || '';
+    sec.querySelectorAll<HTMLElement>('.cp-bloc[data-vue]').forEach((b) => { b.hidden = b.dataset.vue !== v; });
+    resumes();
+    scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }
+  $('cp-menu').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-aller]');
+    if (!b) return;
+    history.pushState({ cpVue: 1 }, '', `#compte/${b.dataset.aller}`);
+    afficherVue();
+  });
+  $('cp-retour').addEventListener('click', () => {
+    if (history.state?.cpVue) history.back();
+    else { history.replaceState(null, '', '#compte'); afficherVue(); }
+  });
+  addEventListener('popstate', afficherVue);
+  // Toucher l'onglet Compte depuis une rubrique : retour au menu
+  document.querySelector('[data-onglet="compte"]')?.addEventListener('click', () => setTimeout(afficherVue));
+
+  function resumes() {
+    const r = (k: string, t: string) => { const el = sec.querySelector<HTMLElement>(`[data-resume="${k}"]`); if (el) el.textContent = t; };
+    const c = E?.compte;
+    r('infos', c?.email || '');
+    r('connexion', bio.cleBio() ? `${nomBio()} activé` : 'Mot de passe');
+    const n = appareil?.actif ? Object.values(appareil.sujets).filter(Boolean).length : 0;
+    r('notifications', appareil && !appareil.possible ? 'Installez l\'appli pour les recevoir' : n ? `${n} sujet${n > 1 ? 's' : ''} sur cet appareil` : 'Désactivées sur cet appareil');
+    const ech = E?.echeances || [];
+    const alerte = ech.filter((e) => e.fin && joursAvant(e.fin) <= 30).length;
+    const vides = ech.filter((e) => !e.fin && e.fixe).length;
+    r('echeances', alerte ? `${alerte} à renouveler` : vides ? `${vides} date${vides > 1 ? 's' : ''} à renseigner` : 'À jour');
+    let na = 0; try { na = (JSON.parse(lireLocal('acbt-ql-atis-archive') || '[]') as unknown[]).length; } catch { na = 0; }
+    r('atis', na ? `${na} note${na > 1 ? 's' : ''} enregistrée${na > 1 ? 's' : ''}` : 'Aucune note');
+    const nh = listeHorsLigne().length;
+    r('horsligne', nh ? `${nh} document${nh > 1 ? 's' : ''} sur cet appareil` : 'Aucun document');
+    const t = racine.getAttribute('data-theme');
+    r('affichage', t === 'dark' ? 'Sombre' : t === 'light' ? 'Clair' : 'Auto');
+    const ouverts = (E?.retours || []).filter((x) => x.statut !== 'regle').length;
+    r('idee', ouverts ? `${ouverts} envoi${ouverts > 1 ? 's' : ''} en cours de suivi` : 'Signaler un bug, proposer une idée');
+  }
+
   /* ---------- En-tête et infos ---------- */
   function dessiner() {
     const c = E?.compte || null;
@@ -122,6 +171,7 @@ export function compte() {
     dessinerEnvois();
     dessinerNotifs();
     dessinerBio();
+    resumes();
   }
 
   const infos = $<HTMLFormElement>('cp-infos');
@@ -232,6 +282,7 @@ export function compte() {
     if (appareil && !appareil.possible) notes.push('Notifications dans l\'appli : sur iPhone, installez d\'abord l\'appli sur l\'écran d\'accueil.');
     if (E?.compte?.role === 'admin' && !E.mailPret) notes.push('E-mail : pas encore en service.');
     $('cp-notif-note').textContent = notes.join(' ');
+    resumes();
   }
   sec.querySelector('#cp-notifs')!.addEventListener('change', async (e) => {
     const c = e.target as HTMLInputElement;
@@ -403,7 +454,7 @@ export function compte() {
     if (!b) return;
     b.disabled = true;
     await retirerHorsLigne(b.dataset.hlRetirer!);
-    dessinerHorsLigne();
+    dessinerHorsLigne(); resumes();
   });
 
   /* ---------- Affichage ---------- */
@@ -417,6 +468,7 @@ export function compte() {
     else { racine.setAttribute('data-theme', t); ecrireLocal('acbt-theme', t); }
     document.dispatchEvent(new Event('theme-maj'));
     dessinerTheme();
+    resumes();
   }));
   document.getElementById('btn-theme')?.addEventListener('click', () => setTimeout(dessinerTheme));
 
@@ -426,10 +478,11 @@ export function compte() {
   dlg().addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === dlg() || t.closest('[data-fermer]')) dlg().close(); });
 
   // À chaque ouverture de l'onglet : on relit ce qui vit sur l'appareil, et le compte en ligne
-  const rafraichir = () => { dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); lireAppareil(); charger(); };
+  const rafraichir = () => { dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); resumes(); lireAppareil(); charger(); };
   new MutationObserver(() => { if (!sec.hidden) rafraichir(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
   dessiner();
   dessinerAtis(); dessinerHorsLigne(); dessinerTheme();
+  afficherVue();
   lireAppareil();
   charger();
 }

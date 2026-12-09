@@ -327,6 +327,7 @@ export function onglets() {
   // pousser : le changement d'onglet entre dans l'historique, la flèche ou le bouton retour du
   // téléphone ramènent donc à l'onglet d'avant (et non toujours au premier).
   const montrer = (id: string, defiler = true, pousser = defiler) => {
+    id = id.split('/')[0]; // « compte/infos » : une rubrique de l'onglet Compte
     if (id === 'admin') id = 'compte'; // l'ancien onglet Admin est rangé dans Compte
     const admin = document.documentElement.classList.contains('est-admin');
     if (!sections.has(id) || (!admin && boutons.find((b) => b.dataset.onglet === id)?.hasAttribute('data-admin'))) id = boutons[0].dataset.onglet!;
@@ -341,7 +342,7 @@ export function onglets() {
     if (defiler) {
       try {
         if (pousser && courant && courant !== id) history.pushState(null, '', '#' + id);
-        else if (pousser || location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+        else if (pousser || location.hash.slice(1).split('/')[0] !== id) history.replaceState(null, '', '#' + id);
       } catch { /* navigation privée */ }
       scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
