@@ -33,24 +33,33 @@ export async function seConnecter(identifiant: string, motDePasse: string): Prom
     if (rep.status === 403 && corps?.desactive) return 'desactive';
     if (rep.status === 401) return corps?.identifiantRequis && !identifiant.trim() ? 'identifiant' : 'refuse';
     if (rep.ok && corps) {
-      ecrire('serveur');
-      try {
-        // Admin : mot de passe admin du site, ou clé propre à un compte « Administrateur »
-        if (corps.admin) localStorage.setItem('acbt-admin-alertes', corps.cleAdmin || motDePasse.trim());
-        else if (identifiant.trim()) localStorage.removeItem('acbt-admin-alertes');
-        if (corps.prenom || corps.nom) {
-          const nom = `${corps.prenom || ''} ${corps.nom || ''}`.trim();
-          localStorage.setItem('acbt-membre-nom', nom);
-          // Perfs : le nom du pilote est déjà rempli (« Prénom NOM »), il reste modifiable dans Perfs
-          localStorage.setItem('acbt-pilot', nom);
-        } else localStorage.removeItem('acbt-membre-nom');
-      } catch { /* navigation privée */ }
+      retenirConnexion(corps, identifiant, motDePasse);
       return 'ok';
     }
     if (rep.status >= 500) return 'erreur';
   } catch { /* pas de réseau ou pas de serveur */ }
   ecrire('maquette');
   return 'maquette';
+}
+
+
+/** Connexion réussie (mot de passe ou Face ID / empreinte) : l'appareil retient le compte, le rôle admin et le nom. */
+export function retenirConnexion(corps: { admin?: boolean; cleAdmin?: string; compte?: boolean; prenom?: string; nom?: string }, identifiant = '', motDePasse = '') {
+  ecrire('serveur');
+  try {
+    // Admin : mot de passe admin du site, ou clé propre à un compte « Administrateur »
+    if (corps.admin) localStorage.setItem('acbt-admin-alertes', corps.cleAdmin || motDePasse.trim());
+    else if (identifiant.trim()) localStorage.removeItem('acbt-admin-alertes');
+    // Compte personnel : l'appli pourra proposer Face ID / empreinte (voir membre-compte.ts)
+    if (corps.compte) localStorage.setItem('acbt-compte-perso', '1'); else localStorage.removeItem('acbt-compte-perso');
+    localStorage.setItem('acbt-connecte-le', new Date().toISOString());
+    if (corps.prenom || corps.nom) {
+      const nom = `${corps.prenom || ''} ${corps.nom || ''}`.trim();
+      localStorage.setItem('acbt-membre-nom', nom);
+      // Perfs : le nom du pilote est déjà rempli (« Prénom NOM »), il reste modifiable dans Perfs
+      localStorage.setItem('acbt-pilot', nom);
+    } else localStorage.removeItem('acbt-membre-nom');
+  } catch { /* navigation privée */ }
 }
 
 /** Le serveur a fermé la session (compte désactivé, mot de passe changé…) : l'appareil l'oublie aussi. */
@@ -301,6 +310,7 @@ export function theme(bouton: HTMLElement | null) {
     peindre();
   });
   systeme.addEventListener?.('change', peindre);
+  document.addEventListener('theme-maj', peindre); // thème choisi dans Compte › Affichage
   peindre();
 }
 
@@ -317,6 +327,7 @@ export function onglets() {
   // pousser : le changement d'onglet entre dans l'historique, la flèche ou le bouton retour du
   // téléphone ramènent donc à l'onglet d'avant (et non toujours au premier).
   const montrer = (id: string, defiler = true, pousser = defiler) => {
+    if (id === 'admin') id = 'compte'; // l'ancien onglet Admin est rangé dans Compte
     const admin = document.documentElement.classList.contains('est-admin');
     if (!sections.has(id) || (!admin && boutons.find((b) => b.dataset.onglet === id)?.hasAttribute('data-admin'))) id = boutons[0].dataset.onglet!;
     boutons.forEach((b) => {

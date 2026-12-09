@@ -2,7 +2,8 @@
 // Une fois par jour, à partir de 9h (heure de Paris), au premier passage sur le site (la TV du club en fait toute la journée) :
 // un document qui expire dans 15 jours, ou aujourd'hui, déclenche une notification (une seule pour tous les documents du jour).
 // Documents du site : /membre/api/echeances.json (fabriqué à la publication) ; documents déposés depuis l'appli : base D1.
-import { alerter, tablesAlertes } from './_alertes.js';
+import { alerter, pousser, tablesAlertes } from './_alertes.js';
+import { tablesCompte, lirePrefs, lireEcheances, gabarit, mailerPlusieurs } from './_compte.js';
 import { tableDocs } from './_docs.js';
 
 const HEURE = 9;
@@ -54,6 +55,7 @@ export async function rappelDocs(env, site) {
   const r = await env.DB.prepare(`INSERT INTO reglages (cle, valeur) VALUES ('rappel_docs', ?1)
     ON CONFLICT(cle) DO UPDATE SET valeur = ?1 WHERE valeur != ?1`).bind(jour).run();
   if (!r.meta.changes) return;
+  try { await rappelEcheances(env, site, jour); } catch { /* les rappels des documents avion partent quand même */ }
   const vus = new Set();
   const dus = [];
   for (const d of await echeances(env, site)) {
@@ -69,4 +71,23 @@ export async function rappelDocs(env, site) {
     ? { titre: `${dus[0].titre} : expire ${ETAPES[dus[0].j]}`, texte: `Valable jusqu'au ${fr(dus[0].fin)}. À renouveler.` }
     : { titre: `${dus.length} documents avion à renouveler`, texte: dus.map((d) => `${d.titre} (expire ${ETAPES[d.j]})`).join(', ') + '.' };
   await alerter(env, site, { ...contenu, lien: '/membre/#avions' }, 'documents');
+}
+
+// Échéances personnelles des membres (Compte › Mes échéances : licence, médical, SEP, aide-mémoire) :
+// rappel un mois avant (30 jours) et le jour même, dans l'appli (ses téléphones) et/ou par e-mail selon ses choix.
+const ETAPES_PERSO = { 30: 'dans un mois', 0: "aujourd'hui" };
+async function rappelEcheances(env, site, jour) {
+  await tablesCompte(env.DB);
+  const { results } = await env.DB.prepare("SELECT id, email, prefs, echeances FROM membres WHERE actif = 1 AND echeances IS NOT NULL AND echeances != '[]'").all();
+  for (const m of results || []) {
+    const dus = lireEcheances(m.echeances).filter((e) => e.fin && ecart(jour, e.fin) in ETAPES_PERSO);
+    if (!dus.length) continue;
+    const prefs = lirePrefs(m.prefs);
+    const contenu = dus.length === 1
+      ? { titre: `${dus[0].titre} : échéance ${ETAPES_PERSO[ecart(jour, dus[0].fin)]}`, texte: `Valable jusqu'au ${fr(dus[0].fin)}.` }
+      : { titre: `${dus.length} échéances à surveiller`, texte: dus.map((e) => `${e.titre} : ${fr(e.fin)}`).join(', ') + '.' };
+    const lien = '/membre/#compte';
+    if (prefs.app.echeances) await pousser(env, site, `compte:${m.id}`, { ...contenu, lien, tag: 'acbt-echeances' }).catch(() => {});
+    if (prefs.mail.echeances && m.email) await mailerPlusieurs(env, [m.email], gabarit({ ...contenu, lien: `${String(site).replace(/\/+$/, '')}${lien}` })).catch(() => {});
+  }
 }

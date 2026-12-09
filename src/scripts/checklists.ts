@@ -61,6 +61,9 @@ export function demarrer() {
   const ouverts = new Set<string>(); // blocs « Si … » dépliés (flèche bleue) ; repliés par défaut
   let confirmer: null | { txt: string; ok: () => void; bouton?: string } = null;
   let vueAtis = 0; // ATIS enregistré affiché en grand (son numéro), 0 = aucun
+  // Ouvert depuis Compte › Mes notes ATIS : ?atis=<numéro> (cet ATIS en grand) ou ?atis=tout (le bloc-notes)
+  const atisDemande = q.get('atis');
+  if (atisDemande) { etat.onglet = 'atis' as Onglet; if (/^\d+$/.test(atisDemande)) vueAtis = Number(atisDemande); }
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];

@@ -12,6 +12,8 @@
 import { egal } from './_session.js';
 import { cleAdminValide } from './_comptes.js';
 
+import { mailerAbonnes } from './_compte.js';
+
 export const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 
@@ -45,6 +47,8 @@ export async function tablesAlertes(db) {
   for (const c of SUJETS.filter((x) => x !== 'messages')) {
     if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 1`).run(); } catch { /* ajoutée entre-temps */ } }
   }
+  // Compte du membre qui a activé les notifications sur ce téléphone (rappels de SES échéances, suivi de SES envois)
+  if (!deja.has('compte')) { try { await db.prepare('ALTER TABLE abonnements ADD COLUMN compte TEXT').run(); } catch { /* ajoutée entre-temps */ } }
 }
 
 /** Ce qu'un membre peut choisir de recevoir sur son téléphone. */
@@ -145,8 +149,11 @@ export async function pousser(env, site, qui = 'admin', contenu = null) {
   const db = env.DB;
   const cles = await clesVapid(db);
   // qui : « admin » (alertes des responsables) ou un sujet choisi par les membres (meteo, documents, messages)
-  const filtre = SUJETS.includes(qui) ? `membre = 1 AND ${qui} = 1` : 'admin = 1';
-  const { results } = await db.prepare(`SELECT endpoint, nom, cles FROM abonnements WHERE ${filtre}`).all();
+  // « compte:<id> » : les téléphones d'un seul membre (ses échéances, la réponse à son envoi)
+  const compte = String(qui).startsWith('compte:') ? String(qui).slice(7) : '';
+  const filtre = compte ? 'membre = 1 AND compte = ?1' : SUJETS.includes(qui) ? `membre = 1 AND ${qui} = 1` : 'admin = 1';
+  const requete = db.prepare(`SELECT endpoint, nom, cles FROM abonnements WHERE ${filtre}`);
+  const { results } = await (compte ? requete.bind(compte) : requete).all();
   const details = await Promise.all(results.map(async ({ endpoint, nom, cles: clesTel }) => {
     const service = new URL(endpoint).host;
     try {
@@ -196,5 +203,7 @@ export async function alerter(env, site, { titre, texte = '', lien = '/membre/',
   await noterEnvoi(env.DB, { type: 'alerte' });
   // tag : une notification de même tag remplace la précédente sur le téléphone (ex. « Fin des LVP » remplace « LVP en vigueur »)
   const details = await pousser(env, site, qui, { titre, texte, lien, ...(tag ? { tag } : {}) });
+  // Et par e-mail, pour les membres qui l'ont choisi (Compte › Notifications)
+  if (SUJETS.includes(qui)) await mailerAbonnes(env, site, qui, { titre, texte, lien }).catch(() => 0);
   return { envoyes: details.filter((d) => d.ok).length, details };
 }

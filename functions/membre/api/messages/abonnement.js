@@ -4,6 +4,7 @@
 //   POST    { abonnement, sujets? }      → active les notifications sur ce téléphone ;
 //                                           sujets = { meteo, documents, messages } (sinon : choix gardés, tout pour un nouveau)
 //   DELETE  { endpoint }                 → coupe les notifications de ce téléphone
+import { session } from '../../../_comptes.js';
 import { clesAbonnement, clesVapid, tablesAlertes, json, SUJETS } from '../../../_alertes.js';
 
 export async function onRequestGet({ request, env }) {
@@ -36,6 +37,11 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, 1, 1, 1)
       ON CONFLICT(endpoint) DO UPDATE SET membre = 1, cles = COALESCE(excluded.cles, abonnements.cles)`).bind(endpoint, maintenant, cles).run();
   }
+  // Le téléphone est rattaché au compte connecté (rappels de ses échéances, réponse à ses envois)
+  try {
+    const s = await session(request, env);
+    if (s && s.qui === 'membre') await env.DB.prepare('UPDATE abonnements SET compte = ?1 WHERE endpoint = ?2').bind(s.membre.id, endpoint).run();
+  } catch { /* sans gravité */ }
   const r = await env.DB.prepare(`SELECT ${SUJETS.join(', ')} FROM abonnements WHERE endpoint = ?1`).bind(endpoint).first();
   return json({ ok: true, sujets: Object.fromEntries(SUJETS.map((s) => [s, !!(r && r[s])])) });
 }
