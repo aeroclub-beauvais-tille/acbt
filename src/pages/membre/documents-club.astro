@@ -12,7 +12,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 ---
 <MembreApp title="Documents du club">
   <div class="ecran" id="ecran" data-api={url('/membre/api/documents-club')}>
-    <BarreMembre titre="Documents du club" lien={url('/membre/#compte')} label="Retour à l'administration" />
+    <BarreMembre titre="Documents du club" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
 
     <main class="corps">
       <div class="gauche">

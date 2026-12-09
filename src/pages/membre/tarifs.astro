@@ -31,7 +31,7 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
 ---
 <MembreApp title="Tarifs">
   <div class="ecran" id="ecran" data-api={url('/api/tarifs')}>
-    <BarreMembre titre="Tarifs" lien={url('/membre/#compte')} label="Retour à l'administration" />
+    <BarreMembre titre="Tarifs" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
 
     <main class="corps">
       <form class="carte" id="form" novalidate>
