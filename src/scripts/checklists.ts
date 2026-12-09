@@ -266,7 +266,7 @@ export function demarrer() {
       const act = A.act === 'rcc' && k === A.rcc.length;
       return `<button class="qa-box ${act || (A.act === 'rcc' && A.rcc.length === 3 && k === 2) ? 'act' : ''}" data-a="champ" data-v="rcc">${c.trim() || (act ? '<span class="cur"></span>' : '<span class="vide">–</span>')}</button>`;
     }).join('<em>/</em>');
-    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(en, c.t === en, 'nuage', k + ':' + en, '', fr)).join('')}${box('h' + k)}${k > 0 ? `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="Retirer la couche">×</button>` : A.couches.length < 4 ? `<button class="qa-c qa-plus" data-a="plus-couche" aria-label="${T('Ajouter une couche', 'Add a layer')}">+</button>` : '<span></span>'}</div>`).join('');
+    const couches = A.couches.map((c, k) => `<div class="qa-couche ${k > 0 ? 'plus' : ''}">${NUAGES.map(([en, fr]) => chip(en, c.t === en, 'nuage', k + ':' + en, '', fr)).join('')}${box('h' + k)}${k === A.couches.length - 1 && A.couches.length < 4 ? `<button class="qa-c qa-plus" data-a="plus-couche" aria-label="${T('Ajouter une couche', 'Add a layer')}">+</button>` : `<button class="qa-c qa-x" data-a="moins-couche" data-v="${k}" aria-label="${T('Retirer la couche', 'Remove layer')}">×</button>`}</div>`).join('');
     // Case libre façon « AUTRE » (autre piste, autre terrain) remplie au pavé
     const bouton = (k: 'pz') => {
       const v = A[k];
