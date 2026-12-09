@@ -148,7 +148,8 @@ const outilsAdmin = [
       </template>
 
       <!-- Météo sur une seule page (choix du club, 25/11) : frise du soleil sur toute la largeur, comme la TV ;
-           à gauche vent et pistes puis vents en altitude, à droite METAR, TAF et METAR voisins (une colonne sur téléphone). -->
+           à gauche vent et pistes puis qualité du ciel, à droite METAR, TAF et METAR voisins (une colonne sur téléphone).
+           Les vents en altitude restent uniquement sur le tableau de bord TV (choix d'Hugo, 09/12). -->
       <div class="soleil" id="soleil" aria-label="Soleil à LFOB, heures locales">
           <div class="sol-frise" aria-hidden="true">
             <span class="c c1" data-soleil-c1></span><span class="c c2" data-soleil-c2></span>
@@ -190,11 +191,7 @@ const outilsAdmin = [
 
         <div class="bloc-voisins">
           <h2 class="bt bt-suite">METAR voisins <span class="bt-nb" id="voisins-h"></span></h2>
-          <div class="carte-voisins" id="voisins"><p class="vide">Chargement…</p></div>
-        </div>
-        <div class="bloc-alt">
-          <h2 class="bt bt-suite">Vents en altitude LFOB <span class="bt-nb">kt · modèle AROME</span></h2>
-          <div class="carte-alt" id="altitude" data-api={url('/membre/api/aero')}><p class="vide">Chargement…</p></div>
+          <div class="carte-voisins" id="voisins" data-api={url('/membre/api/aero')}><p class="vide">Chargement…</p></div>
         </div>
         </div>
       </div>
@@ -445,16 +442,6 @@ const outilsAdmin = [
   maaEnLigne();
   soleil();
   setInterval(soleil, 60_000);
-  // Tablette en portrait (760 à 1099 px, ex. iPad) : « Vents en altitude » passe sous « Vent et pistes » pour remplir la colonne de gauche ;
-  // sur téléphone et en paysage/PC, il reste dans la colonne de droite (sous les METAR voisins)
-  {
-    const alt = document.querySelector<HTMLElement>('.bloc-alt');
-    const g = document.querySelector('.vue-terrain .col-g'), d = document.querySelector('.vue-terrain .col-d');
-    const mq = matchMedia('(min-width: 760px) and (max-width: 1099px)');
-    const placer = () => { if (alt && g && d) (mq.matches ? g : d).appendChild(alt); };
-    placer();
-    mq.addEventListener('change', placer);
-  }
   flotte();
   notam();
   vent();
@@ -897,27 +884,24 @@ const outilsAdmin = [
   .vue-meteo[hidden] { display: none !important; }
   .vue-terrain { display: flex; flex-direction: column; gap: 12px; }
   .vue-meteo .col-g, .vue-meteo .col-d { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  /* Vent et altitude : une carte, titre compris */
-  .bloc-vent, .bloc-alt, .bloc-ciel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; }
-  .bloc-vent > .bt-suite, .bloc-alt > .bt-suite, .bloc-ciel > .bt-suite { margin: 0 2px 8px !important; }
+  /* Vent et ciel : une carte, titre compris */
+  .bloc-vent, .bloc-ciel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; }
+  .bloc-vent > .bt-suite, .bloc-ciel > .bt-suite { margin: 0 2px 8px !important; }
   .bloc-vent > .bt { white-space: nowrap; } .bloc-vent > .bt .bt-nb { white-space: normal; text-align: right; }
   /* Tablette et PC : deux colonnes alignées en haut ; voisins sur deux colonnes */
-  /* Téléphone : une colonne, vents en altitude juste sous Vent et pistes (sur PC/tablette, ils passent sous les METAR voisins) */
+  /* Téléphone : une colonne, Vent et pistes, puis METAR, TAF, voisins, et la qualité du ciel en fin de page */
   @media (max-width: 759px) {
     .vue-meteo .col-g, .vue-meteo .col-d { display: contents; }
-    .bloc-vent { order: 1; } .bloc-alt { order: 2; } .vue-meteo .col-d > :not(.bloc-alt) { order: 3; } .bloc-ciel { order: 4; }
+    .bloc-vent { order: 1; } .vue-meteo .col-d > * { order: 3; } .bloc-ciel { order: 4; }
   }
   @media (min-width: 760px) {
     .vue-terrain { flex-direction: row; align-items: flex-start; gap: 14px; }
     .vue-meteo .col-g { flex: .9; } .vue-meteo .col-d { flex: 1.15; }
   }
-  /* Tablette en portrait : deux colonnes égales, tableau d'altitude resserré (température sous le vent) */
+  /* Tablette en portrait : deux colonnes égales */
   @media (min-width: 760px) and (max-width: 1099px) {
     .vue-meteo .col-g, .vue-meteo .col-d { flex: 1; }
-    .carte-alt :global(.alt th) { font-size: .64rem; padding-inline: 2px; }
-    .carte-alt :global(.alt td) { font-size: .86rem; padding-inline: 2px; }
-    .carte-alt :global(.alt .t) { display: block; font-size: .76rem; }
-    .bloc-vent > .bt, .bloc-alt > .bt { flex-wrap: wrap; white-space: normal; }
+    .bloc-vent > .bt { flex-wrap: wrap; white-space: normal; }
   }
   /* Ciel au lever et au coucher (Sunsethue) : jauge à 5 crans, couleurs du logo (bleus, rouge pour un ciel exceptionnel) */
   .bloc-ciel > .bt { flex-wrap: wrap; }
@@ -944,23 +928,7 @@ const outilsAdmin = [
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; } }
   :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; }
   @media (max-width: 480px) { .carte-ciel :global(.ciel thead th:first-child) { width: 31%; } .carte-ciel :global(.ciel td) { padding-inline: 10px 4px; } .carte-ciel :global(.ciel thead th) { padding-left: 10px; } .carte-ciel :global(.cl-q) { flex-direction: column; align-items: flex-start; } }
-  .carte-alt { border: 0; padding: 0; background: none; }
   .carte-vent { border: 0; padding: 0; background: none; }
-  .carte-alt { overflow-x: auto; }
-  .carte-alt :global(.alt) { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .carte-alt :global(.alt th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; padding: 0 4px 6px; }
-  .carte-alt :global(.alt th:first-child) { text-align: left; }
-  .carte-alt :global(.alt td) { padding: 7px 4px; border-top: 1px solid var(--line); font-size: .95rem; font-weight: 700; white-space: nowrap; text-align: center; color: var(--ink); }
-  .carte-alt :global(.alt td:first-child) { font-family: var(--mono); text-align: left; }
-  .carte-alt :global(.alt .fl) { display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; color: var(--accent); }
-  .carte-alt :global(.alt .t) { color: var(--muted); font-weight: 600; }
-  @media (max-width: 480px) {
-    .carte-alt { padding-inline: 8px; }
-    .carte-alt :global(.alt th) { font-size: .62rem; letter-spacing: .02em; padding-inline: 2px; }
-    .carte-alt :global(.alt td) { font-size: .8rem; padding-inline: 2px; }
-    .carte-alt :global(.alt .fl) { width: 11px; height: 11px; margin-right: 2px; vertical-align: -1px; }
-    .carte-alt :global(.alt .t) { display: block; font-size: .72rem; }
-  }
   /* METAR voisins : chaque terrain dans une carte identique à celle du METAR LFOB (même bord, même retrait, même police) */
   /* METAR voisins : un seul encadré, comme sur le tableau de bord TV (une ligne grisée par terrain, bord coloré selon la catégorie) */
   .bloc-voisins { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
@@ -1301,9 +1269,6 @@ const outilsAdmin = [
     .carte-voisins :global(.mv .nm) { font-size: 14px; }
     .carte-voisins :global(.mv .mr) { font-size: 16px; margin-top: 4px; }
     #voisins-h :global(.lgc i) { width: 10px; height: 10px; }
-    .carte-alt :global(.alt th) { font-size: 13px; padding-bottom: 8px; }
-    .carte-alt :global(.alt td) { font-size: 19px; padding: 10px 4px; }
-    .carte-alt :global(.alt .fl) { width: 18px; height: 18px; }
   }
   @media (min-width: 1400px) { .carte-voisins { grid-template-columns: 1fr 1fr; } }
   /* Grand écran : la barre d'onglets reste groupée au centre, alignée sur le contenu */

@@ -1,6 +1,6 @@
-// Vents en altitude au-dessus de LFOB (modèle AROME) et METAR des terrains voisins pour l'onglet Météo de l'appli membres.
+// METAR des terrains voisins pour l'onglet Météo de l'appli membres (les vents en altitude restent sur la TV seulement).
 // Mêmes sources que le tableau de bord TV ; gardé 10 min en cache chez Cloudflare.
-import { lireAltitude, lireVoisins } from '../../dashboard/api/donnees.js';
+import { lireVoisins } from '../../dashboard/api/donnees.js';
 import { json } from '../../_maa.js';
 
 const CACHE_CLE = 'https://cache.acbt60.local/membre/api/aero';
@@ -13,8 +13,8 @@ export async function onRequestGet({ waitUntil }) {
     const deja = await cache.match(new Request(CACHE_CLE));
     if (deja) return json(await deja.json());
   }
-  const [altitude, voisins] = await Promise.all([lireAltitude().catch(() => null), lireVoisins().catch(() => null)]);
-  const corps = { ok: Boolean(altitude || voisins), altitude, voisins: voisins ? voisins.filter((v) => VOISINS_APPLI.includes(v.id)) : null };
+  const voisins = await lireVoisins().catch(() => null);
+  const corps = { ok: Boolean(voisins), voisins: voisins ? voisins.filter((v) => VOISINS_APPLI.includes(v.id)) : null };
   if (cache && corps.ok) waitUntil?.(cache.put(new Request(CACHE_CLE), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
   return json(corps, corps.ok ? 200 : 503);
 }
