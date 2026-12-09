@@ -11,7 +11,8 @@
 //     cleFin     { id, cle, alg, clientData, appareil }
 //     cleRetirer { id }
 import { json } from '../../_alertes.js';
-import { session, hacher, egal, nouveauHash, mdpAcceptable, MDP_REGLE, normEmail, emailValide, maintenant } from '../../_comptes.js';
+import { egal } from '../../_session.js';
+import { session, hacher, nouveauHash, mdpAcceptable, MDP_REGLE, normEmail, emailValide, maintenant } from '../../_comptes.js';
 import { tablesCompte, lirePrefs, lireEcheances, dateValide, ECHEANCES0, SUJETS_MAIL, TYPES_RETOUR, STATUTS, mailRetour } from '../../_compte.js';
 import { mailPret } from '../../_comptes.js';
 import { nouveauDefi, enregistrerCle, rpId } from '../../_cles.js';
