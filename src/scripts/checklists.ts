@@ -236,7 +236,7 @@ export function demarrer() {
   const val = (k: string): string => k.startsWith('h') && /^h\d$/.test(k) ? (A.couches[+k.slice(1)]?.h || '') : String((A as Record<string, unknown>)[k] ?? '');
   const poser = (k: string, v: string) => { if (/^h\d$/.test(k)) { const c = A.couches[+k.slice(1)]; if (c) c.h = v; } else (A as Record<string, unknown>)[k] = v; };
   const NOMS: Record<string, [string, string]> = {
-    info: ['Information', 'Information'], heure: ['Heure', 'Time'], tl: ['Niveau de transition', 'Transition level'], rcc: ['RWYCC', 'RWYCC'],
+    info: ['Information', 'Information'], heure: ['Enregistrée à', 'Recorded at'], tl: ['Niveau de transition', 'Transition level'], rcc: ['RWYCC', 'RWYCC'],
     wd: ['Vent', 'Wind'], wf: ['Force', 'Speed'], wg: ['Rafales', 'Gusts'], vf: ['Variable de', 'Varying from'], vt: ['Variable à', 'Varying to'],
     visi: ['Visibilité (m)', 'Visibility (m)'], t: ['Température', 'Temperature'], td: ['Point de rosée', 'Dew point'], qnh: ['QNH', 'QNH'],
     cqnh: ['QNH clairance', 'Clearance QNH'], xpdr: ['Transpondeur', 'Squawk'], pz: ['Autre piste', 'Other runway'], pa: ['Point d’attente', 'Holding point'],
@@ -279,7 +279,7 @@ export function demarrer() {
       <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button><button class="qa-suppr" data-a="raz" aria-label="${T('Effacer l’ATIS', 'Clear ATIS')}">${svg('corbeille', 'width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button></h3>
       <div class="qa-rang qa-col3 qa-r1">
         <div class="qa-lh"><button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
-        ${F(T('Heure', 'Time'), box('heure'))}</div>
+        ${F(T('Enregistrée à', 'Recorded at'), box('heure'))}</div>
         ${F(T('Pistes en service', 'Runways in use'), `<div class="qa-rang qa-pistes" style="gap:8px">${paire('p2', '12', '30')}${paire('p1', '04', '22')}${libre('pz')}</div>`)}
       </div>
       <div class="qa-rang qa-col3">
