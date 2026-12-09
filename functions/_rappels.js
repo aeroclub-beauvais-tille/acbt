@@ -78,7 +78,7 @@ export async function rappelDocs(env, site) {
 const ETAPES_PERSO = { 30: 'dans un mois', 0: "aujourd'hui" };
 async function rappelEcheances(env, site, jour) {
   await tablesCompte(env.DB);
-  const { results } = await env.DB.prepare("SELECT id, email, prefs, echeances FROM membres WHERE actif = 1 AND echeances IS NOT NULL AND echeances != '[]'").all();
+  const { results } = await env.DB.prepare("SELECT id, email, role, prefs, echeances FROM membres WHERE actif = 1 AND echeances IS NOT NULL AND echeances != '[]'").all();
   for (const m of results || []) {
     const dus = lireEcheances(m.echeances).filter((e) => e.fin && ecart(jour, e.fin) in ETAPES_PERSO);
     if (!dus.length) continue;
@@ -88,6 +88,6 @@ async function rappelEcheances(env, site, jour) {
       : { titre: `${dus.length} échéances à surveiller`, texte: dus.map((e) => `${e.titre} : ${fr(e.fin)}`).join(', ') + '.' };
     const lien = '/membre/#compte';
     if (prefs.app.echeances) await pousser(env, site, `compte:${m.id}`, { ...contenu, lien, tag: 'acbt-echeances' }).catch(() => {});
-    if (prefs.mail.echeances && m.email) await mailerPlusieurs(env, [m.email], gabarit({ ...contenu, lien: `${String(site).replace(/\/+$/, '')}${lien}` })).catch(() => {});
+    if (m.role === 'admin' && prefs.mail.echeances && m.email) await mailerPlusieurs(env, [m.email], gabarit({ ...contenu, lien: `${String(site).replace(/\/+$/, '')}${lien}` })).catch(() => {});
   }
 }

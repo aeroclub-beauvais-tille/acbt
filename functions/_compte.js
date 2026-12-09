@@ -108,7 +108,8 @@ export async function mailerAbonnes(env, site, sujet, { titre, texte = '', lien 
   if (!env.DB || !mailPret(env) || !SUJETS_MAIL.includes(sujet)) return 0;
   try {
     await tablesCompte(env.DB);
-    const { results } = await env.DB.prepare("SELECT email, prefs FROM membres WHERE actif = 1 AND prefs LIKE '%\"mail\"%'").all();
+    // E-mail réservé aux administrateurs (Hugo, 09/12/2026 : garder les 100 mails/jour de Resend pour les MAA et LVP)
+    const { results } = await env.DB.prepare("SELECT email, prefs FROM membres WHERE actif = 1 AND role = 'admin' AND prefs LIKE '%\"mail\"%'").all();
     const adresses = (results || []).filter((m) => m.email && lirePrefs(m.prefs).mail[sujet]).map((m) => m.email);
     return mailerPlusieurs(env, adresses, gabarit({ titre, texte, lien: `${String(site).replace(/\/+$/, '')}${lien}` }));
   } catch { return 0; }
@@ -117,7 +118,7 @@ export async function mailerAbonnes(env, site, sujet, { titre, texte = '', lien 
 // --- « Une idée, un problème ? » : envoyé à Hugo, acbt60@gmail.com en copie (demande d'Hugo, 09/12/2026)
 export const TYPES_RETOUR = { bug: 'Bug sur l\'appli', idee: 'Suggestion' };
 export const STATUTS = { recu: 'Reçu', cours: 'En cours', regle: 'Réglé' };
-export async function mailRetour(env, r) {
+export async function mailRetour(env, r, pieces = []) {
   const a = String(env.MAIL_RETOURS || 'hugoderuelle@hotmail.fr');
   const cc = String(env.MAIL_RETOURS_COPIE || 'acbt60@gmail.com');
   const lignes = [
@@ -125,10 +126,11 @@ export async function mailRetour(env, r) {
     `De : ${r.nom || 'membre'}${r.email ? ` <${r.email}>` : ''}`,
     r.type === 'bug' && r.page ? `Page : ${r.page}` : '',
     r.type === 'bug' && r.appareil ? `Appareil : ${r.appareil}` : '',
+    pieces.length ? `Captures jointes : ${pieces.length}` : '',
   ].filter(Boolean).concat(['', r.texte]);
   const sujet = `[Appli ACBT] ${TYPES_RETOUR[r.type] || 'Retour'} : ${r.texte.replace(/\s+/g, ' ').slice(0, 60)}`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#0f1d33">${lignes.map((l) => `<div>${esc(l) || '&nbsp;'}</div>`).join('')}</div>`;
-  return envoyerMail(env, { a, cc, repondre: r.email || undefined, sujet, texte: lignes.join('\n'), html });
+  return envoyerMail(env, { a, cc, repondre: r.email || undefined, sujet, texte: lignes.join('\n'), html, pieces });
 }
 
 export { maintenant };

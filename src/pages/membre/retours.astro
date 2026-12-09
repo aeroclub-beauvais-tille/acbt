@@ -28,6 +28,7 @@ import { url } from '../../lib/utils';
 </MembreApp>
 
 <script>
+  import { demander, informer, montrerLien } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const API = $('ecran').dataset.api!;
@@ -66,14 +67,14 @@ import { url } from '../../lib/utils';
     </li>`).join('');
   }
 
-  $('liste').addEventListener('click', (e) => {
+  $('liste').addEventListener('click', async (e) => {
     const t = e.target as HTMLElement;
     const li = t.closest<HTMLElement>('[data-id]');
     if (!li) return;
     const id = Number(li.dataset.id);
     const s = t.closest<HTMLElement>('[data-statut]');
     if (s) appeler({ action: 'statut', id, statut: s.dataset.statut, reponse: li.querySelector<HTMLTextAreaElement>('[data-rep]')!.value });
-    if (t.closest('[data-suppr]') && confirm('Supprimer cet envoi ?')) appeler({ action: 'supprimer', id });
+    if (t.closest('[data-suppr]') && (await demander('Supprimer cet envoi ?', { ok: 'Supprimer', danger: true }))) appeler({ action: 'supprimer', id });
   });
   $('filtres').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-f]');

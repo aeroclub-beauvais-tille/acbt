@@ -73,7 +73,7 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
     <section class="cp-bloc">
       <h2>Notifications</h2>
       <div class="cp-groupe" id="cp-notifs">
-        <div class="cp-l cp-tete"><span class="cp-x"></span><span class="cp-col">Appli</span><span class="cp-col" data-perso>E-mail</span></div>
+        <div class="cp-l cp-tete"><span class="cp-x"></span><span class="cp-col">Appli</span><span class="cp-col" data-mail>E-mail</span></div>
         {[
           ['meteo', 'Alertes météo', 'MAA, LVP'],
           ['messages', 'Messages du club', ''],
@@ -83,7 +83,7 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
           <div class="cp-l cp-notif" data-sujet={k} data-perso={k === 'echeances' ? '' : undefined}>
             <span class="cp-x"><b>{t}</b>{s && <small>{s}</small>}</span>
             <input type="checkbox" class="cp-coche" data-canal="app" aria-label={`${t} dans l'appli`} />
-            <input type="checkbox" class="cp-coche" data-canal="mail" data-perso aria-label={`${t} par e-mail`} />
+            <input type="checkbox" class="cp-coche" data-canal="mail" data-mail aria-label={`${t} par e-mail`} />
           </div>
         ))}
       </div>
@@ -166,6 +166,14 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
   .cp-moi p:empty { display: none; }
   .cp-club { margin: -8px 0 20px; padding: 12px 14px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent-line); color: var(--ink); font-size: .9rem; }
   html.cp-sans-compte .cp [data-perso] { display: none !important; }
+  /* E-mail : réservé aux administrateurs (quota de mails) */
+  html:not(.cp-mail) .cp [data-mail] { display: none !important; }
+  .cp-caps { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cp-cap { position: relative; width: 76px; height: 76px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .cp-cap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cp-cap button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(14,26,43,.75); color: #fff; font-size: .8rem; cursor: pointer; display: grid; place-items: center; }
+  .cp-cap-aj { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 46px; padding: 0 14px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; }
+  .cp-cap-aj svg { width: 20px; height: 20px; color: var(--accent); }
 
   .cp-bloc { margin: 0 0 22px; break-inside: avoid; }
   .cp h2 { margin: 0 0 8px 4px; font-size: .76rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }

@@ -89,6 +89,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
 </MembreApp>
 
 <script>
+  import { demander, informer, montrerLien } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   import { rubriquesDe, fusion, type BaseClub, type DocClub, type LigneClub, type Rubrique } from '../../lib/docs-club';
   const API = document.getElementById('ecran')!.dataset.api!;
@@ -235,7 +236,7 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
     if (!b) return;
     if (!mdp.value) { montrer(erreur, 'Indiquez le mot de passe admin.'); mdp.focus(); return; }
-    if (!confirm(QUESTION[b.dataset.action!])) return;
+    if (!(await demander(QUESTION[b.dataset.action!]))) return;
     b.disabled = true;
     const corps: Record<string, unknown> = { action: b.dataset.action, motDePasse: mdp.value };
     if (b.dataset.cle) { corps.cle = b.dataset.cle; const base = baseDe(b.dataset.cle); if (base) corps.base = base; }
