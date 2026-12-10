@@ -176,10 +176,6 @@ const outilsAdmin = [
           <h2 class="bt bt-suite">Vent et pistes <span class="bt-nb" id="vent-info"></span></h2>
           <div class="carte-vent" id="vent" data-api={url('/membre/api/vent')}><p class="vide">Chargement du vent…</p></div>
         </div>
-        <div class="bloc-ciel">
-          <h2 class="bt bt-suite">Couleurs du ciel <span class="bt-nb">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
-          <div class="carte-ciel" id="ciel" data-api={url('/membre/api/ciel')}><p class="vide">Chargement…</p></div>
-        </div>
 
         </div>
         <div class="col-d">
@@ -191,6 +187,10 @@ const outilsAdmin = [
         <div class="bloc-voisins">
           <h2 class="bt bt-suite">METAR voisins <span class="bt-nb" id="voisins-h"></span></h2>
           <div class="carte-voisins" id="voisins" data-api={url('/membre/api/aero')}><p class="vide">Chargement…</p></div>
+        </div>
+        <div class="bloc-ciel">
+          <h2 class="bt bt-suite">Couleurs du ciel <span class="bt-nb">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
+          <div class="carte-ciel" id="ciel" data-api={url('/membre/api/ciel')}><p class="vide">Chargement…</p></div>
         </div>
         </div>
       </div>

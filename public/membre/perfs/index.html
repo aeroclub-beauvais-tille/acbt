@@ -9402,7 +9402,7 @@ if ('serviceWorker' in navigator) {
       const where = how === 'download' ? (/Android/i.test(navigator.userAgent) ? 'PDF dans Téléchargements' : 'PDF téléchargé') : how === 'shared' ? 'PDF partagé' : 'Partage annulé';
       toast((isNew ? 'Fiche enregistrée sur l\'appareil · ' : 'Même fiche · ') + where + '.', 'ok');
       setSaved(true);
-      syncPending();
+      syncPending(); syncCompte();
     }).catch(err => { console.error('[Fiche]', err); toast('Fiche créée, mais l\'enregistrement a échoué.', 'bad'); });
   }
   function setSaved(on) {
@@ -9456,6 +9456,54 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('online', () => { syncOff = false; syncPending(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncPending(); });
   setTimeout(() => syncPending(), 2500);
+
+  /* ── Fiches rangées avec le compte du membre (seulement dans l'espace membre acbt60.fr) :
+        préparée sur PC, la fiche se retrouve sur la tablette. Chaque appareil garde sa copie pour le hors ligne. ── */
+  const COMPTE_API = location.pathname.indexOf('/membre/perfs/') === 0 ? '/membre/api/fiches-perfs' : null;
+  const COMPTE_KEY = 'acbt-perfs-compte';   // compte à qui appartiennent les fiches de l'appareil (tablette du club partagée)
+  let compteBusy = false, compteAgain = false;
+  async function syncCompte() {
+    if (!COMPTE_API || !navigator.onLine) return;
+    if (compteBusy) { compteAgain = true; return; }
+    compteBusy = true;
+    try {
+      const g = await (await fetch(COMPTE_API, { credentials: 'same-origin', cache: 'no-store' })).json();
+      if (!g || !g.ok || !g.membre) return;   // mot de passe commun du club ou session finie : les fiches restent sur l'appareil
+      let proprio = null;
+      try { proprio = localStorage.getItem(COMPTE_KEY); } catch (e) {}
+      let local = await allRecs();
+      let serveur = g.fiches || [];
+      if (proprio && proprio !== g.membre) {
+        // Un autre membre s'est connecté sur cet appareil : on envoie d'abord au club ce qui restait, puis on affiche ses fiches à lui
+        await syncPending();
+        for (const r of await allRecs()) if (r.synced) await delRec(r.id);
+        local = await allRecs();
+      } else {
+        const ids = new Set(serveur.map(f => f.id));
+        const manquent = local.filter(r => !ids.has(r.id)).slice(0, 30);
+        if (manquent.length) {
+          const p = await (await fetch(COMPTE_API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fiches: manquent.map(r => ({ id: r.id, created: r.created, hash: r.hash, data: r.data })) }) })).json();
+          if (!p || !p.ok) return;
+          serveur = p.fiches || serveur;
+        }
+      }
+      const ici = new Set(local.map(r => r.id));
+      let ajout = 0;
+      // Fiche venue d'un autre appareil : l'appareil d'origine l'envoie déjà aux archives du club
+      for (const f of serveur) if (!ici.has(f.id)) { await putRec({ id: f.id, created: f.created, hash: f.hash, data: f.data, synced: true, syncedAt: null, compte: true }); ajout++; }
+      try { localStorage.setItem(COMPTE_KEY, g.membre); } catch (e) {}
+      if (ajout || proprio !== g.membre) { refreshBadge(); if (listOpen) renderList(); try { renderTabList(); } catch (e) {} }
+    } catch (e) { /* hors ligne : nouvel essai plus tard */ } finally {
+      compteBusy = false;
+      if (compteAgain) { compteAgain = false; setTimeout(syncCompte, 500); }
+    }
+  }
+  if (COMPTE_API) {
+    window.addEventListener('online', () => syncCompte());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncCompte(); });
+    setTimeout(() => syncCompte(), 1200);
+  }
 
   /* ── Liste des fiches (bouton horloge) ── */
   let listOpen = false;
