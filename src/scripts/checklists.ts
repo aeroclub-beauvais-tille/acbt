@@ -5,14 +5,16 @@ import { EN } from '../data/checklists-en';
 import type { Famille, Checklist, Element, Ligne, Bloc, Note, Groupe, Tableau } from '../data/checklists';
 
 type Avion = { im: string; type: string; f: string };
-type Donnees = { avions: Avion[]; familles: Record<string, Famille>; retour: string; partage: string };
+type Donnees = { avions: Avion[]; familles: Record<string, Famille>; retour: string; partage: string; notes: string };
 type Onglet = 'abn' | 'prevol' | 'ops' | 'cl' | 'atis';
 
 const ONGLETS: [Onglet, string][] = [['abn', 'ABN'], ['prevol', 'PRÉVOL'], ['ops', 'OPS'], ['cl', 'C/L'], ['atis', 'ATIS']];
 const CLE_ETAT = 'acbt-ql';
 const cleCoches = (im: string) => 'acbt-ql-coches-' + im;
 const CLE_ATIS = 'acbt-ql-atis';
-const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés sur l'appareil (feuilles papier rangées)
+const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés (feuilles papier rangées) : copie de l'appareil, synchronisée avec le compte
+const CLE_SUPPR = 'acbt-ql-atis-suppr'; // notes supprimées ici, pas encore annoncées au serveur (hors ligne)
+const CLE_PROPRIO = 'acbt-ql-atis-compte'; // compte à qui appartient la copie de l'appareil (tablette du club partagée)
 
 const lire = <T>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? { ...def, ...JSON.parse(v) } : def; } catch { return def; } };
 const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou privé */ } };
@@ -199,7 +201,43 @@ export function demarrer() {
   const sauverAtis = () => ecrire(CLE_ATIS, A);
   type Fiche = typeof ATIS0 & { id: number };
   let archive: Fiche[] = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_ARCHIVE) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
-  const sauverArchive = () => ecrire(CLE_ARCHIVE, archive);
+  const sauverArchive = () => { ecrire(CLE_ARCHIVE, archive); synchroNotes(); };
+  let supprimes: number[] = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_SUPPR) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
+  const oublier = (id: number) => { archive = archive.filter((y) => y.id !== id); if (!supprimes.includes(id)) supprimes.push(id); ecrire(CLE_SUPPR, supprimes); sauverArchive(); };
+  // Notes ATIS rangées avec le compte du membre : les mêmes sur tous ses appareils ; la copie locale sert hors ligne
+  let synchroEnCours = false, synchroEncore = false;
+  async function synchroNotes() {
+    if (!navigator.onLine || !D.notes) return;
+    if (synchroEnCours) { synchroEncore = true; return; }
+    synchroEnCours = true;
+    try {
+      const g = await (await fetch(D.notes, { credentials: 'same-origin', cache: 'no-store' })).json();
+      if (!g?.ok || !g.membre) return; // mot de passe commun du club ou session finie : on garde la copie de l'appareil
+      const proprio = localStorage.getItem(CLE_PROPRIO);
+      let rep = g;
+      if (!proprio || proprio === g.membre) {
+        const envoi = { notes: archive, supprimes };
+        rep = await (await fetch(D.notes, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(envoi) })).json();
+        if (!rep?.ok) return;
+        const envoyes = new Set(envoi.notes.map((x) => x.id)), annonces = new Set(envoi.supprimes);
+        // Pendant l'envoi, une note a pu être ajoutée ou supprimée ici : on la garde pour le prochain envoi
+        const nouvelles = archive.filter((x) => !envoyes.has(x.id));
+        supprimes = supprimes.filter((id) => !annonces.has(id));
+        const vus = new Set<number>();
+        archive = [...nouvelles, ...(rep.notes as Fiche[])].filter((x) => !supprimes.includes(x.id) && !vus.has(x.id) && vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, 30);
+        if (nouvelles.length || supprimes.length) synchroEncore = true;
+      } else {
+        // Autre compte connecté sur cet appareil : on affiche ses notes à lui, sans y mêler celles du compte précédent
+        archive = (g.notes as Fiche[]).slice(0, 30); supprimes = [];
+      }
+      localStorage.setItem(CLE_PROPRIO, g.membre);
+      ecrire(CLE_ARCHIVE, archive); ecrire(CLE_SUPPR, supprimes);
+      if (!vueAtis || archive.some((x) => x.id === vueAtis)) rendre(); else { vueAtis = 0; rendre(); }
+    } catch { /* hors ligne : on réessaiera */ } finally {
+      synchroEnCours = false;
+      if (synchroEncore) { synchroEncore = false; setTimeout(synchroNotes, 500); }
+    }
+  }
   const remplie = (x: Fiche) => !!(x.info || x.heure || x.qnh || x.wd || x.t);
   const copie = (): Fiche => { const x = structuredClone(A) as Fiche; delete (x as Record<string, unknown>).act; delete (x as Record<string, unknown>).lang; return x; };
   // Ranger la feuille en cours (la plus récente en premier, 30 au plus)
@@ -453,13 +491,14 @@ export function demarrer() {
       case 'atis-rouvrir': {
         const x = archive.find((y) => y.id === vueAtis); vueAtis = 0; if (!x) break;
         ranger(); // la feuille en cours n'est pas perdue
-        archive = archive.filter((y) => y.id !== x.id); sauverArchive();
-        Object.assign(A, structuredClone(ATIS0), structuredClone(x), { lang: A.lang, act: 'info' });
+        oublier(x.id);
+        // Rouverte, elle sera enregistrée sous un nouveau numéro (l'ancien reste supprimé sur tous les appareils)
+        Object.assign(A, structuredClone(ATIS0), structuredClone(x), { lang: A.lang, act: 'info', id: 0 });
         break;
       }
       case 'atis-suppr': {
         const id = vueAtis;
-        confirmer = { txt: T('Supprimer cet ATIS enregistré ?', 'Delete this saved ATIS?'), bouton: T('Supprimer', 'Delete'), ok: () => { archive = archive.filter((y) => y.id !== id); sauverArchive(); vueAtis = 0; } };
+        confirmer = { txt: T('Supprimer cet ATIS enregistré ?', 'Delete this saved ATIS?'), bouton: T('Supprimer', 'Delete'), ok: () => { oublier(id); vueAtis = 0; } };
         break;
       }
       case 'neg': A.act = v; neuf = false; touche('pm'); break;
@@ -664,7 +703,9 @@ export function demarrer() {
   nouveauJour(true);
   const verifierJour = () => { if (nouveauJour()) { menuCl = pasCommencee(etat.onglet); rendre(); } };
   setInterval(verifierJour, 60000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifierJour(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { verifierJour(); synchroNotes(); } });
+  addEventListener('online', () => synchroNotes());
+  synchroNotes();
   // Retour sur la page par « précédent » (page gardée en mémoire) : on redemande aussi l'avion
   addEventListener('pageshow', (e) => { if (e.persisted && D.avions.length > 1 && !atisDemande) { choixAvion = true; choixMenu = false; menuOuvert = false; rendre(); } });
 

@@ -29,7 +29,7 @@ const I = {
 };
 const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 ---
-<section class="panneau cp" id="compte" hidden data-api={url('/membre/api/compte')} data-checklists={url('/membre/checklists/')}>
+<section class="panneau cp" id="compte" hidden data-api={url('/membre/api/compte')} data-checklists={url('/membre/checklists/')} data-notes={url('/membre/api/notes-atis')}>
   <div class="cp-moi">
     <span class="cp-avatar" id="cp-avatar">··</span>
     <div class="cp-moi-t">
