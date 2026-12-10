@@ -56,9 +56,17 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
     </div>
     <div class="cp-pile">
     <div class="cp-groupe" style="order:2">
-      {[['echeances', I.cal, 'Mes échéances', true], ['atis', I.atis, 'Mes notes ATIS', false], ['horsligne', I.hl, 'Documents hors ligne', false], ['affichage', I.theme, 'Affichage', false]].map(([v, d, t, perso]) => (
+      {[['echeances', I.cal, 'Mes échéances', true], ['atis', I.atis, 'Mes notes ATIS', false], ['horsligne', I.hl, 'Documents hors ligne', false]].map(([v, d, t, perso]) => (
         <button type="button" class="cp-l cp-lien cp-m" data-aller={v} data-perso={perso ? '' : undefined}><i class="cp-ico" set:html={svg(d as string)} /><span class="cp-x"><b>{t}</b><small data-resume={v}></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
       ))}
+      <!-- Affichage : choix direct dans le menu, sans écran à part (Hugo 10/12) -->
+      <div class="cp-l cp-m cp-theme-l"><i class="cp-ico" set:html={svg(I.theme)} /><span class="cp-x"><b>Affichage</b></span>
+        <div class="cp-seg cp-seg-mini" id="cp-theme" role="radiogroup" aria-label="Thème">
+          <button type="button" role="radio" data-theme-choix="light">Clair</button>
+          <button type="button" role="radio" data-theme-choix="dark">Sombre</button>
+          <button type="button" role="radio" data-theme-choix="auto" title="Suit le réglage du téléphone">Auto</button>
+        </div>
+      </div>
     </div>
     <div class="cp-groupe cp-ligne-admin" style="order:4" data-admin>
       <button type="button" class="cp-l cp-lien cp-m" data-aller="admin"><i class="cp-ico" set:html={svg(I.bouclier)} /><span class="cp-x"><b>Administration</b><small>{outilsAdmin.length} outils</small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
@@ -190,16 +198,6 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
       <div class="cp-groupe" id="cp-hl"></div>
     </section>
 
-    <!-- AFFICHAGE -->
-    <section class="cp-bloc" data-vue="affichage" hidden>
-      <h2>Affichage</h2>
-      <div class="cp-seg" id="cp-theme" role="radiogroup" aria-label="Thème">
-        <button type="button" role="radio" data-theme-choix="light">Clair</button>
-        <button type="button" role="radio" data-theme-choix="dark">Sombre</button>
-        <button type="button" role="radio" data-theme-choix="auto">Auto</button>
-      </div>
-      <p class="cp-note">Auto : suit le réglage du téléphone.</p>
-    </section>
 
   </div>
 
@@ -319,6 +317,10 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
   .cp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
   .cp-seg button { height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
   .cp-seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
+  .cp-seg-mini { flex: none; gap: 2px; padding: 3px; border-radius: 11px; background: var(--surface-2); }
+  .cp-seg-mini button { height: 34px; padding: 0 11px; border-radius: 8px; font-size: .84rem; }
+  .cp-theme-l .cp-x { min-width: 0; }
+  @media (max-width: 430px) { .cp-seg-mini button { padding: 0 8px; font-size: .8rem; } }
 
   .cp-petit { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; padding: 6px; }
   .cp-deco { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin: 4px 0 0; border: 1px solid var(--bad-line); border-radius: 14px; background: var(--surface); color: var(--bad); font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
