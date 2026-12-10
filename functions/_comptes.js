@@ -8,6 +8,9 @@
 import { jeton, lireCookie, egal } from './_session.js';
 import { jourParis } from './_visites.js';
 
+/** En-tête des mails : logo du club (image en PNG, adresse complète, seul format lu par tous les logiciels de mail). */
+export const ENTETE_MAIL = `<tr><td style="background:#ffffff;padding:20px 22px 16px;border-bottom:4px solid #0b2a5b"><img src="https://acbt60.fr/uploads/logo/logo-acbt.png" width="220" height="49" alt="Aéroclub de Beauvais-Tillé" style="display:block;width:220px;height:auto;border:0"><div style="margin-top:8px;color:#5b6b82;font-size:13px;font-weight:bold;letter-spacing:.3px">Espace membres</div></td></tr>`;
+
 const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 const hasard = (n = 32) => hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -276,7 +279,7 @@ export function mailLien({ type, prenom, email, identifiant, lien }) {
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f2f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f1d33">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f9;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#0b2a5b;color:#ffffff;padding:18px 22px;font-weight:bold;font-size:17px">Espace membres · ACBT</td></tr>
+${ENTETE_MAIL}
 <tr><td style="padding:22px;font-size:15px;line-height:1.5">
 <p style="margin:0 0 12px">${esc(bonjour)}</p>
 <p style="margin:0 0 12px">${esc(intro)}</p>
