@@ -544,8 +544,11 @@ export function signalement() {
 
   const dessiner = () => {
     if (!photos) return;
+    // Une ligne par fichier joint (petite vignette, nom, taille, retirer) : pas la photo en grand (Hugo 10/12)
+    const taille = (o: number) => (o > 1e6 ? (o / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(o / 1e3)) + ' ko');
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     photos.innerHTML = fichiers.map((f, i) =>
-      `<span class="m-vig"><img src="${URL.createObjectURL(f)}" alt=""><button type="button" data-i="${i}" aria-label="Retirer la photo">✕</button></span>`).join('');
+      `<span class="m-fic"><img src="${URL.createObjectURL(f)}" alt=""><span class="m-fic-x"><b>${esc(f.name || `photo-${i + 1}.jpg`)}</b><small>${taille(f.size)}</small></span><button type="button" data-i="${i}" aria-label="Retirer ${esc(f.name || 'la photo')}">✕</button></span>`).join('');
     photos.hidden = fichiers.length === 0;
   };
   photos?.addEventListener('click', (e) => {

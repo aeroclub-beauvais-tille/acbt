@@ -159,7 +159,9 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
 
   /* PC : bandeau aligné sur le contenu, page plus large sur deux colonnes (demande du club, 25/11) */
   @media (min-width: 1100px) {
-    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .corps { max-width: 1400px; padding: 26px 28px 48px; gap: 20px; }
+    /* Filtres en haut, signalements dessous sur toute la largeur, en cartes sur 2 ou 3 colonnes (Hugo 10/12) */
+    .liste { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; align-items: start; }
     .carte { padding: 26px 26px; }
   }
 </style>
