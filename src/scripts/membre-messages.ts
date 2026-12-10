@@ -61,7 +61,7 @@ function carte(n: Partial<Notif>, ref = '', grand = false) {
   const fin = /^Fin/.test(l.badge);
   const tags = `<span class="nh-tag nh-${esc(sujet)}${fin ? ' nh-fin' : ''}">${esc(l.badge)}</span>`
     + (n.important ? '<span class="nh-tag nh-imp">Important</span>' : '')
-    + (n.termine && !n.fin ? '<span class="nh-tag nh-fini">Terminée</span>' : '');
+    + (n.termine && !n.fin ? `<span class="nh-tag nh-fini">${n.sujet === 'signalements' ? 'Traité' : 'Terminée'}</span>` : '');
   const val = l.du && l.au
     ? `<div class="nb-val"><div><small>Du</small><span>${esc(l.du.j)}</span><em>${lt(l.du.h)}</em></div><div class="nb-fl" aria-hidden="true"><b>→</b></div><div><small>Au</small><span>${esc(l.au.j)}</span><em>${lt(l.au.h)}</em></div></div>`
     : l.depuis ? `<div class="nb-val nb-seul"><div><small>${esc(l.depuisNom || 'Depuis')}</small><span class="nb-ligne"><span>${esc(l.depuis.j)}</span>${sep}<em>${lt(l.depuis.h)}</em></span></div></div>` : '';
