@@ -4,6 +4,7 @@
 //         → enregistre le signalement puis prévient les admins par notification.
 //   PATCH { id, statut: 'ouvert' | 'traite', motDePasse } → change le statut (mot de passe admin)
 import { alerter, estAdmin, json, pousser } from '../../_alertes.js';
+import { session } from '../../_comptes.js';
 
 const MAX_PHOTO = 1_500_000; // la base D1 accepte au plus 2 Mo par ligne
 const MAX_PHOTOS = 6;
@@ -35,7 +36,9 @@ export async function onRequestPost(context) {
   try { f = await request.formData(); } catch { return json({ ok: false, erreur: 'Demande illisible.' }, 400); }
   const avion = String(f.get('avion') || '').trim().slice(0, 20);
   const probleme = String(f.get('probleme') || '').trim().slice(0, 4000);
-  const nom = String(f.get('nom') || '').trim().slice(0, 60);
+  let nom = String(f.get('nom') || '').trim().slice(0, 60);
+  // Compte personnel : le nom vient du compte, pas du formulaire (Hugo 10/12)
+  try { const s = await session(request, env); if (s && s.qui === 'membre') nom = `${s.membre.prenom || ''} ${s.membre.nom || ''}`.trim().slice(0, 60) || nom; } catch { /* sans session : nom saisi */ }
   if (!avion || !probleme) return json({ ok: false, erreur: "Indiquez l'avion et le problème." }, 400);
 
   const db = env.DB;
