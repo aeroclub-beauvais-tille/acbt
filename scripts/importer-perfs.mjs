@@ -21,7 +21,9 @@ const SERVEUR = process.env.CF_PAGES ? '' : ANCIEN_SERVEUR;
 // Archive des fiches : une seule base pour tout le club, celle de l'hébergement d'origine de Perfs.
 // Les fiches faites depuis l'espace membre et celles faites sur prepa-vols-acbt.pages.dev arrivent au même endroit,
 // et la page Archives de l'espace membre affiche la même liste.
-const ARCHIVE = ANCIEN_SERVEUR;
+// 2026-12-10 (Hugo) : sur acbt60.fr, les fiches sont rangées dans la base D1 du site (table fiches, /api/fiches),
+// plus sur prepa-vols-acbt (anciennes fiches abandonnées). Ailleurs (GitHub Pages), on garde l'archive d'origine.
+const ARCHIVE = SERVEUR === '' ? '' : ANCIEN_SERVEUR;
 const CIBLE = 'public/membre/perfs';
 
 let src = process.argv[2];
@@ -50,10 +52,9 @@ function adapterCopie() {
 const lire = (f) => readFileSync(join(src, f), 'utf8');
 
 // acbt60.fr : archives réservées aux comptes Administrateur, sans aucun mot de passe à saisir (demande d'Hugo, 09/12/2026).
-// La clé admin du compte (gardée sur l'appareil à la connexion) passe par le relais /membre/api/archives-perfs,
-// qui interroge l'archive du club. Compte membre : message + bouton pour se reconnecter avec un compte admin.
+// La clé admin du compte (gardée sur l'appareil à la connexion) est acceptée directement par /api/fiches du site,
+// base D1 du site. Compte membre : message + bouton pour se reconnecter avec un compte admin.
 function archivesAdmin(html) {
-  html = remplacer(html, "fetch('/api/fiches'", "fetch('/membre/api/archives-perfs'", 'archives.html');
   html = html.replace('</head>', '<script>try{var a=localStorage.getItem("acbt-admin-alertes");a?sessionStorage.setItem("acbt-archives-pw",a):sessionStorage.removeItem("acbt-archives-pw");}catch(e){}</script>\n</head>');
   html = remplacer(html,
     '<input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="Mot de passe des archives" aria-label="Mot de passe des archives" required>\n      <button class="btn pri" type="submit">Ouvrir les archives</button>',
