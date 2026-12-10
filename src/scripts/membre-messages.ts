@@ -83,14 +83,15 @@ async function abonnement() {
 
 // Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
 // les sujets se choisissent dans Compte › Notifications.
-type Sujets = { meteo: boolean; documents: boolean; messages: boolean };
+type Sujets = { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean };
 interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean; important?: boolean }
 const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
 const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
-const TOUS: Sujets = { meteo: true, documents: true, messages: true };
-const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message club' };
-const choixLocaux = (): Sujets => { try { return { ...TOUS, ...JSON.parse(localStorage.getItem(CHOIX) || '{}') }; } catch { return { ...TOUS }; } };
+const TOUS: Sujets = { meteo: true, documents: true, messages: true, signalements: true };
+const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message club', signalements: 'Signalement technique' };
+// Choix enregistrés avant l'ajout des signalements (10/12) : signalements non choisis, comme sur le serveur
+const choixLocaux = (): Sujets => { try { const c = localStorage.getItem(CHOIX); return c ? { ...TOUS, signalements: false, ...JSON.parse(c) } : { ...TOUS }; } catch { return { ...TOUS }; } };
 const poster = (corps: object) => fetch(ABO, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
 const lireVu = () => { try { return localStorage.getItem(VU) || ''; } catch { return ''; } };
 const lireEfface = () => { try { return localStorage.getItem(EFFACE) || ''; } catch { return ''; } };
@@ -377,7 +378,7 @@ export async function etatAppareil(): Promise<{ possible: boolean; actif: boolea
   const a = await abonnement().catch(() => null);
   let actif = false;
   try { actif = !!a?.sub && localStorage.getItem('acbt-notif-club') === a.sub.endpoint; } catch { /* privé */ }
-  return { possible: !!a && 'Notification' in window, actif, sujets: actif ? choixLocaux() : { meteo: false, documents: false, messages: false } };
+  return { possible: !!a && 'Notification' in window, actif, sujets: actif ? choixLocaux() : { meteo: false, documents: false, messages: false, signalements: false } };
 }
 
 /** Enregistre les sujets reçus sur cet appareil (tout décoché = notifications coupées sur cet appareil). */

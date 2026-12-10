@@ -1,6 +1,7 @@
 // Onglet « Compte » de l'espace membres (voir src/components/MembreCompte.astro).
 // Données du compte : /membre/api/compte (copie gardée sur l'appareil pour l'affichage hors ligne).
 // Ce qui est propre à l'appareil (notifications reçues, documents hors ligne, notes ATIS, thème, Face ID) est lu sur place.
+import { url } from '../lib/utils';
 import { etatAppareil, reglerAppareil } from './membre-messages';
 import { listeHorsLigne, retirerHorsLigne } from './membre-hors-ligne';
 import * as bio from './membre-bio';
@@ -293,7 +294,7 @@ export function compte() {
     try {
       if (canal === 'app' && k !== 'echeances') {
         const sujets = Object.fromEntries(lignes().filter((l) => l.dataset.sujet !== 'echeances')
-          .map((l) => [l.dataset.sujet, l.querySelector<HTMLInputElement>('[data-canal="app"]')!.checked])) as { meteo: boolean; documents: boolean; messages: boolean };
+          .map((l) => [l.dataset.sujet, l.querySelector<HTMLInputElement>('[data-canal="app"]')!.checked])) as { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean };
         const r = await reglerAppareil(sujets);
         if (r === 'refuse') throw new Error('Notifications refusées : autorisez-les dans les réglages du téléphone.');
         if (r === 'erreur') throw new Error('Impossible pour le moment (pas de réseau ?).');
@@ -304,7 +305,7 @@ export function compte() {
         prendre(await poster({ action: 'prefs', prefs: p }));
         // Rappels d'échéances dans l'appli : il faut que les notifications soient activées sur ce téléphone
         if (canal === 'app' && c.checked && appareil?.possible && !appareil.actif) {
-          const r = await reglerAppareil({ meteo: false, documents: false, messages: true });
+          const r = await reglerAppareil({ meteo: false, documents: false, messages: true, signalements: false });
           if (r === 'ok') await lireAppareil();
         }
       }
@@ -312,6 +313,36 @@ export function compte() {
       c.checked = !c.checked;
       feuille('Notifications', `<p>${esc((er as Error).message)}</p>`, [{ txt: 'OK', action: () => {} }]);
     } finally { c.disabled = false; dessinerNotifs(); }
+  });
+
+  /* ---------- Admins : notification de test (déplacée depuis la page Signalements, Hugo 10/12) ---------- */
+  const ALERTES = url('/membre/api/alertes');
+  const cleAdmin = () => lireLocal('acbt-admin-alertes') || '';
+  const enreg = async () => ('serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready) : null);
+  const SERVICES: Record<string, string> = { 'web.push.apple.com': 'Apple', 'fcm.googleapis.com': 'Google', 'updates.push.services.mozilla.com': 'Mozilla' };
+  $('cp-test').addEventListener('click', async () => {
+    const r0 = $('cp-test-r');
+    const b = $<HTMLButtonElement>('cp-test');
+    b.disabled = true;
+    r0.textContent = 'Envoi…';
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') throw new Error('Les notifications sont coupées pour cette appli dans les réglages du téléphone.');
+      const reg = await enreg();
+      let local = '';
+      try { await reg!.showNotification('Test 1 : affichage', { body: 'Le téléphone sait afficher les notifications de l\'appli.', tag: 'acbt-test-local', icon: url('/icones/acbt-192.png') }); } catch (e) { local = String((e as Error)?.message || e); }
+      const sub = reg && await reg.pushManager.getSubscription();
+      const nom = [E?.compte?.prenom, E?.compte?.nom].filter(Boolean).join(' ');
+      const r = await fetch(ALERTES + '/test', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ motDePasse: cleAdmin(), nom, abonnement: sub ? sub.toJSON() : null }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.erreur || 'Le test n\'a pas abouti.');
+      const t = d.ceTelephone;
+      const service = t ? (SERVICES[t.service] || t.service) : '';
+      r0.textContent = (local ? `Test 1 refusé par le téléphone : ${local}. ` : 'Test 1 affiché. ') + (!t
+        ? 'Cet appareil n\'est pas inscrit : cochez au moins une notification dans la colonne Appli.'
+        : t.ok ? `Test 2 envoyé par le serveur (${service}), il arrive dans quelques secondes.` : `Test 2 refusé par ${service} : ${t.statut} ${t.message || ''}`.trim());
+    } catch (er) {
+      r0.textContent = (er as Error).message || 'Le test n\'a pas abouti (réseau ?).';
+    } finally { b.disabled = false; }
   });
 
   /* ---------- Échéances ---------- */

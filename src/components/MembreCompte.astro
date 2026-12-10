@@ -121,6 +121,7 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
           ['meteo', 'Alertes météo', 'MAA, LVP'],
           ['messages', 'Messages du club', ''],
           ['documents', 'Documents avion', 'Expiration, mise à jour'],
+          ['signalements', 'Signalements techniques', 'Anomalie signalée sur un avion'],
           ['echeances', 'Mes échéances', 'Licence FFA, médical, SEP'],
         ].map(([k, t, s]) => (
           <div class="cp-l cp-notif" data-sujet={k} data-perso={k === 'echeances' ? '' : undefined}>
@@ -131,6 +132,12 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
         ))}
       </div>
       <p class="cp-note" id="cp-notif-note"></p>
+      <!-- Admins : test des notifications (déplacé depuis la page Signalements, Hugo 10/12) -->
+      <div data-admin style="margin-top:16px">
+        <div class="cp-groupe">
+          <button type="button" class="cp-l cp-lien" id="cp-test"><span class="cp-x"><b>Envoyer une notification de test</b><small id="cp-test-r">Vérifie que cet appareil reçoit bien les notifications</small></span></button>
+        </div>
+      </div>
     </section>
 
     <!-- MES ÉCHÉANCES -->

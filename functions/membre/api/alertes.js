@@ -1,13 +1,20 @@
 // Abonnement d'un téléphone admin aux alertes (réservé aux membres connectés, comme tout /membre/).
-//   GET     → clé publique VAPID, pour que le téléphone puisse s'abonner
+//   GET     → clé publique VAPID, pour que le téléphone puisse s'abonner ; ?endpoint=… → admin: ce téléphone reçoit-il les alertes ?
 //   POST    { abonnement, motDePasse, nom } → enregistre le téléphone (mot de passe admin exigé)
 //   DELETE  { endpoint } → retire le téléphone
 import { clesAbonnement, clesVapid, estAdmin, tablesAlertes, json } from '../../_alertes.js';
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, erreur: 'Base non reliée.' }, 503);
   const { publique } = await clesVapid(env.DB);
-  return json({ ok: true, cle: publique });
+  const endpoint = new URL(request.url).searchParams.get('endpoint');
+  let admin = false;
+  if (endpoint) {
+    await tablesAlertes(env.DB);
+    const r = await env.DB.prepare('SELECT admin FROM abonnements WHERE endpoint = ?1').bind(endpoint).first();
+    admin = !!(r && r.admin);
+  }
+  return json({ ok: true, cle: publique, admin });
 }
 
 export async function onRequestPost({ request, env }) {

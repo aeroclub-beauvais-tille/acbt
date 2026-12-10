@@ -41,8 +41,8 @@ export function nomAppareil(request) {
 }
 
 // --- Préférences : notifications par e-mail (sujet par sujet) et rappels d'échéances dans l'appli
-export const SUJETS_MAIL = ['meteo', 'messages', 'documents', 'echeances'];
-export const PREFS0 = { mail: { meteo: false, messages: false, documents: false, echeances: true }, app: { echeances: true } };
+export const SUJETS_MAIL = ['meteo', 'messages', 'documents', 'echeances', 'signalements'];
+export const PREFS0 = { mail: { meteo: false, messages: false, documents: false, echeances: true, signalements: false }, app: { echeances: true } };
 export function lirePrefs(texte) {
   let p = {};
   try { p = JSON.parse(texte || '{}') || {}; } catch { /* illisible */ }

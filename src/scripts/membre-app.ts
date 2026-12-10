@@ -504,9 +504,28 @@ async function mailSignalement(cle: string, page: string, s: SigEnAttente, nbPho
  * Il part sur le serveur du club (base Cloudflare), qui prévient les admins par notification ; un mail part aussi.
  * Sans réseau, il est gardé sur l'appareil et renvoyé à la prochaine ouverture de l'appli.
  */
+/** Pastille chiffrée « Signalements en cours » de chaque avion : nombre de signalements non traités (Hugo 10/12). */
+export async function compterSignalements() {
+  const dlg = document.getElementById('signalement') as HTMLDialogElement | null;
+  if (!dlg?.dataset.api) return;
+  try {
+    const d = await (await fetch(dlg.dataset.api, { credentials: 'same-origin', cache: 'no-store' })).json();
+    const n: Record<string, number> = {};
+    for (const s of (d.signalements || []) as { avion: string; statut: string }[]) if (s.statut !== 'traite') n[s.avion] = (n[s.avion] || 0) + 1;
+    document.querySelectorAll<HTMLElement>('[data-sig-nb]').forEach((el) => {
+      const k = n[el.dataset.sigNb || ''] || 0;
+      el.textContent = String(k);
+      el.hidden = !k;
+      el.setAttribute('aria-label', `${k} en cours`);
+    });
+  } catch { /* hors ligne : pastilles inchangées */ }
+}
+
 export function signalement() {
   const dlg = document.getElementById('signalement') as HTMLDialogElement | null;
   if (!dlg) return;
+  compterSignalements();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') compterSignalements(); });
   const api = dlg.dataset.api || '';
   const cleMail = dlg.dataset.cleMail || '';
   const page = dlg.dataset.page || '';
@@ -567,6 +586,7 @@ export function signalement() {
     const r = await fetch(api, { method: 'POST', body: f, credentials: 'same-origin' });
     if (!r.ok) throw new Error(String(r.status));
     await mailSignalement(cleMail, page, s, imgs.length);
+    compterSignalements();
     return true;
   };
 

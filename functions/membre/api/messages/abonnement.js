@@ -30,11 +30,11 @@ export async function onRequestPost({ request, env }) {
   const choix = d.sujets && typeof d.sujets === 'object' ? SUJETS.map((s) => (d.sujets[s] ? 1 : 0)) : null;
   const maintenant = new Date().toISOString();
   if (choix) {
-    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ?4, ?5, ?6)
+    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ${SUJETS.map((_, i) => '?' + (i + 4)).join(', ')})
       ON CONFLICT(endpoint) DO UPDATE SET membre = 1, cles = COALESCE(excluded.cles, abonnements.cles),
       ${SUJETS.map((s) => `${s} = excluded.${s}`).join(', ')}`).bind(endpoint, maintenant, cles, ...choix).run();
   } else {
-    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, 1, 1, 1)
+    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ${SUJETS.map((x) => (x === 'signalements' ? 0 : 1)).join(', ')})
       ON CONFLICT(endpoint) DO UPDATE SET membre = 1, cles = COALESCE(excluded.cles, abonnements.cles)`).bind(endpoint, maintenant, cles).run();
   }
   // Le téléphone est rattaché au compte connecté (rappels de ses échéances, réponse à ses envois)

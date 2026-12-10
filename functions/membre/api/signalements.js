@@ -3,7 +3,7 @@
 //   POST  multipart : avion, probleme, nom, photos (jusqu'à 6 images, déjà réduites par l'appli)
 //         → enregistre le signalement puis prévient les admins par notification.
 //   PATCH { id, statut: 'ouvert' | 'traite', motDePasse } → change le statut (mot de passe admin)
-import { alerter, estAdmin, json } from '../../_alertes.js';
+import { alerter, estAdmin, json, pousser } from '../../_alertes.js';
 
 const MAX_PHOTO = 1_500_000; // la base D1 accepte au plus 2 Mo par ligne
 const MAX_PHOTOS = 6;
@@ -56,11 +56,12 @@ export async function onRequestPost(context) {
 
   const site = new URL(request.url).origin;
   const resume = probleme.length > 140 ? probleme.slice(0, 137) + '…' : probleme;
-  context.waitUntil(alerter(env, site, {
-    titre: `Signalement technique ${avion}`,
-    texte: (nom ? `${nom} : ` : '') + resume,
-    lien: `/membre/signalements/#s${id}`,
-  }).catch(() => {}));
+  // Tous les membres qui l'ont choisi (Compte › Notifications › Signalements techniques), + anciens téléphones admins
+  const alerte = { titre: `Signalement technique ${avion}`, texte: (nom ? `${nom} : ` : '') + resume, lien: `/membre/signalements/#s${id}` };
+  context.waitUntil((async () => {
+    await alerter(env, site, alerte, 'signalements').catch(() => {});
+    await pousser(env, site, 'admin-seul', alerte).catch(() => {});
+  })());
 
   return json({ ok: true, id, photos: gardees, ignorees: photos.length - gardees });
 }

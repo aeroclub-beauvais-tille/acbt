@@ -272,7 +272,7 @@ const outilsAdmin = [
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
               Signaler un problème
             </button>
-            <a class="sig-liste" href={url('/membre/signalements/') + '?avion=' + encodeURIComponent(x.im)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>Signalements en cours</a>
+            <a class="sig-liste" href={url('/membre/signalements/') + '?avion=' + encodeURIComponent(x.im)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>Signalements en cours<span class="sig-nb" data-sig-nb={x.im} hidden></span></a>
             </div>
             <button type="button" class="adm-depot" data-depot={x.im} hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg>
@@ -365,6 +365,7 @@ const outilsAdmin = [
       <label class="nc-l"><span><b>Alertes météo</b><small>MAA et LVP de Beauvais, dès leur arrivée</small></span><input type="checkbox" data-sujet="meteo" /></label>
       <label class="nc-l"><span><b>Documents avion</b><small>document qui expire bientôt ou mis à jour</small></span><input type="checkbox" data-sujet="documents" /></label>
       <label class="nc-l"><span><b>Messages du club</b><small>messages envoyés par les responsables</small></span><input type="checkbox" data-sujet="messages" /></label>
+      <label class="nc-l"><span><b>Signalements techniques</b><small>anomalie signalée sur un avion</small></span><input type="checkbox" data-sujet="signalements" /></label>
     </div>
     <button type="button" class="mc-lu" id="nc-ok" autofocus>Enregistrer</button>
     <div class="nc-bas">
@@ -1295,6 +1296,9 @@ const outilsAdmin = [
   .ql-ouvrir:active { transform: scale(.99); }
   .fiche-act .signaler, .fiche-act .sig-liste { flex: 1; width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 12px; border-radius: 12px; font-size: .9rem; font-weight: 700; white-space: nowrap; text-decoration: none; }
   .fiche-act .sig-liste { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  /* Nombre de signalements en cours sur l'avion (Hugo 10/12) */
+  .sig-nb { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--bad, #c4161c); color: #fff; font-size: .76rem; font-weight: 800; display: inline-grid; place-items: center; line-height: 1; box-sizing: border-box; }
+  .sig-nb[hidden] { display: none; }
   .fiche-act svg { width: 18px; height: 18px; flex: none; }
   @media (max-width: 420px) { .fiche-act { flex-direction: column; } }
   @media (min-width: 760px) { .av-md .fiche-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; } .av-md .fiche-cols > div + div > .sep:first-child { margin-top: 0; } }
