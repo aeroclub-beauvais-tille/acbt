@@ -424,8 +424,10 @@ export function compte() {
       } else {
         let ici: Atis[] = []; try { ici = JSON.parse(lireLocal('acbt-ql-atis-archive') || '[]'); } catch { ici = []; }
         let suppr: number[] = []; try { suppr = JSON.parse(lireLocal('acbt-ql-atis-suppr') || '[]'); } catch { suppr = []; }
+        // Supprimée sur un autre appareil : elle disparaît aussi d'ici
+        const morts = new Set<number>([...suppr, ...((g.supprimes || []) as number[])]);
         const vus = new Set<number>();
-        l = [...(Array.isArray(ici) ? ici : []), ...(g.notes as Atis[])].filter((x) => !suppr.includes(x.id) && !vus.has(x.id) && !!vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, 30);
+        l = [...(Array.isArray(ici) ? ici : []), ...(g.notes as Atis[])].filter((x) => !morts.has(x.id) && !vus.has(x.id) && !!vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, 30);
       }
       localStorage.setItem('acbt-ql-atis-archive', JSON.stringify(l));
       dessinerAtis(); resumes();
@@ -502,6 +504,7 @@ export function compte() {
   // Notes ATIS : à jour sans recharger la page (retour depuis les Checklists, appli rouverte, autre onglet, rubrique ouverte)
   const majAtis = () => { if (sec.hidden) return; dessinerAtis(); resumes(); recupererAtis(); };
   addEventListener('pageshow', majAtis);
+  setInterval(() => { if (document.visibilityState === 'visible' && location.hash.startsWith('#compte/atis')) recupererAtis(); }, 30000);
   addEventListener('focus', majAtis);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majAtis(); });
   addEventListener('storage', (e) => { if (!e.key || e.key.startsWith('acbt-ql-atis')) { if (!sec.hidden) { dessinerAtis(); resumes(); } } });

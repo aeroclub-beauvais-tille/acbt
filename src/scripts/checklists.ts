@@ -214,6 +214,9 @@ export function demarrer() {
       const g = await (await fetch(D.notes, { credentials: 'same-origin', cache: 'no-store' })).json();
       if (!g?.ok || !g.membre) return; // mot de passe commun du club ou session finie : on garde la copie de l'appareil
       const proprio = localStorage.getItem(CLE_PROPRIO);
+      // Supprimées sur un autre appareil : retirées d'ici tout de suite (et jamais renvoyées)
+      const morts = new Set<number>((g.supprimes || []) as number[]);
+      if (morts.size) archive = archive.filter((x) => !morts.has(x.id));
       let rep = g;
       if (!proprio || proprio === g.membre) {
         const envoi = { notes: archive, supprimes };
@@ -705,6 +708,8 @@ export function demarrer() {
   setInterval(verifierJour, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { verifierJour(); synchroNotes(); } });
   addEventListener('online', () => synchroNotes());
+  // Deux appareils ouverts en même temps : les changements de l'autre arrivent dans les 30 s
+  setInterval(() => { if (document.visibilityState === 'visible') synchroNotes(); }, 30000);
   synchroNotes();
   // Retour sur la page par « précédent » (page gardée en mémoire) : on redemande aussi l'avion
   addEventListener('pageshow', (e) => { if (e.persisted && D.avions.length > 1 && !atisDemande) { choixAvion = true; choixMenu = false; menuOuvert = false; rendre(); } });
