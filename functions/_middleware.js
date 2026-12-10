@@ -9,7 +9,14 @@ const LIBRES = ['/membre/connexion', '/membre/mot-de-passe', '/membre/manifest.w
 
 // Chaque page vue par un vrai navigateur est comptée (voir _visites.js), sans ralentir la réponse.
 export async function onRequest(context) {
-  const rep = await garde(context);
+  const adresse = deplacer(context.request);
+  if (adresse) return adresse;
+  let rep = await garde(context);
+  // Une seule adresse pour les moteurs de recherche : acbt60.fr. Les autres (acbt60.pages.dev, aperçus) ne sont pas indexées.
+  if (new URL(context.request.url).hostname !== DOMAINE) {
+    rep = new Response(rep.body, rep);
+    rep.headers.set('X-Robots-Tag', 'noindex');
+  }
   try {
     const url = new URL(context.request.url);
     if (aCompter(context.request, rep, url)) context.waitUntil(compter(context.request, context.env, url));
@@ -17,6 +24,20 @@ export async function onRequest(context) {
     context.waitUntil(rappelDocs(context.env, url.origin).catch(() => {}));
   } catch { /* jamais bloquant */ }
   return rep;
+}
+
+const DOMAINE = 'acbt60.fr';
+// Pages de l'appli (membres, TV, API) : elles restent servies aussi sur acbt60.pages.dev, pour ne rien casser chez qui l'a installée là.
+const APPLI = ['/membre', '/dashboard', '/api/', '/uploads/membre/', '/admin', '/statistiques', '/openaip'];
+
+// www.acbt60.fr et acbt60.pages.dev renvoient définitivement (301) vers la même page sur acbt60.fr.
+function deplacer(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const u = new URL(request.url);
+  const www = u.hostname === 'www.' + DOMAINE;
+  const pagesDev = u.hostname === 'acbt60.pages.dev';
+  if (!www && !(pagesDev && !APPLI.some((p) => u.pathname.startsWith(p)))) return null;
+  return Response.redirect(`https://${DOMAINE}${u.pathname}${u.search}`, 301);
 }
 
 async function garde({ request, env, next, waitUntil }) {
