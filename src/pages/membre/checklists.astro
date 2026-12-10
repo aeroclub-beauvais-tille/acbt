@@ -15,7 +15,7 @@ const liste = avions.map((a) => ({
   type: a.data.type.replace(/^Robin |^Jodel /, '').replace(/ Petit Prince| Paris-Nice/, ''),
   f: familleDe(a.data.type, a.data.immatriculation!),
 }));
-const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avions'), partage: url('/membre/api/partage/') };
+const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avions'), partage: url('/membre/api/partage/'), notes: url('/membre/api/notes-atis') };
 ---
 <MembreApp title="Checklists">
   <meta slot="head" name="theme-color" content="#082B50" />

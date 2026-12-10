@@ -411,7 +411,26 @@ export function compte() {
     return c.toDataURL('image/jpeg', 0.8);
   }
 
-  /* ---------- Notes ATIS (bloc-notes des checklists, gardées sur l'appareil) ---------- */
+  /* ---------- Notes ATIS (bloc-notes des checklists : rangées avec le compte, copie sur l'appareil pour le hors ligne) ---------- */
+  // Les notes prises sur un autre appareil du même compte arrivent ici aussi (l'envoi des notes locales est fait par les Checklists)
+  async function recupererAtis() {
+    try {
+      const g = await (await fetch(sec.dataset.notes!, { credentials: 'same-origin', cache: 'no-store' })).json();
+      if (!g?.ok || !g.membre) return;
+      const proprio = lireLocal('acbt-ql-atis-compte');
+      let l: Atis[] = [];
+      if (proprio && proprio !== g.membre) {
+        l = g.notes; localStorage.setItem('acbt-ql-atis-compte', g.membre); localStorage.setItem('acbt-ql-atis-suppr', '[]');
+      } else {
+        let ici: Atis[] = []; try { ici = JSON.parse(lireLocal('acbt-ql-atis-archive') || '[]'); } catch { ici = []; }
+        let suppr: number[] = []; try { suppr = JSON.parse(lireLocal('acbt-ql-atis-suppr') || '[]'); } catch { suppr = []; }
+        const vus = new Set<number>();
+        l = [...(Array.isArray(ici) ? ici : []), ...(g.notes as Atis[])].filter((x) => !suppr.includes(x.id) && !vus.has(x.id) && !!vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, 30);
+      }
+      localStorage.setItem('acbt-ql-atis-archive', JSON.stringify(l));
+      dessinerAtis(); resumes();
+    } catch { /* hors ligne : la copie de l'appareil suffit */ }
+  }
   type Atis = { id: number; info?: string; heure?: string; p1?: string; p2?: string; wd?: string; wf?: string; wg?: string; qnh?: string };
   function dessinerAtis() {
     let l: Atis[] = [];
@@ -478,10 +497,10 @@ export function compte() {
   dlg().addEventListener('click', (e) => { const t = e.target as HTMLElement; if (t === dlg() || t.closest('[data-fermer]')) dlg().close(); });
 
   // À chaque ouverture de l'onglet : on relit ce qui vit sur l'appareil, et le compte en ligne
-  const rafraichir = () => { dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); resumes(); lireAppareil(); charger(); };
+  const rafraichir = () => { recupererAtis(); dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); resumes(); lireAppareil(); charger(); };
   new MutationObserver(() => { if (!sec.hidden) rafraichir(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
   dessiner();
-  dessinerAtis(); dessinerHorsLigne(); dessinerTheme();
+  dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); recupererAtis();
   afficherVue();
   lireAppareil();
   charger();
