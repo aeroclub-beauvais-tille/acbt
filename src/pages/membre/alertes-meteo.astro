@@ -15,9 +15,9 @@ import { url } from '../../lib/utils';
         <button class="sec" type="button" id="lvp-off" hidden>Désactiver la LVP</button>
       </section>
 
-      <section class="zone-maa">
-        <h2 class="titre-liste">MAA en cours ou à venir</h2>
-        <p class="etat" id="etat">Chargement…</p>
+      <section class="carte zone-maa">
+        <h2>MAA</h2>
+        <p class="sous" id="etat">Chargement…</p>
         <ol class="liste" id="liste"></ol>
       </section>
 
@@ -51,7 +51,7 @@ import { url } from '../../lib/utils';
       const d = await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json();
       const l: Maa[] = d.maa || [];
       etat.hidden = l.length > 0;
-      etat.textContent = 'Aucun MAA en cours ni à venir.';
+      etat.textContent = 'Pas de MAA en cours ni à venir.';
       const n = Date.now();
       liste.innerHTML = l.map((m) => {
         const on = m.debut && Date.parse(m.debut) <= n;
@@ -122,7 +122,11 @@ import { url } from '../../lib/utils';
   /* Le mot de passe n'est plus jamais affiché : la carte ne garde que les messages, sans cadre */
   .zone-mdp { background: none; border: 0; padding: 0 4px !important; }
   .zone-mdp .note { margin-top: 0; }
-  #lvp-etat { margin: 4px 0 0; color: var(--ink); font-weight: 650; }
+  #lvp-etat, #etat { margin: 4px 0 0; color: var(--ink); font-weight: 650; }
+  /* MAA dans un encadré comme la LVP (Hugo 10/12) : la liste sous le titre */
+  .zone-maa .liste { margin-top: 12px; }
+  .zone-maa #etat[hidden] + .liste { margin-top: 4px; }
+  .zone-maa .liste:empty { display: none; }
   .etat { margin: 0; color: var(--muted); }
   .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .liste :global(.msg) { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; padding: 14px 14px 12px; }
