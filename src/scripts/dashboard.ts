@@ -598,7 +598,7 @@ function metarBloc() {
   // Même calcul que les METAR voisins (visibilité et plafond, sans la tendance)
   const cat = m.raw ? categorie(m.raw) : m.regles ?? '';
   $('metar').innerHTML = `<h2>METAR LFOB <span class="r">${h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : ''}</span></h2>`
-    + `<div class="mt-h">${fr(cat, 'gd')}<span>${esc(nomCategorie(cat))}${x.auto ? ' · station automatique' : ''}${x.cor ? ' · message corrigé' : ''}</span></div>`
+    + `<div class="mt-h">${fr(cat, 'gd')}<span>${esc(nomCategorie(cat))}${x.cor ? ' · message corrigé' : ''}</span></div>`
     + `<div class="raw">${esc(m.raw)}</div><div class="rows${[x.vmin, x.rvr.length, x.recent.length, x.ws.length, tend].filter(Boolean).length > 1 ? ' dense' : ''}">`
     + ligne('Vent', esc(vent(m).replace(/^Vent /, '') || '—'))
     + ligne('Visibilité', esc(v + (x.vmin ? ` · minimale ${x.vmin}` : '')))
