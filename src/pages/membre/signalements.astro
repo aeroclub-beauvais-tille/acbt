@@ -72,6 +72,9 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
         if (![...fAvion.options].some((o) => o.value === a)) fAvion.add(new Option(a, a));
       }
       fAvion.value = voulu || '';
+      // Ouvert depuis une notification d'un signalement déjà traité : on l'affiche quand même
+      const cible = /^#s(\d+)$/.exec(location.hash);
+      if (cible && tous.some((x) => x.id === Number(cible[1]) && x.statut === 'traite')) fTraites.checked = true;
       dessiner();
     } catch { etat.textContent = 'Impossible de charger les signalements (pas de réseau ?).'; }
   }

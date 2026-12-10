@@ -67,6 +67,16 @@ export async function onRequestGet({ env }) {
   }
   n.results = (n.results || []).filter((r) => !(r.cle === 'fin' && /^Fin d'alerte météo : MAA/.test(r.titre || '') && finAuto(r.date) < Date.now()));
   const fini = await terminees(env.DB, n.results || []).catch(() => new Set());
+  // Signalement technique traité (ou supprimé) : plus de fenêtre à l'ouverture de l'appli, notification retirée du téléphone (demande d'Hugo)
+  const sigs = (n.results || []).map((r) => [r.id, r.sujet === 'signalements' && /#s(\d+)$/.exec(r.lien || '')]).filter(([, m]) => m);
+  if (sigs.length) {
+    try {
+      const ids = [...new Set(sigs.map(([, m]) => Number(m[1])))];
+      const { results: ouv } = await env.DB.prepare(`SELECT id FROM signalements WHERE statut != 'traite' AND id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+      const ouverts = new Set((ouv || []).map((r) => r.id));
+      for (const [id, m] of sigs) if (!ouverts.has(Number(m[1]))) fini.add(id);
+    } catch { /* table absente : rien à retirer */ }
+  }
   // termine : alerte météo finie (pas de fenêtre à l'ouverture, notification retirée du téléphone) ; fin : message de fin d'alerte
   const notifs = [
     ...(n.results || []).map((r) => ({ ref: `n${r.id}`, sujet: r.sujet, titre: r.titre, texte: r.texte || '', auteur: '', lien: r.lien || '', date: r.date,
