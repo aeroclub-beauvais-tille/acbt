@@ -499,6 +499,13 @@ export function compte() {
   // À chaque ouverture de l'onglet : on relit ce qui vit sur l'appareil, et le compte en ligne
   const rafraichir = () => { recupererAtis(); dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); resumes(); lireAppareil(); charger(); };
   new MutationObserver(() => { if (!sec.hidden) rafraichir(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+  // Notes ATIS : à jour sans recharger la page (retour depuis les Checklists, appli rouverte, autre onglet, rubrique ouverte)
+  const majAtis = () => { if (sec.hidden) return; dessinerAtis(); resumes(); recupererAtis(); };
+  addEventListener('pageshow', majAtis);
+  addEventListener('focus', majAtis);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') majAtis(); });
+  addEventListener('storage', (e) => { if (!e.key || e.key.startsWith('acbt-ql-atis')) { if (!sec.hidden) { dessinerAtis(); resumes(); } } });
+  addEventListener('hashchange', () => { if (location.hash.startsWith('#compte')) majAtis(); });
   dessiner();
   dessinerAtis(); dessinerHorsLigne(); dessinerTheme(); recupererAtis();
   afficherVue();
