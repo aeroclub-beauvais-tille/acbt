@@ -16,6 +16,9 @@ async function tables(db) {
       date TEXT NOT NULL, statut TEXT NOT NULL DEFAULT 'ouvert')`),
     db.prepare(`CREATE TABLE IF NOT EXISTS signalement_photos (
       id INTEGER PRIMARY KEY AUTOINCREMENT, signalement INTEGER NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL)`),
+    // Réponses des admins, visibles par tous (Hugo 10/12)
+    db.prepare(`CREATE TABLE IF NOT EXISTS signalement_reponses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, signalement INTEGER NOT NULL, texte TEXT NOT NULL, auteur TEXT, date TEXT NOT NULL)`),
   ]);
 }
 
@@ -26,7 +29,14 @@ export async function onRequestGet({ env }) {
     `SELECT s.id, s.avion, s.probleme, s.nom, s.date, s.statut,
             (SELECT group_concat(p.id) FROM signalement_photos p WHERE p.signalement = s.id) AS photos
        FROM signalements s ORDER BY s.id DESC LIMIT 100`).all();
-  return json({ ok: true, signalements: results.map((r) => ({ ...r, photos: r.photos ? String(r.photos).split(',').map(Number) : [] })) });
+  const ids = results.map((r) => r.id);
+  const rep = {};
+  if (ids.length) {
+    const { results: rs } = await env.DB.prepare(`SELECT id, signalement, texte, auteur, date FROM signalement_reponses
+      WHERE signalement IN (${ids.map(() => '?').join(',')}) ORDER BY id`).bind(...ids).all();
+    for (const r of rs) (rep[r.signalement] ||= []).push({ id: r.id, texte: r.texte, auteur: r.auteur, date: r.date });
+  }
+  return json({ ok: true, signalements: results.map((r) => ({ ...r, photos: r.photos ? String(r.photos).split(',').map(Number) : [], reponses: rep[r.id] || [] })) });
 }
 
 export async function onRequestPost(context) {
@@ -74,8 +84,22 @@ export async function onRequestPatch({ request, env }) {
   let d;
   try { d = await request.json(); } catch { return json({ ok: false, erreur: 'Demande illisible.' }, 400); }
   if (!(await estAdmin(env, d.motDePasse))) return json({ ok: false, erreur: 'Mot de passe admin incorrect.' }, 401);
-  const statut = d.statut === 'traite' ? 'traite' : 'ouvert';
   await tables(env.DB);
+  // Réponse d'un admin (visible par tous), ou retrait d'une réponse
+  if (typeof d.reponse === 'string') {
+    const texte = d.reponse.trim().slice(0, 2000);
+    if (!texte) return json({ ok: false, erreur: 'Écrivez la réponse.' }, 400);
+    let auteur = '';
+    try { const s = await session(request, env); if (s && s.qui === 'membre') auteur = `${s.membre.prenom || ''} ${s.membre.nom || ''}`.trim(); } catch { /* sans nom */ }
+    await env.DB.prepare('INSERT INTO signalement_reponses (signalement, texte, auteur, date) VALUES (?1, ?2, ?3, ?4)')
+      .bind(Number(d.id) || 0, texte, auteur || 'Responsable', new Date().toISOString()).run();
+    return json({ ok: true });
+  }
+  if (d.retirerReponse) {
+    await env.DB.prepare('DELETE FROM signalement_reponses WHERE id = ?1').bind(Number(d.retirerReponse) || 0).run();
+    return json({ ok: true });
+  }
+  const statut = d.statut === 'traite' ? 'traite' : 'ouvert';
   await env.DB.prepare('UPDATE signalements SET statut = ?1 WHERE id = ?2').bind(statut, Number(d.id) || 0).run();
   return json({ ok: true, statut });
 }

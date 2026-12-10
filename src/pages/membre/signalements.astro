@@ -26,6 +26,7 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
 </MembreApp>
 
 <script>
+  import { demander, informer } from '../../scripts/fenetre';
   const ecran = document.getElementById('ecran')!;
   const API = ecran.dataset.api!;
   // Mode admin : mot de passe admin gardé sur l'appareil (boutons « Marquer traité » et alertes)
@@ -35,7 +36,8 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
   const etat = document.getElementById('etat')!;
   const fAvion = document.getElementById('f-avion') as HTMLSelectElement;
   const fTraites = document.getElementById('f-traites') as HTMLInputElement;
-  type Sig = { id: number; avion: string; probleme: string; nom: string; date: string; statut: string; photos: number[] };
+  type Rep = { id: number; texte: string; auteur: string; date: string };
+  type Sig = { id: number; avion: string; probleme: string; nom: string; date: string; statut: string; photos: number[]; reponses: Rep[] };
   let tous: Sig[] = [];
 
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -53,6 +55,8 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
         ${s.photos.length ? `<div class="sig-photos">${s.photos.map((p) => `<a href="${API}/photo/${p}" target="_blank" rel="noopener"><img src="${API}/photo/${p}" alt="Photo jointe" loading="lazy"></a>`).join('')}</div>` : ''}
         <div class="sig-pied"><span>${s.nom ? esc(s.nom) + ' · ' : ''}${quand(s.date)}</span>
           ${admin ? `<button type="button" class="sig-statut" data-id="${s.id}" data-vers="${s.statut === 'traite' ? 'ouvert' : 'traite'}">${s.statut === 'traite' ? 'Rouvrir' : 'Marquer traité'}</button>` : ''}</div>
+        ${(s.reponses || []).map((r) => `<div class="sig-rep"><p>${esc(r.texte).replace(/\n/g, '<br>')}</p><div class="sig-rep-pied"><span>Réponse · ${esc(r.auteur || 'Responsable')} · ${quand(r.date)}</span>${admin ? `<button type="button" class="sig-rep-x" data-rep="${r.id}">Retirer</button>` : ''}</div></div>`).join('')}
+        ${admin ? `<form class="sig-repondre" data-id="${s.id}"><textarea rows="2" maxlength="2000" placeholder="Répondre (visible par tous les membres)"></textarea><button type="submit" class="sig-statut">Répondre</button></form>` : ''}
       </li>`).join('');
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: 'center' });
   }
@@ -73,6 +77,28 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
   }
   fAvion.addEventListener('change', dessiner);
   fTraites.addEventListener('change', dessiner);
+
+  const cleAdmin = () => { try { return localStorage.getItem('acbt-admin-alertes') || ''; } catch { return ''; } };
+  const montrerErreur = (t: string) => { informer(t, 'Signalements'); };
+  const envoyer = (corps: object) => fetch(API, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: cleAdmin() }) }).catch(() => null);
+  // Réponse d'un admin à un signalement (visible par tous)
+  liste.addEventListener('submit', async (e) => {
+    const f = (e.target as HTMLElement).closest<HTMLFormElement>('.sig-repondre');
+    if (!f) return;
+    e.preventDefault();
+    const ta = f.querySelector('textarea')!;
+    if (!ta.value.trim()) { ta.focus(); return; }
+    const b = f.querySelector('button')!;
+    b.disabled = true;
+    const r = await envoyer({ id: Number(f.dataset.id), reponse: ta.value });
+    if (r && r.ok) await charger(); else { b.disabled = false; montrerErreur("La réponse n'a pas pu être envoyée."); }
+  });
+  liste.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.sig-rep-x');
+    if (!b || !(await demander('Retirer cette réponse ?', { ok: 'Retirer', danger: true }))) return;
+    const r = await envoyer({ retirerReponse: Number(b.dataset.rep) });
+    if (r && r.ok) await charger(); else montrerErreur("Le retrait n'a pas abouti.");
+  });
 
   // Marquer traité / rouvrir : réservé aux admins (mot de passe admin, gardé sur l'appareil après la première fois)
   liste.addEventListener('click', async (e) => {
@@ -109,6 +135,12 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
   .liste :global(.sig-photos) { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .liste :global(.sig-photos img) { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
   .liste :global(.sig-pied) { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .84rem; color: var(--muted); }
+  .liste :global(.sig-rep) { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, var(--surface-2)); border: 1px solid var(--accent-line, var(--line)); }
+  .liste :global(.sig-rep p) { margin: 0; line-height: 1.45; overflow-wrap: anywhere; color: var(--ink); }
+  .liste :global(.sig-rep-pied) { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; font-size: .8rem; color: var(--muted); }
+  .liste :global(.sig-rep-x) { border: 0; background: none; color: var(--bad); font: inherit; font-weight: 700; font-size: .8rem; cursor: pointer; padding: 2px 4px; }
+  .liste :global(.sig-repondre) { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+  .liste :global(.sig-repondre textarea) { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: .92rem; background: var(--surface-2, var(--surface)); color: var(--ink); resize: vertical; }
   .liste :global(.sig-statut) { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 10px; font: inherit; font-weight: 700; font-size: .8rem; cursor: pointer; }
   .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; margin-top: 18px; }
   h2 { font-size: 1.1rem; margin: 0 0 4px; }
