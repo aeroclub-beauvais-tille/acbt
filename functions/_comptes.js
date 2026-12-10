@@ -175,7 +175,7 @@ export async function session(request, env, waitUntil) {
     if (!env.DB) return null;
     let r = null;
     try {
-      r = await env.DB.prepare(`SELECT s.jeton, s.membre, s.vu, s.cree, m.actif, m.prenom, m.nom, m.email
+      r = await env.DB.prepare(`SELECT s.jeton, s.membre, s.vu, s.cree, m.actif, m.prenom, m.nom, m.email, m.role
         FROM sessions s LEFT JOIN membres m ON m.id = s.membre WHERE s.jeton = ?1`).bind(await sha(c.slice(2))).first();
     } catch { return null; }
     if (!r) return null;
@@ -200,7 +200,7 @@ export async function session(request, env, waitUntil) {
       if (waitUntil) waitUntil(maj);
     }
     if (r.membre === 'club' || r.membre === 'admin') return { qui: r.membre };
-    return { qui: 'membre', jeton: r.jeton, membre: { id: r.membre, prenom: r.prenom, nom: r.nom, email: r.email } };
+    return { qui: 'membre', jeton: r.jeton, membre: { id: r.membre, prenom: r.prenom, nom: r.nom, email: r.email, role: r.role } };
   }
   // Ancien cookie (avant les comptes) : l'empreinte du mot de passe commun ; seulement sans base (il ne s'arrêterait jamais à 3h)
   if (!env.DB && env.MOT_DE_PASSE_MEMBRES && (await mdpCommunActif(env)) && egal(c, await jeton(env.MOT_DE_PASSE_MEMBRES))) return { qui: 'club' };
