@@ -61,7 +61,8 @@ import { url } from '../../lib/utils';
           <button class="sec" type="button" id="abandon" hidden>Ne pas modifier</button>
         </form>
 
-        <section class="carte" id="z-commun">
+        <!-- Masqué à la demande d'Hugo (10/12) : le réglage reste côté serveur, le bloc peut revenir en retirant hidden -->
+        <section class="carte" id="z-commun" hidden>
           <h2>Mot de passe commun du club</h2>
           <p class="sous" id="commun-etat">Chargement…</p>
           <button class="sec fort" type="button" id="commun-btn" hidden></button>

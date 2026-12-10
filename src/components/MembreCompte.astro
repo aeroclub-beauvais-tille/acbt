@@ -60,9 +60,19 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
         <button type="button" class="cp-l cp-lien cp-m" data-aller={v} data-perso={perso ? '' : undefined}><i class="cp-ico" set:html={svg(d as string)} /><span class="cp-x"><b>{t}</b><small data-resume={v}></small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
       ))}
     </div>
-    <div class="cp-groupe" style="order:4" data-admin>
+    <div class="cp-groupe cp-ligne-admin" style="order:4" data-admin>
       <button type="button" class="cp-l cp-lien cp-m" data-aller="admin"><i class="cp-ico" set:html={svg(I.bouclier)} /><span class="cp-x"><b>Administration</b><small>{outilsAdmin.length} outils</small></span><i class="cp-chev" set:html={svg(I.chev)} /></button>
     </div>
+    </div>
+    <!-- PC (≥ 1200 px) : outils d'administration affichés directement dans une 3e colonne (Hugo 10/12) -->
+    <div class="cp-pile cp-pile-admin" data-admin>
+      <h3 class="cp-pile-t">Administration</h3>
+      <div class="cp-groupe">
+        {outilsAdmin.map((o) => (
+          <a class="cp-l cp-lien cp-m" href={url(o.lien)}><i class="cp-ico" set:html={svg(o.svg)} /><span class="cp-x"><b>{o.nom}</b></span><i class="cp-chev" set:html={svg(I.chev)} /></a>
+        ))}
+      </div>
+      <button type="button" class="cp-petit" data-adm-sortir>Quitter le mode admin</button>
     </div>
   </nav>
 
@@ -85,7 +95,7 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
           </a>
         ))}
       </div>
-      <button type="button" class="cp-petit" id="adm-sortir">Quitter le mode admin</button>
+      <button type="button" class="cp-petit" id="adm-sortir" data-adm-sortir>Quitter le mode admin</button>
     </section>
 
     <!-- MES INFOS -->
@@ -324,6 +334,15 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
     .cp-deco { max-width: 420px; margin-inline: auto; }
     /* Une rubrique ouverte : colonne lisible au centre */
     .cp.en-vue { max-width: 820px; }
+  }
+  .cp-pile-admin { display: none; }
+  /* PC : 3 colonnes pour les admins, l'Administration n'est plus un sous-menu */
+  @media (min-width: 1200px) {
+    html.est-admin .cp-menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html.est-admin .cp-pile-admin { display: grid; gap: 10px; align-content: start; }
+    .cp-ligne-admin { display: none !important; }
+    .cp-pile-t { margin: 0 0 0 4px; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .cp-pile-admin .cp-petit { justify-self: start; }
   }
 
   /* Fenêtre des réglages : feuille en bas sur téléphone, centrée sur tablette/PC */
