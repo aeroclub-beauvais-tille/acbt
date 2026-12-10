@@ -55,7 +55,7 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
         ${s.photos.length ? `<div class="sig-photos">${s.photos.map((p) => `<a href="${API}/photo/${p}" target="_blank" rel="noopener"><img src="${API}/photo/${p}" alt="Photo jointe" loading="lazy"></a>`).join('')}</div>` : ''}
         ${(s.reponses || []).map((r) => `<div class="sig-rep"><p>${esc(r.texte).replace(/\n/g, '<br>')}</p><div class="sig-rep-pied"><span>Réponse · ${esc(r.auteur || 'Responsable')} · ${quand(r.date)}</span>${admin ? `<button type="button" class="sig-rep-x" data-rep="${r.id}">Retirer</button>` : ''}</div></div>`).join('')}
         <div class="sig-pied"><span class="sig-qui">${s.nom ? esc(s.nom) + ' · ' : ''}${quand(s.date)}</span>
-          ${admin ? `<span class="sig-actions"><button type="button" class="sig-btn sig-ouvrir-rep" data-id="${s.id}">Répondre</button><button type="button" class="sig-btn sig-statut" data-id="${s.id}" data-vers="${s.statut === 'traite' ? 'ouvert' : 'traite'}">${s.statut === 'traite' ? 'Rouvrir' : 'Marquer traité'}</button></span>` : ''}</div>
+          ${admin ? `<span class="sig-actions"><button type="button" class="sig-btn sig-ouvrir-rep" data-id="${s.id}">Répondre</button><button type="button" class="sig-btn sig-statut" data-id="${s.id}" data-vers="${s.statut === 'traite' ? 'ouvert' : 'traite'}">${s.statut === 'traite' ? 'Rouvrir' : 'Marquer traité'}</button>${s.statut === 'traite' ? `<button type="button" class="sig-btn sig-suppr" data-id="${s.id}" aria-label="Supprimer définitivement" title="Supprimer définitivement"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>` : ''}</span>` : ''}</div>
         ${admin ? `<form class="sig-repondre" data-id="${s.id}" hidden><textarea rows="3" maxlength="2000" placeholder="Votre réponse (visible par tous les membres)"></textarea><div class="sig-repondre-b"><button type="button" class="sig-btn sig-annuler">Annuler</button><button type="submit" class="sig-btn sig-envoyer">Envoyer</button></div></form>` : ''}
       </li>`).join('');
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: 'center' });
@@ -122,6 +122,15 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
     if (r && r.ok) await charger(); else montrerErreur("Le retrait n'a pas abouti.");
   });
 
+  // Suppression définitive d'un signalement traité (admin)
+  liste.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.sig-suppr');
+    if (!b || !(await demander('Supprimer définitivement ce signalement ? Les photos et les réponses seront effacées.', { ok: 'Supprimer', danger: true }))) return;
+    b.disabled = true;
+    const r = await envoyer({ supprimer: Number(b.dataset.id) });
+    if (r && r.ok) await charger(); else { b.disabled = false; montrerErreur("La suppression n'a pas abouti."); }
+  });
+
   // Marquer traité / rouvrir : réservé aux admins (mot de passe admin, gardé sur l'appareil après la première fois)
   liste.addEventListener('click', async (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.sig-statut');
@@ -158,9 +167,12 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
   .liste :global(.sig-photos) { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .liste :global(.sig-photos img) { width: 84px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
   .liste :global(.sig-pied) { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); font-size: .84rem; color: var(--muted); }
+  .liste :global(.sig-qui) { flex-basis: 100%; }
   .liste :global(.sig-actions) { display: flex; gap: 8px; margin-left: auto; }
   .liste :global(.sig-btn) { height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 9px; padding: 0 14px; font: inherit; font-weight: 700; font-size: .84rem; cursor: pointer; white-space: nowrap; }
   .liste :global(.sig-btn[hidden]) { display: none; }
+  .liste :global(.sig-suppr) { width: 36px; padding: 0; color: var(--bad); }
+  .liste :global(.sig-suppr:hover) { background: var(--bad-bg); border-color: var(--bad); }
   .liste :global(.sig-envoyer) { background: var(--accent); border-color: var(--accent); color: #fff; }
   .liste :global(.sig-envoyer:disabled) { opacity: .6; }
   .liste :global(.sig-rep) { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft, var(--surface-2)); border: 1px solid var(--accent-line, var(--line)); }
@@ -190,7 +202,7 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
   @media (min-width: 1100px) {
     .corps { max-width: 1400px; padding: 26px 28px 48px; gap: 20px; }
     /* Filtres en haut, signalements dessous sur toute la largeur, en cartes sur 2 ou 3 colonnes (Hugo 10/12) */
-    .liste { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; align-items: start; }
+    .liste { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; align-items: stretch; }
     .carte { padding: 26px 26px; }
   }
 </style>

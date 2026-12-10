@@ -3,6 +3,7 @@
 //   POST  multipart : avion, probleme, nom, photos (jusqu'à 6 images, déjà réduites par l'appli)
 //         → enregistre le signalement puis prévient les admins par notification.
 //   PATCH { id, statut: 'ouvert' | 'traite', motDePasse } → change le statut (mot de passe admin)
+//   PATCH { supprimer: id, motDePasse } → supprime définitivement un signalement traité
 import { alerter, estAdmin, json, pousser } from '../../_alertes.js';
 import { session } from '../../_comptes.js';
 
@@ -97,6 +98,19 @@ export async function onRequestPatch({ request, env }) {
   }
   if (d.retirerReponse) {
     await env.DB.prepare('DELETE FROM signalement_reponses WHERE id = ?1').bind(Number(d.retirerReponse) || 0).run();
+    return json({ ok: true });
+  }
+  // Suppression définitive d'un signalement TRAITÉ (photos et réponses comprises) : demande d'Hugo
+  if (d.supprimer) {
+    const id = Number(d.supprimer) || 0;
+    const r = await env.DB.prepare("SELECT statut FROM signalements WHERE id = ?1").bind(id).first();
+    if (!r) return json({ ok: true });
+    if (r.statut !== 'traite') return json({ ok: false, erreur: 'Seul un signalement traité peut être supprimé.' }, 400);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM signalement_photos WHERE signalement = ?1').bind(id),
+      env.DB.prepare('DELETE FROM signalement_reponses WHERE signalement = ?1').bind(id),
+      env.DB.prepare('DELETE FROM signalements WHERE id = ?1').bind(id),
+    ]);
     return json({ ok: true });
   }
   const statut = d.statut === 'traite' ? 'traite' : 'ouvert';
