@@ -1,6 +1,6 @@
 // Notes ATIS (bloc-notes des Checklists) rangées avec le compte du membre : les mêmes sur tous ses appareils (Hugo, 10/12/2026).
 // L'appareil garde sa copie pour le hors ligne et renvoie ce qu'il a dès qu'il retrouve le réseau.
-//   GET                          → { ok, membre, notes: [fiche…] } (les plus récentes d'abord, 30 au plus)
+//   GET                          → { ok, membre, notes: [fiche…], supprimes: [id…] } (notes : les plus récentes d'abord, 30 au plus)
 //   POST { notes, supprimes }    → ajoute ou met à jour ses notes, retire celles supprimées, puis répond comme GET
 // Une note supprimée reste marquée (supprime = 1) : un appareil resté hors ligne ne peut pas la faire revenir.
 // Connecté avec le mot de passe commun du club : pas de compte, { ok: true, membre: null } et rien n'est rangé.
@@ -21,6 +21,11 @@ async function liste(db, membre) {
   const r = await db.prepare('SELECT fiche FROM notes_atis WHERE membre = ?1 AND supprime = 0 ORDER BY id DESC LIMIT ?2').bind(membre, MAX).all();
   return (r.results || []).map((x) => { try { return JSON.parse(x.fiche); } catch { return null; } }).filter(Boolean);
 }
+// Notes supprimées (sur n'importe quel appareil) : chaque appareil les retire de sa copie
+async function supprimees(db, membre) {
+  const r = await db.prepare('SELECT id FROM notes_atis WHERE membre = ?1 AND supprime = 1 ORDER BY maj DESC LIMIT 200').bind(membre).all();
+  return (r.results || []).map((x) => x.id);
+}
 
 async function commun(request, env) {
   if (!env.DB) return { r: json({ ok: false, erreur: 'Base non reliée.' }, 503) };
@@ -34,7 +39,7 @@ async function commun(request, env) {
 export async function onRequestGet({ request, env }) {
   const { r, s } = await commun(request, env);
   if (r) return r;
-  return json({ ok: true, membre: s.membre.id, notes: await liste(env.DB, s.membre.id) });
+  return json({ ok: true, membre: s.membre.id, notes: await liste(env.DB, s.membre.id), supprimes: await supprimees(env.DB, s.membre.id) });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -66,5 +71,5 @@ export async function onRequestPost({ request, env }) {
   // Au-delà de 30 notes, les plus anciennes sont retirées (comme sur l'appareil)
   await db.prepare(`DELETE FROM notes_atis WHERE membre = ?1 AND supprime = 0 AND id NOT IN
     (SELECT id FROM notes_atis WHERE membre = ?1 AND supprime = 0 ORDER BY id DESC LIMIT ?2)`).bind(membre, MAX).run();
-  return json({ ok: true, membre, notes: await liste(db, membre) });
+  return json({ ok: true, membre, notes: await liste(db, membre), supprimes: await supprimees(db, membre) });
 }
