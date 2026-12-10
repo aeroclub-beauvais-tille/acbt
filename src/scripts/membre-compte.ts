@@ -98,7 +98,7 @@ export function compte() {
   addEventListener('hashchange', () => { const h = location.hash.replace('#', ''); if (h && h !== 'compte') page = h; });
 
   /* ---------- Menu et rubriques (#compte/<rubrique> : le retour du téléphone revient au menu) ---------- */
-  const TITRES: Record<string, string> = { infos: 'Mes infos', connexion: 'Connexion', notifications: 'Notifications', echeances: 'Mes échéances', atis: 'Mes notes ATIS', horsligne: 'Documents hors ligne', affichage: 'Affichage', idee: 'Une idée, un problème ?', admin: 'Administration' };
+  const TITRES: Record<string, string> = { infos: 'Mes infos', connexion: 'Connexion', notifications: 'Notifications', echeances: 'Mes échéances', atis: 'Mes notes ATIS', horsligne: 'Documents hors ligne', idee: 'Une idée, un problème ?', admin: 'Administration' };
   const vueDe = () => { const v = location.hash.slice(1).split('/')[1] || ''; return TITRES[v] ? v : ''; };
   function afficherVue() {
     if (!location.hash.startsWith('#compte') && !location.hash.startsWith('#admin')) return;
@@ -140,8 +140,6 @@ export function compte() {
     r('atis', na ? `${na} note${na > 1 ? 's' : ''} enregistrée${na > 1 ? 's' : ''}` : 'Aucune note');
     const nh = listeHorsLigne().length;
     r('horsligne', nh ? `${nh} document${nh > 1 ? 's' : ''} sur cet appareil` : 'Aucun document');
-    const t = racine.getAttribute('data-theme');
-    r('affichage', t === 'dark' ? 'Sombre' : t === 'light' ? 'Clair' : 'Auto');
     const ouverts = (E?.retours || []).filter((x) => x.statut !== 'regle').length;
     r('idee', ouverts ? `${ouverts} envoi${ouverts > 1 ? 's' : ''} en cours de suivi` : 'Signaler un bug, proposer une idée');
   }
