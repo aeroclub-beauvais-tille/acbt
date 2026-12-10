@@ -33,7 +33,7 @@ const essai = !process.env.CF_PAGES;
         <p class="erreur" id="erreur" role="alert" hidden></p>
         <button class="pri" type="submit" id="envoyer">Se connecter</button>
         <button type="button" class="lien oublie" id="oublie">Mot de passe oublié ?</button>
-        <p class="aide" id="aide-commun">Pas encore de compte personnel ? Laissez l'identifiant vide et saisissez le mot de passe du club.</p>
+        <p class="aide" id="aide-commun">Votre compte est créé par le bureau du club. Vous recevez un mail pour choisir votre mot de passe.</p>
         {essai && <p class="maquette">Version d'essai : n'importe quel mot suffit.</p>}
       </form>
 
@@ -149,14 +149,10 @@ const essai = !process.env.CF_PAGES;
   const montrer = (el: HTMLElement, t: string) => { el.textContent = t; el.hidden = !t; };
   try { email.value = localStorage.getItem('acbt-membre-email') || ''; } catch { /* privé */ }
 
-  // Le mot de passe commun du club est-il encore accepté ? Sinon on n'en parle plus.
-  let commun = true;
   fetch(url('/api/connexion'), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((d) => {
     if (!d) return;
-    commun = !!d.mdpCommun;
-    $('aide-commun').textContent = commun
-      ? (d.comptes ? 'Pas encore de compte personnel ? Laissez l\'identifiant vide et saisissez le mot de passe du club.' : 'Laissez l\'identifiant vide et saisissez le mot de passe du club.')
-      : 'Votre compte est créé par le bureau du club. Vous recevez un mail pour choisir votre mot de passe.';
+    // Mot de passe commun : plus mentionné à l'écran (Hugo 10/12), même s'il est encore accepté
+    if (d.comptes) $('aide-commun').textContent = 'Votre compte est créé par le bureau du club. Vous recevez un mail pour choisir votre mot de passe.';
     if (!d.comptes) $('oublie').hidden = true;
   }).catch(() => { /* maquette */ });
 
@@ -178,7 +174,7 @@ const essai = !process.env.CF_PAGES;
     }
     montrer(erreur, r === 'desactive' ? 'Ce compte est désactivé. Contactez le bureau du club.'
       : r === 'identifiant' ? 'Indiquez votre identifiant (ou votre adresse e-mail).'
-      : r === 'refuse' ? (email.value.trim() ? 'Identifiant ou mot de passe incorrect.' : (commun ? 'Mot de passe incorrect. Vérifiez auprès du bureau du club.' : 'Indiquez votre identifiant (ou votre adresse e-mail).'))
+      : r === 'refuse' ? (email.value.trim() ? 'Identifiant ou mot de passe incorrect.' : 'Indiquez votre identifiant (ou votre adresse e-mail).')
       : 'Connexion impossible pour le moment. Réessayez dans un instant.');
     envoyer.disabled = false;
     envoyer.textContent = 'Se connecter';

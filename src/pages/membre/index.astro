@@ -443,11 +443,11 @@ const outilsAdmin = [
   import('../../scripts/membre-messages').then((m) => m.messagesClub());
   import('../../scripts/membre-compte').then((m) => m.compte());
   // Quitter le mode admin = se déconnecter : un membre classique se reconnecte avec le mot de passe du club
-  document.getElementById('adm-sortir')?.addEventListener('click', async () => {
+  document.querySelectorAll('[data-adm-sortir]').forEach((b) => b.addEventListener('click', async () => {
     if (!(await demander('Quitter le mode admin ? Vous serez déconnecté ; reconnectez-vous ensuite avec votre compte.', { ok: 'Quitter' }))) return;
     try { localStorage.removeItem('acbt-admin-alertes'); localStorage.removeItem('acbt-admin-jeton'); localStorage.removeItem('acbt-admin-stats'); } catch { /* privé */ }
     seDeconnecter();
-  });
+  }));
   try { if (localStorage.getItem('acbt-admin-jeton')) import('../../scripts/membre-admin').then((m) => m.modeAdmin()); } catch { /* privé */ }
   boutonInstaller(document.getElementById('installer') as HTMLButtonElement, document.getElementById('aide-ios'));
   document.getElementById('deconnexion')?.addEventListener('click', async () => {
