@@ -1434,7 +1434,9 @@ const outilsAdmin = [
   .m-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
   .m-head h3 { margin: 0; font-size: 1.12rem; }
   .m-x { border: 0; background: var(--surface-2); color: var(--muted); width: 34px; height: 34px; border-radius: 10px; font-size: 1rem; cursor: pointer; }
-  .m-corps { padding: 18px; overflow-y: auto; display: grid; gap: 7px; }
+  .m-corps { padding: 18px; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .modale input[type=text], .modale textarea { box-sizing: border-box; max-width: 100%; }
+  .modale textarea { min-height: 110px; }
   .m-corps label { font-weight: 650; font-size: .88rem; margin-top: 8px; }
   .m-opt { font-weight: 500; color: var(--muted); font-size: .8rem; }
   .m-avion { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--accent-soft); border-radius: 12px; padding: 11px 14px; margin-bottom: 4px; }
@@ -1450,10 +1452,14 @@ const outilsAdmin = [
   .modale textarea { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; font: inherit; font-size: 1rem; resize: vertical; background: var(--surface); }
   .modale textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
   .modale textarea.vide { border-color: var(--bad); outline-color: var(--bad); }
-  .m-photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-  .m-vig { position: relative; width: 70px; height: 70px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-  .m-vig img { width: 100%; height: 100%; object-fit: cover; }
-  .m-vig button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(14,26,43,.72); color: #fff; font-size: .72rem; cursor: pointer; display: grid; place-items: center; }
+  .m-photos { display: grid; gap: 6px; margin-top: 4px; min-width: 0; }
+  /* Fichiers joints : une ligne chacun (créés par le script, d'où :global) */
+  .m-photos :global(.m-fic) { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .m-photos :global(.m-fic img) { flex: none; width: 36px; height: 36px; border-radius: 6px; object-fit: cover; display: block; }
+  .m-photos :global(.m-fic-x) { flex: 1; min-width: 0; display: grid; }
+  .m-photos :global(.m-fic-x b) { font-size: .88rem; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-photos :global(.m-fic-x small) { font-size: .76rem; color: var(--muted); }
+  .m-photos :global(.m-fic button) { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: .9rem; cursor: pointer; }
   .m-ajout { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; padding: 11px; border: 1px dashed var(--line); background: var(--surface-2); color: var(--ink); border-radius: 12px; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
   .m-ajout svg { width: 19px; height: 19px; color: var(--accent); }
   .m-reussi { text-align: center; justify-items: center; padding: 28px 18px 22px; gap: 10px; }
