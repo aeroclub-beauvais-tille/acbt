@@ -3,7 +3,7 @@
 //   - sessions.appareil : nom de l'appareil (iPhone, Android, PC…) pour « Dernière connexion » et « Mes appareils »
 //   - retours   : « Une idée, un problème ? » (bug ou suggestion), avec leur statut (reçu, en cours, réglé)
 //   - cles_acces : clés d'accès (Face ID, empreinte) enregistrées par les membres ; defis : défis WebAuthn à usage unique (5 min)
-import { tablesComptes, envoyerMail, mailPret, maintenant } from './_comptes.js';
+import { tablesComptes, envoyerMail, mailPret, maintenant, ENTETE_MAIL } from './_comptes.js';
 
 let pret = false; // tables déjà vérifiées par cette instance
 export async function tablesCompte(db) {
@@ -73,7 +73,7 @@ export function gabarit({ titre, texte, lien, bouton = 'Ouvrir l\'appli' }) {
   const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f2f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f1d33">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f9;padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden">
-<tr><td style="background:#0b2a5b;color:#ffffff;padding:18px 22px;font-weight:bold;font-size:17px">Espace membres · ACBT</td></tr>
+${ENTETE_MAIL}
 <tr><td style="padding:22px;font-size:15px;line-height:1.5">
 <p style="margin:0 0 12px;font-size:18px;font-weight:bold">${esc(titre)}</p>
 ${texte ? `<p style="margin:0 0 18px;white-space:pre-line">${esc(texte)}</p>` : ''}
