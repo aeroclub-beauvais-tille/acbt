@@ -165,6 +165,13 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
         <h3>Mes envois</h3>
         <div class="cp-groupe" id="cp-envois"></div>
       </div>
+      <!-- Admins : suivi des envois de tous les membres (retiré d'Administration pour ne pas l'avoir 2 fois, Hugo 10/12) -->
+      <div data-admin style="margin-top:16px">
+        <h3>Administration</h3>
+        <div class="cp-groupe">
+          <a class="cp-l cp-lien" href={url('/membre/retours/')}><i class="cp-ico" set:html={svg(I.idee)} /><span class="cp-x"><b>Envois de tous les membres</b><small>Bugs et suggestions reçus, changer leur statut</small></span><i class="cp-chev" set:html={svg(I.chev)} /></a>
+        </div>
+      </div>
     </section>
 
     <!-- HORS LIGNE -->
