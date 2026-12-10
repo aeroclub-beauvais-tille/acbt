@@ -568,7 +568,15 @@ export function signalement() {
     avion = im;
     if (avionOut) avionOut.textContent = im || '—';
     if (desc) { desc.value = ''; desc.classList.remove('vide'); }
-    try { if (nomIn && !nomIn.value) nomIn.value = localStorage.getItem('acbt-nom') || ''; } catch { /* rien */ }
+    // Compte personnel : nom du compte, non modifiable (Hugo 10/12) ; mot de passe commun du club : nom à saisir
+    let duCompte = '';
+    try { duCompte = localStorage.getItem('acbt-compte-perso') ? localStorage.getItem('acbt-membre-nom') || '' : ''; } catch { /* rien */ }
+    if (nomIn) {
+      nomIn.readOnly = !!duCompte;
+      nomIn.classList.toggle('fige', !!duCompte);
+      if (duCompte) nomIn.value = duCompte;
+      else { try { if (!nomIn.value) nomIn.value = localStorage.getItem('acbt-nom') || ''; } catch { /* rien */ } }
+    }
     if (erreur) erreur.hidden = true;
     fichiers = [];
     dessiner();
