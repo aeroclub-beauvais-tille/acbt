@@ -1,6 +1,6 @@
 ---
-// Signalements techniques des avions, envoyés depuis l'appli. Les admins y activent aussi les alertes
-// (notification sur leur téléphone à chaque nouveau signalement) et marquent un signalement comme traité.
+// Signalements techniques des avions, envoyés depuis l'appli : visibles par tous les membres ; les admins les marquent traités.
+// Les alertes des responsables (notification à chaque signalement) se règlent dans Compte › Notifications.
 import MembreApp from '../../layouts/MembreApp.astro';
 import BarreMembre from '../../components/BarreMembre.astro';
 import { url } from '../../lib/utils';
@@ -21,16 +21,6 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
       <p class="etat" id="etat">Chargement…</p>
       <ol class="liste" id="liste"></ol>
 
-      <!-- Visible uniquement en mode admin (mot de passe admin gardé sur l'appareil) -->
-      <section class="carte alertes" id="alertes" hidden>
-        <h2>Alertes pour les responsables</h2>
-        <p class="sous" id="al-etat">Une notification sur ce téléphone à chaque nouveau signalement, pour tous les avions.</p>
-        <p class="erreur" id="al-erreur" role="alert" hidden></p>
-        <button class="pri" type="button" id="al-bouton">Recevoir une notification à chaque signalement</button>
-        <button class="sec" type="button" id="al-test" hidden>Envoyer une notification de test</button>
-        <p class="sous" id="al-resultat" role="status" hidden></p>
-        <p class="note-ios" id="al-ios" hidden>Sur iPhone, ajoutez d'abord l'appli à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») et ouvrez-la depuis son icône.</p>
-      </section>
     </main>
   </div>
 </MembreApp>
@@ -97,119 +87,7 @@ const avions = (await getCollection('avions', (a) => a.data.actif))
     else { b.disabled = false; montrerErreur(r && r.status === 401 ? 'Mot de passe admin incorrect.' : "Le changement n'a pas abouti."); }
   });
 
-  // ---- Alertes sur ce téléphone ----
-  const bouton = document.getElementById('al-bouton') as HTMLButtonElement;
-  const alEtat = document.getElementById('al-etat')!;
-  const mdpAdmin = () => { try { return localStorage.getItem('acbt-admin-alertes') || ''; } catch { return ''; } };
-  if (mdpAdmin()) document.getElementById('alertes')!.hidden = false;
-  const alErr = document.getElementById('al-erreur')!;
-  const testBtn = document.getElementById('al-test') as HTMLButtonElement;
-  const resultat = document.getElementById('al-resultat')!;
-  function montrerErreur(t: string) { alErr.textContent = t; alErr.hidden = false; }
-  const b64 = (s: string) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const installee = matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true;
-
-  async function enregistrement() {
-    if (!('serviceWorker' in navigator)) return null;
-    return (await navigator.serviceWorker.getRegistration(ecran.dataset.racine)) ||
-      navigator.serviceWorker.register(ecran.dataset.sw!, { scope: ecran.dataset.racine, updateViaCache: 'none' });
-  }
-  async function majEtat() {
-    if (!('PushManager' in window) || !('serviceWorker' in navigator)) {
-      bouton.hidden = true;
-      alEtat.textContent = "Ce navigateur ne peut pas recevoir de notifications.";
-      document.getElementById('al-ios')!.hidden = !(ios && !installee);
-      return;
-    }
-    const reg = await enregistrement();
-    const sub = reg && await reg.pushManager.getSubscription();
-    testBtn.hidden = !sub;
-    if (sub) {
-      alEtat.textContent = 'Ce téléphone reçoit les alertes à chaque nouveau signalement.';
-      bouton.textContent = 'Ne plus recevoir les notifications'; bouton.dataset.mode = 'stop';
-    } else {
-      alEtat.textContent = 'Une notification sur ce téléphone à chaque nouveau signalement, pour tous les avions.';
-      bouton.textContent = 'Recevoir une notification à chaque signalement'; bouton.dataset.mode = 'go';
-    }
-  }
-  bouton.addEventListener('click', async () => {
-    alErr.hidden = true;
-    bouton.disabled = true;
-    try {
-      const reg = await enregistrement();
-      if (!reg) throw new Error('sw');
-      await navigator.serviceWorker.ready;
-      if (bouton.dataset.mode === 'stop') {
-        const sub = await reg.pushManager.getSubscription();
-        if (sub) {
-          await fetch(ALERTES, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {});
-          await sub.unsubscribe();
-        }
-      } else {
-        const mdp = mdpAdmin();
-        let nom = ''; try { nom = localStorage.getItem('acbt-nom') || ''; } catch { /* rien */ }
-        if (!mdp) { montrerErreur('Passez en mode admin pour activer les notifications.'); return; }
-        if ((await Notification.requestPermission()) !== 'granted') { montrerErreur('Les notifications sont refusées pour ce site. Autorisez-les dans les réglages du téléphone, puis réessayez.'); return; }
-        const { cle } = await (await fetch(ALERTES, { credentials: 'same-origin', cache: 'no-store' })).json();
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cle) });
-        const r = await fetch(ALERTES, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ abonnement: sub.toJSON(), motDePasse: mdp, nom }) });
-        if (!r.ok) {
-          await sub.unsubscribe();
-          montrerErreur(r.status === 401 ? 'Mot de passe admin incorrect : repassez en mode admin.' : "L'inscription n'a pas abouti.");
-          return;
-        }
-      }
-    } catch {
-      montrerErreur(ios && !installee ? "Sur iPhone, ouvrez l'appli depuis son icône sur l'écran d'accueil pour activer les alertes." : "L'activation n'a pas abouti.");
-    } finally {
-      bouton.disabled = false;
-      await majEtat();
-    }
-  });
-  document.getElementById('al-ios')!.hidden = !(ios && !installee);
-
-  // ---- Notification de test : réenregistre ce téléphone et montre la réponse du service de notification ----
-  const SERVICES: Record<string, string> = { 'web.push.apple.com': 'Apple', 'fcm.googleapis.com': 'Google', 'updates.push.services.mozilla.com': 'Mozilla' };
-  testBtn.addEventListener('click', async () => {
-    alErr.hidden = true; resultat.hidden = true;
-    let mdp = '';
-    try { mdp = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* rien */ }
-    if (!mdp) { montrerErreur('Passez en mode admin pour envoyer un test.'); return; }
-    testBtn.disabled = true;
-    try {
-      if (Notification.permission !== 'granted') { montrerErreur('Les notifications sont coupées pour cette appli dans les réglages du téléphone.'); return; }
-      const reg = await enregistrement();
-      // 1) Notification affichée directement par le téléphone, sans passer par Google ou Apple
-      let local = '';
-      try {
-        await reg!.showNotification('Test 1 : affichage', { body: "Le téléphone sait afficher les notifications de l'appli.", tag: 'acbt-test-local', icon: ecran.dataset.racine + 'icones/acbt-192.png' });
-      } catch (err) { local = String((err as Error)?.message || err); }
-      const sub = reg && await reg.pushManager.getSubscription();
-      let nom = '';
-      try { nom = localStorage.getItem('acbt-nom') || ''; } catch { /* rien */ }
-      const r = await fetch(ALERTES + '/test', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ motDePasse: mdp, nom, abonnement: sub ? sub.toJSON() : null }) });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) { montrerErreur(r.status === 401 ? 'Mot de passe admin incorrect.' : (d.erreur || "Le test n'a pas abouti.")); return; }
-      try { localStorage.setItem('acbt-admin-alertes', mdp); } catch { /* rien */ }
-      const t = d.ceTelephone;
-      const service = t ? (SERVICES[t.service] || t.service) : '';
-      resultat.textContent = (local ? `Test 1 refusé par le téléphone : ${local}. ` : 'Test 1 envoyé par le téléphone. ') + (!t
-        ? `Ce téléphone n'est pas enregistré (${d.abonnes} téléphone(s) abonné(s)). Touchez « Ne plus recevoir les alertes » puis réactivez-les.`
-        : t.ok
-          ? `Test 2 envoyé par le serveur (service ${service}), il doit arriver dans quelques secondes. ${d.abonnes} téléphone(s) abonné(s).`
-          : `Refusé par le service ${service} : ${t.statut} ${t.message}`.trim());
-      resultat.hidden = false;
-    } catch {
-      montrerErreur("Le test n'a pas abouti (réseau ?).");
-    } finally {
-      testBtn.disabled = false;
-    }
-  });
-
   charger();
-  majEtat();
 </script>
 
 <style>

@@ -45,14 +45,16 @@ export async function tablesAlertes(db) {
     } catch { /* ajoutée entre-temps */ }
   }
   for (const c of SUJETS.filter((x) => x !== 'messages')) {
-    if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 1`).run(); } catch { /* ajoutée entre-temps */ } }
+    // Signalements techniques (2026-12-10) : à choisir, pas envoyés aux téléphones déjà abonnés
+    const def = c === 'signalements' ? 0 : 1;
+    if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT ${def}`).run(); } catch { /* ajoutée entre-temps */ } }
   }
   // Compte du membre qui a activé les notifications sur ce téléphone (rappels de SES échéances, suivi de SES envois)
   if (!deja.has('compte')) { try { await db.prepare('ALTER TABLE abonnements ADD COLUMN compte TEXT').run(); } catch { /* ajoutée entre-temps */ } }
 }
 
 /** Ce qu'un membre peut choisir de recevoir sur son téléphone. */
-export const SUJETS = ['meteo', 'documents', 'messages'];
+export const SUJETS = ['meteo', 'documents', 'messages', 'signalements'];
 
 /** Clés de chiffrement d'un abonnement envoyé par le téléphone (sub.toJSON()), en texte pour la base, ou null. */
 export function clesAbonnement(abonnement) {
@@ -151,7 +153,8 @@ export async function pousser(env, site, qui = 'admin', contenu = null) {
   // qui : « admin » (alertes des responsables) ou un sujet choisi par les membres (meteo, documents, messages)
   // « compte:<id> » : les téléphones d'un seul membre (ses échéances, la réponse à son envoi)
   const compte = String(qui).startsWith('compte:') ? String(qui).slice(7) : '';
-  const filtre = compte ? 'membre = 1 AND compte = ?1' : SUJETS.includes(qui) ? `membre = 1 AND ${qui} = 1` : 'admin = 1';
+  // « admin-seul » : téléphones admins inscrits avant les choix par sujet (sans notifications membre)
+  const filtre = compte ? 'membre = 1 AND compte = ?1' : SUJETS.includes(qui) ? `membre = 1 AND ${qui} = 1` : qui === 'admin-seul' ? 'admin = 1 AND membre = 0' : 'admin = 1';
   const requete = db.prepare(`SELECT endpoint, nom, cles FROM abonnements WHERE ${filtre}`);
   const { results } = await (compte ? requete.bind(compte) : requete).all();
   const details = await Promise.all(results.map(async ({ endpoint, nom, cles: clesTel }) => {
