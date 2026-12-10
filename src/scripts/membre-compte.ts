@@ -345,6 +345,17 @@ export function compte() {
     } finally { b.disabled = false; }
   });
 
+  $('cp-mail-test').addEventListener('click', async () => {
+    const r0 = $('cp-mail-test-r');
+    const b = $<HTMLButtonElement>('cp-mail-test');
+    b.disabled = true;
+    r0.textContent = 'Envoi…';
+    try {
+      const d = (await poster({ action: 'mailTest' })) as unknown as { ok: boolean; a?: string; erreur?: string };
+      r0.textContent = d.ok ? `Envoyé à ${d.a} : regardez votre boîte (et les indésirables).` : (d.erreur || 'L\'envoi n\'a pas abouti.');
+    } catch (er) { r0.textContent = (er as Error).message || 'L\'envoi n\'a pas abouti (réseau ?).'; } finally { b.disabled = false; }
+  });
+
   /* ---------- Échéances ---------- */
   function badge(e: Echeance) {
     if (!e.fin) return '<span class="cp-pas cp-vide">À renseigner</span>';

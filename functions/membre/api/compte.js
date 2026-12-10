@@ -13,8 +13,8 @@
 import { json } from '../../_alertes.js';
 import { egal } from '../../_session.js';
 import { session, hacher, nouveauHash, mdpAcceptable, MDP_REGLE, normEmail, emailValide, maintenant } from '../../_comptes.js';
-import { tablesCompte, lirePrefs, lireEcheances, dateValide, ECHEANCES0, SUJETS_MAIL, TYPES_RETOUR, STATUTS, mailRetour } from '../../_compte.js';
-import { mailPret } from '../../_comptes.js';
+import { tablesCompte, lirePrefs, lireEcheances, dateValide, ECHEANCES0, SUJETS_MAIL, TYPES_RETOUR, STATUTS, mailRetour, gabarit } from '../../_compte.js';
+import { mailPret, envoyerMail } from '../../_comptes.js';
 import { nouveauDefi, enregistrerCle, rpId } from '../../_cles.js';
 
 const propre = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -92,6 +92,15 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const id = s.membre.id;
 
   switch (d.action) {
+    // Admins : e-mail de test envoyé à leur propre adresse (Compte › Notifications, Hugo 10/12)
+    case 'mailTest': {
+      if (s.membre.role !== 'admin') return json({ ok: false, erreur: 'Réservé aux administrateurs.' }, 403);
+      if (!mailPret(env)) return json({ ok: false, erreur: 'Le service d\'e-mail n\'est pas en service.' }, 503);
+      if (!s.membre.email) return json({ ok: false, erreur: 'Aucune adresse e-mail sur votre compte (Mes infos).' }, 400);
+      const g = gabarit({ titre: 'E-mail de test', texte: 'Si vous lisez ce message, les e-mails de l\'espace membres arrivent bien sur cette adresse.', lien: new URL('/membre/#compte/notifications', request.url).href });
+      const r = await envoyerMail(env, { a: s.membre.email, sujet: g.sujet, texte: g.texte, html: g.html });
+      return r.ok ? json({ ok: true, a: s.membre.email }) : json({ ok: false, erreur: 'Envoi refusé : ' + (r.raison || 'erreur inconnue') }, 502);
+    }
     case 'infos': {
       const email = normEmail(d.email);
       const telephone = propre(d.telephone, 30);
