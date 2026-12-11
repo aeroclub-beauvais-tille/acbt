@@ -76,7 +76,7 @@ const hUtc = (d: Date) => `${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
 const jmLoc = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
 const hLoc = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
 const jmUtc = (d: Date) => `${p2(d.getUTCDate())}/${p2(d.getUTCMonth() + 1)}`;
-const nb = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+const nb = (n: number) => n.toLocaleString('fr-FR').replace(/\u202f|\u00a0|\s/g, '\u00a0');
 
 let D: Donnees | null = null;
 let modeles: Record<string, string> = {};
@@ -527,8 +527,8 @@ function pheno(code: string) {
 const POINTS: Record<string, string> = { N: 'nord', NE: 'nord-est', E: 'est', SE: 'sud-est', S: 'sud', SW: 'sud-ouest', W: 'ouest', NW: 'nord-ouest' };
 // Un nuage : « ciel couvert à 500 ft (CB) » ; VV = ciel invisible, avec la visibilité verticale si elle est donnée
 const unNuage = (x: Nuage) => (x.type === 'VV'
-  ? (x.hauteur != null ? `ciel invisible, visibilité verticale ${nb(x.hauteur)} ft` : 'ciel invisible, visibilité verticale non mesurée')
-  : `${NUAGES[x.type] ?? x.type}${x.hauteur != null ? ` à ${nb(x.hauteur)} ft` : ''}${x.cb ? ` (${x.cb})` : ''}`);
+  ? (x.hauteur != null ? `ciel invisible, visibilité verticale ${nb(x.hauteur)}\u00a0ft` : 'ciel invisible, visibilité verticale non mesurée')
+  : `${NUAGES[x.type] ?? x.type}${x.hauteur != null ? ` à ${nb(x.hauteur)}\u00a0ft` : ''}${x.cb ? ` (${x.cb})` : ''}`);
 // Ce qui manque à la lecture AVWX, lu directement dans le message brut
 function extras(raw: string) {
   const r = ` ${raw} `;
@@ -540,7 +540,7 @@ function extras(raw: string) {
   const recent = [...r.matchAll(/\sRE([A-Z]{2,8})(?=\s)/g)].map((m) => pheno(m[1]));
   const ws = [...r.matchAll(/\sWS\s(R\d{2}[LCR]?|ALL RWY)(?=\s)/g)].map((m) => (m[1] === 'ALL RWY' ? 'toutes les pistes' : `piste ${m[1].slice(1)}`));
   return {
-    vmin: vmin ? `${nb(Number(vmin[1]))} m vers le ${POINTS[vmin[2]]}` : null,
+    vmin: vmin ? `${nb(Number(vmin[1]))}\u00a0m vers le ${POINTS[vmin[2]]}` : null,
     rvr, recent, ws,
     nsc: /\sNSC\s/.test(r), ncd: /\sNCD\s/.test(r), auto: /\sAUTO\s/.test(r), cor: /\sCOR\s/.test(r), amd: /\sAMD\s/.test(r),
   };
@@ -557,8 +557,8 @@ function groupe(code: string) {
     else if ((m = w.match(/^FM(\d{4})$/))) out.push(`à partir de ${hh(m[1])} UTC`);
     else if ((m = w.match(/^TL(\d{4})$/))) out.push(`jusqu’à ${hh(m[1])} UTC`);
     else if ((m = w.match(/^AT(\d{4})$/))) out.push(`à ${hh(m[1])} UTC`);
-    else if ((m = w.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/))) out.push(Number(m[2]) === 0 ? 'vent calme' : `vent ${m[1] === 'VRB' ? 'variable' : m[1] + '°'} ${Number(m[2])} kt${m[3] ? `, rafales ${Number(m[3])} kt` : ''}`);
-    else if (/^\d{4}$/.test(w)) out.push(w === '9999' ? 'visibilité ≥ 10 km' : `visibilité ${nb(Number(w))} m`);
+    else if ((m = w.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/))) out.push(Number(m[2]) === 0 ? 'vent calme' : `vent ${m[1] === 'VRB' ? 'variable' : m[1] + '°'} ${Number(m[2])}\u00a0kt${m[3] ? `, rafales ${Number(m[3])}\u00a0kt` : ''}`);
+    else if (/^\d{4}$/.test(w)) out.push(w === '9999' ? 'visibilité ≥\u00a010\u00a0km' : `visibilité ${nb(Number(w))}\u00a0m`);
     else if ((m = w.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)(CB|TCU)?$/))) out.push(unNuage({ type: m[1], hauteur: /\d/.test(m[2]) ? Number(m[2]) * 100 : null, cb: m[3] || null }));
     else if (w === 'CAVOK') out.push('CAVOK');
     else if (w === 'NSC') out.push('pas de nuage significatif');
@@ -567,8 +567,8 @@ function groupe(code: string) {
   }
   return out.join(' · ');
 }
-const vent = (c: Cond) => (c.ventForce == null ? '' : c.ventForce === 0 ? 'Vent calme' : `${c.ventDir === 'VRB' ? 'Vent variable' : `Vent ${p2(Math.round(Number(c.ventDir) / 10) * 10).padStart(3, '0')}°`} ${c.ventForce} kt${c.rafales ? `, rafales ${c.rafales} kt` : ''}`);
-const visi = (v: Cond['visibilite']) => (v == null ? '' : v === 'CAVOK' ? 'CAVOK' : v >= 9999 ? 'visibilité ≥ 10 km' : `visibilité ${nb(v)} m`);
+const vent = (c: Cond) => (c.ventForce == null ? '' : c.ventForce === 0 ? 'Vent calme' : `${c.ventDir === 'VRB' ? 'Vent variable' : `Vent ${p2(Math.round(Number(c.ventDir) / 10) * 10).padStart(3, '0')}°`} ${c.ventForce}\u00a0kt${c.rafales ? `, rafales ${c.rafales}\u00a0kt` : ''}`);
+const visi = (v: Cond['visibilite']) => (v == null ? '' : v === 'CAVOK' ? 'CAVOK' : v >= 9999 ? 'visibilité ≥\u00a010\u00a0km' : `visibilité ${nb(v)}\u00a0m`);
 const nuages = (n: Nuage[]) => n.map(unNuage).join(', ');
 const decrire = (c: Cond) => {
   const raw = ` ${(c as Periode).raw ?? ''} `;
@@ -585,7 +585,7 @@ function metarBloc() {
   const h = utc(m.heure);
   const age = h ? Math.round((Date.now() - h.getTime()) / 60000) : null;
   const plafs = m.nuages.filter((x) => /BKN|OVC|VV/.test(x.type) && x.hauteur != null).map((x) => x.hauteur!);
-  const v = m.visibilite === 'CAVOK' ? 'CAVOK' : m.visibilite == null ? '—' : m.visibilite >= 9999 ? '10 km ou plus' : m.visibilite >= 5000 ? `${Math.round(m.visibilite / 1000)} km` : `${nb(m.visibilite)} m`;
+  const v = m.visibilite === 'CAVOK' ? 'CAVOK' : m.visibilite == null ? '—' : m.visibilite >= 9999 ? '10\u00a0km ou plus' : m.visibilite >= 5000 ? `${Math.round(m.visibilite / 1000)}\u00a0km` : `${nb(m.visibilite)}\u00a0m`;
   const x = extras(m.raw);
   // Le METAR seul, sans son groupe de tendance (TEMPO / BECMG / NOSIG, valable 2 h)
   const iTend = m.raw.search(/\s(TEMPO|BECMG|NOSIG)\b/);
@@ -605,9 +605,9 @@ function metarBloc() {
     + (x.rvr.length ? ligne('Portée piste', esc(maj(x.rvr.join(' · ')))) : '')
     + ligne('Temps présent', esc(tps ? maj(tps) : 'Pas de phénomène significatif'))
     + ligne('Nuages', nu)
-    + ligne('Plafond', plafs.length ? `${nb(Math.min(...plafs))} ft` : 'Aucun')
-    + ligne('Température', `${m.temperature ?? '—'} °C · rosée ${m.rosee ?? '—'} °C`)
-    + ligne('QNH', `${m.qnh ?? '—'} hPa`)
+    + ligne('Plafond', plafs.length ? `${nb(Math.min(...plafs))}\u00a0ft` : 'Aucun')
+    + ligne('Température', `${m.temperature ?? '—'}\u00a0°C · rosée ${m.rosee ?? '—'}\u00a0°C`)
+    + ligne('QNH', `${m.qnh ?? '—'}\u00a0hPa`)
     + (x.recent.length ? ligne('Temps récent', esc(maj(x.recent.join(', ')))) : '')
     + (x.ws.length ? ligne('Cisaillement', esc(maj(x.ws.join(', ')))) : '')
     + (tend ? ligne('Tendance 2 h', esc(maj(tend)) + pastilleVfrSpecial(vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')), true)) : '') + '</div>'
@@ -697,7 +697,7 @@ function tafBloc() {
   const per = t.periodes.map((p, i) => ({ p, i })).filter(({ p }) => !on(p))
     .sort((x, y) => (fen(x.p)[0]?.getTime() ?? 0) - (fen(y.p)[0]?.getTime() ?? 0) || x.i - y.i).map(({ p, i }) => carte(p, i)).join('');
   // Températures maximale et minimale prévues (TX / TN)
-  const tx = [...t.raw.matchAll(/\b(TX|TN)(M?)(\d{2})\/(\d{2})(\d{2})Z\b/g)].map((m) => `${m[1] === 'TX' ? 'Max.' : 'Min.'} ${m[2] ? '-' : ''}${Number(m[3])} °C le ${Number(m[4])} à ${m[5]}h UTC`);
+  const tx = [...t.raw.matchAll(/\b(TX|TN)(M?)(\d{2})\/(\d{2})(\d{2})Z\b/g)].map((m) => `${m[1] === 'TX' ? 'Max.' : 'Min.'} ${m[2] ? '-' : ''}${Number(m[3])}\u00a0°C le ${Number(m[4])} à ${m[5]}h UTC`);
   const amd = /^(TAF\s+)?AMD\b/.test(t.raw) || /\bTAF AMD\b/.test(t.raw);
   // Les périodes défilent si elles ne tiennent pas dans le cadre (comme les MAA)
   const tete = `<h2>TAF LFOB${amd ? ' amendé' : ''} <span class="r">${h ? `émis ${hUtc(h)} UTC · ` : ''}heures UTC</span></h2><div class="raw">${esc(t.raw)}</div>${tx.length ? `<p class="tx">${esc(tx.join(' · '))}</p>` : ''}${enCours ? `<div class="taf-on">${enCours}</div>` : ''}`;
