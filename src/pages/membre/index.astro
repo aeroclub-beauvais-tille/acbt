@@ -187,8 +187,14 @@ const outilsAdmin = [
           <div class="carte-voisins" id="voisins" data-api={url('/membre/api/aero')}><p class="vide">Chargement…</p></div>
         </div>
         <div class="bloc-ciel">
-          <h2 class="bt bt-suite">Couleurs du ciel <span class="bt-nb">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
+          <h2 class="bt bt-suite"><span class="ciel-titre">Couleurs du ciel <button type="button" class="ciel-i" popovertarget="ciel-aide" aria-label="À quoi sert cette section ?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></span> <span class="bt-nb">Source : <a href="https://sunsethue.com/" target="_blank" rel="noopener">Sunsethue</a></span></h2>
           <div class="carte-ciel" id="ciel" data-api={url('/membre/api/ciel')}><p class="vide">Chargement…</p></div>
+          <div class="ciel-aide" id="ciel-aide" popover>
+            <b>Couleurs du ciel</b>
+            <p>Prévision de la beauté du lever et du coucher de soleil à LFOB, pas de la météo de vol.</p>
+            <p>Les belles couleurs viennent des nuages moyens et hauts éclairés par le soleil bas. Un ciel tout bleu ou complètement couvert donne peu de couleurs&nbsp;: la note peut donc être «&nbsp;Mauvais&nbsp;» même avec très peu de nuages.</p>
+            <button type="button" popovertarget="ciel-aide" popovertargetaction="hide">Fermer</button>
+          </div>
         </div>
         </div>
       </div>
@@ -894,6 +900,15 @@ const outilsAdmin = [
   /* Ciel au lever et au coucher (Sunsethue) : jauge à 5 crans, couleurs du logo (bleus, rouge pour un ciel exceptionnel) */
   .bloc-ciel > .bt { flex-wrap: wrap; }
   .bloc-ciel .bt-nb a { color: inherit; }
+  .ciel-titre { display: inline-flex; align-items: center; gap: 6px; }
+  .ciel-i { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+  .ciel-i svg { width: 17px; height: 17px; }
+  .ciel-i:hover, .ciel-i:focus-visible { color: var(--accent); }
+  .ciel-aide { width: min(360px, calc(100vw - 32px)); margin: auto; padding: 16px 18px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 16px 40px rgba(14,26,43,.25); font-size: .92rem; line-height: 1.45; text-transform: none; letter-spacing: 0; }
+  .ciel-aide::backdrop { background: rgba(8,20,40,.35); }
+  .ciel-aide b { display: block; font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
+  .ciel-aide p { margin: 0 0 8px; color: var(--ink); }
+  .ciel-aide button { display: block; width: 100%; min-height: 42px; margin-top: 6px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
   .carte-ciel :global(.ciel) { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px 12px; }
   .carte-ciel :global(.ciel thead th:first-child) { width: 30%; }
