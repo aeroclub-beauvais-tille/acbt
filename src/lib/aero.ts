@@ -39,7 +39,7 @@ export function vfrSpecial(brut: string): '' | 'svfr' {
 export const pastilleVfrSpecial = (k: '' | 'svfr', possible = false) => !k ? '' : `<span class="svfr">${possible ? 'Possible VFR spécial' : 'VFR spécial'}</span>`;
 
 // Rappel affiché seulement quand une pastille VFR spécial apparaît (SERA.5010)
-export const RAPPEL_VFR_SPECIAL = 'Minimas VFR spécial : visi ≥\u00a01500\u00a0m · plafond ≥\u00a0600\u00a0ft';
+export const RAPPEL_VFR_SPECIAL = 'Minimas VFR spécial : visi\u00a01500\u00a0m · plafond\u00a0600\u00a0ft';
 
 export const nomCategorie = (c: string) => (c === 'VFR' ? 'Conditions VFR' : c === 'MVFR' ? 'VFR marginal' : c === 'IFR' ? 'Conditions IFR' : c === 'LIFR' ? 'IFR bas' : '');
 
