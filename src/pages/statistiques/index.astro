@@ -117,7 +117,7 @@ import { url } from '../../lib/utils';
     '/': 'Accueil', '/decouvrir-le-vol/': 'Baptême / découvrir le vol', '/formations/': 'Formations', '/club/': 'Le club',
     '/club/flotte/': 'La flotte', '/club/tarifs/': 'Tarifs', '/club/historique/': 'Histoire du club', '/actualites/': 'Actualités',
     '/contact/': 'Contact', '/mentions-legales/': 'Mentions légales', '/membre/': 'Accueil de l’appli', '/membre/connexion/': 'Connexion',
-    '/membre/admin/': 'Administration', '/membre/messages/': 'Messages du club', '/membre/alertes-meteo/': 'Alertes météo',
+    '/membre/admin/': 'Administration', '/membre/messages/': 'Messages du club', '/membre/questions-du-jour/': 'Questions du jour', '/membre/alertes-meteo/': 'Alertes météo',
     '/membre/signalements/': 'Signalements', '/membre/perfs/': 'Perfs ACBT',
   };
   const nomPage = (p: string) => NOMS[p] || (p.startsWith('/actualites/') ? 'Actu : ' + p.slice(12, -1).replace(/-/g, ' ') : p);

@@ -1,0 +1,184 @@
+---
+// Questions du jour de la TV du club : une question par jour sur l'écran Accueil, sous Messages du club, sans réponse.
+// Un admin ajoute, modifie, range, masque ou supprime les questions ici (mot de passe admin).
+import MembreApp from '../../layouts/MembreApp.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
+import { url } from '../../lib/utils';
+---
+<MembreApp title="Questions du jour">
+  <div class="ecran" id="ecran" data-api={url('/membre/api/questions-jour')}>
+    <BarreMembre titre="Questions du jour" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
+
+    <main class="corps">
+      <form class="carte" id="form" novalidate>
+        <h2 id="f-titre">Nouvelle question</h2>
+        <p class="sous">Une question par jour sur la TV (sans réponse), dans l'ordre de la liste, puis la liste recommence. Avec une date fixée, la question passe seulement ce jour-là.</p>
+        <label for="q-question">Question</label>
+        <textarea id="q-question" rows="2" maxlength="160" required placeholder="Ex. Minimas du VFR spécial dans la CTR de Beauvais ?"></textarea>
+        <div class="ligne">
+          <div><label for="q-theme">Thème</label><input id="q-theme" type="text" maxlength="40" list="themes" placeholder="Ex. Réglementation" /><datalist id="themes"></datalist></div>
+          <div><label for="q-date">Date fixée (facultatif)</label><input id="q-date" type="date" /></div>
+        </div>
+        <label class="opt" id="l-actif" hidden><input type="checkbox" id="q-actif" checked /><span><b>Dans la rotation</b><small>décochée : gardée dans la liste mais jamais affichée</small></span></label>
+        <label for="q-mdp">Mot de passe admin</label>
+        <input id="q-mdp" type="password" autocomplete="current-password" />
+        <p class="erreur" id="erreur" role="alert" hidden></p>
+        <p class="ok" id="ok" role="status" hidden></p>
+        <button class="pri" type="submit" id="envoyer">Ajouter</button>
+        <button class="annuler" type="button" id="annuler" hidden>Annuler la modification</button>
+      </form>
+
+      <section class="en-cours">
+        <h2 class="titre-liste">Liste <span class="nb" id="nb"></span></h2>
+        <p class="etat" id="etat">Chargement…</p>
+        <ol class="liste" id="liste"></ol>
+      </section>
+    </main>
+  </div>
+</MembreApp>
+
+<script>
+  import { champAdmin } from '../../scripts/champ-admin';
+  const API = document.getElementById('ecran')!.dataset.api!;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const liste = $('liste'), etat = $('etat'), erreur = $('erreur');
+  const mdp = $<HTMLInputElement>('q-mdp');
+  type Q = { id: number; theme: string | null; question: string; ordre: number; actif: boolean; date: string | null };
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  const jourTxt = (j: string) => new Date(j + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
+
+  const montrerErreur = (t: string) => { erreur.textContent = t; erreur.hidden = !t; };
+  let questions: Q[] = [];
+  let modifie: number | null = null;
+  function modeModif(q: Q | null) {
+    modifie = q ? q.id : null;
+    $('f-titre').textContent = q ? 'Modifier la question' : 'Nouvelle question';
+    $('envoyer').textContent = q ? 'Enregistrer' : 'Ajouter';
+    $('annuler').hidden = !q;
+    $('l-actif').hidden = !q;
+    $<HTMLTextAreaElement>('q-question').value = q ? q.question : '';
+    $<HTMLInputElement>('q-theme').value = q ? q.theme || '' : '';
+    $<HTMLInputElement>('q-date').value = q ? q.date || '' : '';
+    $<HTMLInputElement>('q-actif').checked = q ? q.actif : true;
+    $('ok').hidden = true;
+    montrerErreur('');
+    if (q) $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  $('annuler').addEventListener('click', () => modeModif(null));
+
+  async function charger() {
+    try {
+      const d = await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json();
+      const l: Q[] = d.questions || [];
+      const auj: number | null = d.aujourdhui?.id ?? null;
+      questions = l;
+      etat.hidden = l.length > 0;
+      etat.textContent = 'Aucune question : rien ne s\'affiche sur la TV.';
+      $('nb').textContent = l.length ? `${l.filter((q) => q.actif && !q.date).length} dans la rotation` : '';
+      $('themes').innerHTML = [...new Set(l.map((q) => q.theme).filter(Boolean))].map((t) => `<option value="${esc(t!)}">`).join('');
+      liste.innerHTML = l.map((q, i) => {
+        const tags = [q.id === auj && '<span class="tag auj">Aujourd\'hui sur la TV</span>', q.date && `<span class="tag">Le ${jourTxt(q.date)}</span>`, !q.actif && '<span class="tag">Masquée</span>'].filter(Boolean).join('');
+        return `<li class="qq${q.actif ? '' : ' off'}${q.id === auj ? ' on' : ''}">
+          <div class="haut"><span class="th">${esc(q.theme || 'Sans thème')}</span>${tags}</div>
+          <b>${esc(q.question)}</b>
+          <div class="pied"><span class="fl"><button type="button" data-monter="${q.id}" ${i === 0 ? 'disabled' : ''} aria-label="Monter">↑</button><button type="button" data-descendre="${q.id}" ${i === l.length - 1 ? 'disabled' : ''} aria-label="Descendre">↓</button></span>
+          <span class="act"><button type="button" data-modif="${q.id}">Modifier</button><button type="button" data-suppr="${q.id}">Supprimer</button></span></div></li>`;
+      }).join('');
+    } catch { etat.hidden = false; etat.textContent = 'Impossible de charger les questions (pas de réseau ?).'; }
+  }
+
+  async function envoyer(methode: string, corps: object) {
+    const r = await fetch(API, { method: methode, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) { montrerErreur(d.erreur || 'Envoi impossible (pas de réseau ?).'); return null; }
+    try { localStorage.setItem('acbt-admin-alertes', mdp.value); } catch { /* privé */ }
+    montrerErreur('');
+    return d;
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = $<HTMLButtonElement>('envoyer');
+    const question = $<HTMLTextAreaElement>('q-question');
+    if (!question.value.trim()) { montrerErreur('Écrivez la question.'); question.focus(); return; }
+    b.disabled = true;
+    $('ok').hidden = true;
+    const id = modifie;
+    const d = await envoyer(id ? 'PUT' : 'POST', { id, question: question.value, theme: $<HTMLInputElement>('q-theme').value, date: $<HTMLInputElement>('q-date').value, actif: $<HTMLInputElement>('q-actif').checked });
+    b.disabled = false;
+    if (d) { modeModif(null); $('ok').textContent = id ? 'Question modifiée.' : 'Question ajoutée en fin de liste.'; $('ok').hidden = false; charger(); }
+  });
+
+  liste.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    const q = questions.find((x) => x.id === Number(b.dataset.modif || b.dataset.suppr || b.dataset.monter || b.dataset.descendre));
+    if (!q) return;
+    if (b.dataset.modif) { modeModif(q); return; }
+    if (!mdp.value) { montrerErreur('Indiquez le mot de passe admin.'); mdp.focus(); return; }
+    b.disabled = true;
+    let fait;
+    if (b.dataset.suppr) {
+      if (!confirm(`Supprimer « ${q.question} » ?`)) { b.disabled = false; return; }
+      fait = await envoyer('DELETE', { id: q.id });
+    } else {
+      const ids = questions.map((x) => x.id);
+      const i = ids.indexOf(q.id), j = b.dataset.monter ? i - 1 : i + 1;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      fait = await envoyer('PUT', { ordre: ids });
+    }
+    if (fait) charger(); else b.disabled = false;
+  });
+
+  charger();
+</script>
+
+<style>
+  .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
+  .corps { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
+  .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .nb { font-size: .85rem; font-weight: 600; color: var(--muted); margin-left: 6px; }
+  .en-cours { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .titre-liste { margin-top: 10px; }
+  .sous { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+  label { display: block; font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 0 6px; }
+  input[type=password], input[type=text], input[type=date], textarea { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
+  textarea { resize: vertical; }
+  .ligne { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .opt { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0 0; padding: 12px 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-transform: none; letter-spacing: 0; color: var(--ink); font-size: .95rem; cursor: pointer; }
+  .opt input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--navy); flex: none; }
+  .opt b { display: block; font-weight: 700; }
+  .opt small { display: block; color: var(--muted); font-weight: 500; font-size: .84rem; margin-top: 2px; }
+  .ok { color: var(--ok, #1f8a4c); background: var(--ok-bg, #e6f6ec); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
+  input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
+  .pri { width: 100%; min-height: 48px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  .pri:disabled { opacity: .7; cursor: wait; }
+  .annuler { width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+  .etat { margin: 0; color: var(--muted); }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .liste :global(.qq) { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; }
+  .liste :global(.qq.on) { border-left-color: #00A8EF; }
+  .liste :global(.qq.off b) { color: var(--muted); text-decoration: line-through; }
+  .liste :global(.haut) { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+  .liste :global(.th) { font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+  .liste :global(.tag) { font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
+  .liste :global(.tag.auj) { color: #fff; background: #00A8EF; border-color: #00A8EF; }
+  .liste :global(.qq b) { display: block; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+  .liste :global(.pied) { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; }
+  .liste :global(.fl), .liste :global(.act) { display: flex; gap: 6px; flex: none; }
+  .liste :global(.pied button) { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 6px 10px; min-width: 36px; font: inherit; font-weight: 700; font-size: .8rem; cursor: pointer; }
+  .liste :global(.pied button:disabled) { opacity: .35; cursor: default; }
+  .liste :global(.pied button[data-modif]) { color: var(--accent-text, var(--accent)); }
+  .liste :global(.pied button[data-suppr]) { color: var(--bad); }
+  [hidden] { display: none !important; }
+
+  @media (min-width: 1100px) {
+    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .carte { padding: 26px 26px; position: sticky; top: 20px; }
+    .titre-liste { margin-top: 0; }
+  }
+</style>

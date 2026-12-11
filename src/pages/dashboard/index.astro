@@ -21,7 +21,10 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
     <section class="ecran e1" data-e="0">
       <div class="panel" id="soleil"></div>
       <div class="r3">
-        <div class="panel msg-p"><h2>Messages du club <span class="r" id="msg-info"></span></h2><div id="messages"></div></div>
+        <div class="gauche">
+          <div class="panel msg-p"><h2>Messages du club <span class="r" id="msg-info"></span></h2><div id="messages"></div></div>
+          <div class="panel qdj" id="qdj" hidden></div>
+        </div>
         <div class="panel"><h2>NOTAM LFOB <span class="r" id="notam-info"></span></h2><div id="notam" class="nl"></div></div>
       </div>
     </section>
@@ -177,8 +180,18 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   /* 1. Accueil */
   .e1 { grid-template-rows: auto 1fr; }
   .e1 .r3 { display: grid; grid-template-columns: 1fr 1.7fr; gap: 18px; min-height: 0; }
-  .e1 .r3 > .panel { display: flex; flex-direction: column; }
-  .e1 .r3.sans-msg { grid-template-columns: 1fr; } .e1 .r3.sans-msg .msg-p { display: none; }
+  .e1 .r3 > .panel, .e1 .gauche > .msg-p { display: flex; flex-direction: column; }
+  .e1 .gauche { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
+  .e1 .gauche > .msg-p { flex: 1; min-height: 0; }
+  /* Sans message : NOTAM sur toute la largeur, question du jour en dessous */
+  .e1 .r3.sans-msg { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } .e1 .r3.sans-msg .msg-p { display: none; }
+  .e1 .r3.sans-msg .gauche { display: contents; } .e1 .r3.sans-msg .qdj { order: 2; }
+  /* Question du jour : bandeau fin, liseré bleu du logo (choix D d'Hugo, 11/12) */
+  .qdj { position: relative; flex: none; padding: 16px 22px 16px 26px; overflow: hidden; }
+  .qdj::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cren); }
+  .qdj .qd-t { font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cren); }
+  .qdj .qd-q { margin-top: 6px; font-size: 26px; font-weight: 800; line-height: 1.2; color: var(--ink); }
+  .qdj .qd-th { margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
   /* Messages du club (publiés depuis l'espace membre par l'admin) */
   #messages { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
   .mc { position: relative; border-radius: 12px; padding: 14px 18px 14px 20px; background: linear-gradient(90deg, rgba(143,166,255,.16), transparent 95%); overflow: hidden; }
