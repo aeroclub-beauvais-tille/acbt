@@ -5,6 +5,7 @@ import { lireFlotte } from '../../membre/api/flotte.js';
 import { tableMaa, MAA_VISIBLES } from '../../_maa.js';
 import { etatLvp } from '../../_lvp.js';
 import { lireMessages } from '../../_messages.js';
+import { questionDuJour } from '../../_questions.js';
 import { lireCartes } from '../../_cartes.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
@@ -18,7 +19,7 @@ export async function onRequestGet({ env, request, waitUntil }) {
     const deja = await cache.match(new Request(CACHE));
     if (deja) return deja;
   }
-  const [flotte, maa, metar, taf, notam, historique, vigilance, messages, voisins, altitude, lvp, cartes] = await Promise.all([
+  const [flotte, maa, metar, taf, notam, historique, vigilance, messages, voisins, altitude, lvp, cartes, qdj] = await Promise.all([
     env.AEROGEST_PLANNING_URL
       ? lireFlotte(env.AEROGEST_PLANNING_URL, new Date(), fetch, { jour: true, instructeurs: true, brut: debug === 'instructeurs' }).catch(() => null)
       : null,
@@ -33,10 +34,11 @@ export async function onRequestGet({ env, request, waitUntil }) {
     lireAltitude().catch(() => null),
     env.DB ? etatLvp(env.DB) : null,
     lireCartes(cache, waitUntil).catch(() => null),
+    env.DB ? questionDuJour(env.DB).catch(() => null) : null,
   ]);
   const givrage = altitude?.givrage ?? null;
   if (altitude) delete altitude.givrage;
-  const corps = { ok: true, maj: new Date().toISOString(), flotte, maa, lvp, metar, taf, notam, historique, vigilance, messages, voisins, altitude, givrage, cartes, meteofrance: Boolean(env.METEOFRANCE_BASIC || env.METEOFRANCE_APIKEY), meteofranceExpire: expiration(env.METEOFRANCE_APIKEY) };
+  const corps = { ok: true, maj: new Date().toISOString(), flotte, maa, lvp, metar, taf, notam, historique, vigilance, messages, qdj, voisins, altitude, givrage, cartes, meteofrance: Boolean(env.METEOFRANCE_BASIC || env.METEOFRANCE_APIKEY), meteofranceExpire: expiration(env.METEOFRANCE_APIKEY) };
   const rep = (portee) => new Response(JSON.stringify(corps), {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `${portee}, max-age=50` },
   });

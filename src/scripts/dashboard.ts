@@ -40,6 +40,7 @@ interface Donnees {
   vigilance?: { maj: string | null; departements: { id: string; nom: string; couleur: number; phenomenes: { phenomene: string; couleur: number; debut: string; fin: string }[] }[] } | null;
   meteofrance?: boolean; meteofranceExpire?: string | null;
   messages?: { id: number; titre: string; texte?: string; auteur?: string; date: string; important?: boolean }[] | null;
+  qdj?: { id: number; theme: string; question: string; jour: string } | null;
   voisins?: { id: string; nom: string; raw: string; obs?: string }[] | null;
   altitude?: { heures: string[]; niveaux: { nom: string; dir: number[]; ff: number[]; t: number[] }[] } | null;
   givrage?: Givrage | null;
@@ -273,7 +274,20 @@ function defiler(boite: HTMLElement, repere = true) {
 function accueil() {
   soleil();
   messagesClub();
+  questionJour();
   notams();
+}
+
+// Question du jour : sans réponse, en bas de la colonne des messages (liste gérée dans /membre/questions-du-jour/).
+// Espace insécable devant « ? », « : » (typographie française) pour ne jamais laisser la ponctuation seule en début de ligne.
+function questionJour() {
+  const q = D?.qdj;
+  const b = $('qdj');
+  b.hidden = !q;
+  if (!q) return;
+  const ins = (t: string) => esc(t).replace(/ ([?:!;])/g, '\u00a0$1').replace(/(\d) (\d{3})/g, '$1\u00a0$2');
+  const html = `<div class="qd-t">Question du jour</div><div class="qd-q">${ins(q.question)}</div>${q.theme ? `<div class="qd-th">${esc(q.theme)}</div>` : ''}`;
+  if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
 }
 
 // Messages du club : publiés depuis l'espace membre (admin), les plus récents d'abord, « important » en jaune
