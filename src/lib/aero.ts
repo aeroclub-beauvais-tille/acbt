@@ -43,10 +43,3 @@ export const RAPPEL_VFR_SPECIAL = 'VFR spécial en CTR : clairance du contrôle,
 
 export const nomCategorie = (c: string) => (c === 'VFR' ? 'Conditions VFR' : c === 'MVFR' ? 'VFR marginal' : c === 'IFR' ? 'Conditions IFR' : c === 'LIFR' ? 'IFR bas' : '');
 
-export const legendeVoisins = () => ['VFR', 'MVFR', 'IFR', 'LIFR'].map((c) => `<span class="lgc ${c}"><i></i>${c}</span>`).join('');
-
-export const rendreVoisins = (l: Voisin[]) => l.map((m) => {
-  const r = m.raw.replace(/^(METAR|SPECI)\s+/, '');
-  const [id, ...reste] = r.split(' ');
-  return `<div class="mv ${categorie(r)}"><b>${esc(id)}</b><span class="nm">${esc(m.nom)}</span><br><span class="mr">${esc(reste.join(' '))}</span></div>`;
-}).join('');

@@ -4,9 +4,10 @@ import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
 import { rendreGivrage, diagrammeGivrage, legendeGivrage, type Givrage } from '../lib/givrage';
-import { rendreAltitude, rendreVoisins, legendeVoisins, categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL } from '../lib/aero';
+import { rendreAltitude, categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
 import { VentAnime, legendeVent, CSS_VENT } from '../lib/vent-anime';
+import { rendreVoisinsBruts } from '../lib/brut';
 import { court, nomCourt, quiResa as quiResaNoms, typeVol } from '../lib/noms-resa';
 
 /* ------------------------------------------------------------------ */
@@ -381,10 +382,9 @@ function givrage() {
 
 function voisins() {
   const l = D?.voisins ?? [];
-  if (!l.length) { $('voisins').innerHTML = '<p class="vide">METAR indisponibles pour le moment.</p>'; $('voisins-h').textContent = ''; return; }
-  $('voisins-h').innerHTML = legendeVoisins();
+  if (!l.length) { $('voisins').innerHTML = '<p class="vide">METAR indisponibles pour le moment.</p>'; return; }
   // Si la liste dépasse le cadre, elle défile en boucle comme les NOTAM
-  const html = rendreVoisins(l);
+  const html = rendreVoisinsBruts(l);
   const boite = $('voisins');
   if (boite.dataset.html === html && boite.dataset.ok) return;
   boite.dataset.html = html;

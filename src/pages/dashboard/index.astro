@@ -55,7 +55,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
       <div class="panel carte-aero"><h2>Vent et température <span class="r" id="wintem-h"></span></h2><div class="ca-img" id="wintem"></div><div class="ca-lg" id="wintem-lg">Modèle Météo-France AROME via Open-Meteo</div></div>
       <div class="col">
         <div class="panel alt-p"><h2>Vents en altitude LFOB <span class="r">kt · prévision Météo-France</span></h2><div id="altitude"></div></div>
-        <div class="panel voisins-p"><h2>METAR voisins <span class="r" id="voisins-h"></span></h2><div id="voisins"></div></div>
+        <div class="panel voisins-p"><h2>METAR voisins</h2><div id="voisins"></div></div>
       </div>
     </section>
 
@@ -253,12 +253,19 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .voisins-p { flex: 1; display: flex; flex-direction: column; }
   #voisins { flex: 1; min-height: 0; overflow: hidden; position: relative; }
   #voisins .def { animation: defile var(--duree, 60s) linear 3s infinite; } #voisins .def > div { padding-bottom: 0 !important; display: flow-root; } /* boucle sans repère : la marge du dernier METAR fait la jonction */
-  #voisins .mv { margin-bottom: 8px; }
-  .mv { font-family: var(--mono); font-size: 14.5px; line-height: 1.35; color: var(--ink2); padding: 7px 10px 7px 12px; border-radius: 8px; background: var(--panel2); border-left: 4px solid var(--k, var(--muted)); }
-  .mv b { color: var(--ink); } .mv .nm { font-family: var(--sans, inherit); font-weight: 700; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
-  #voisins-h { display: flex; gap: 14px; } .lgc { display: inline-flex; align-items: center; gap: 6px; } .lgc i { width: 10px; height: 10px; border-radius: 50%; background: var(--k); }
-  .lgc.VFR, .mv.VFR { --k: var(--ok); } .lgc.MVFR { --k: var(--accent); } .lgc.IFR { --k: var(--bad); } .lgc.LIFR { --k: #c050ff; }
-  .mv.VFR { --k: var(--ok); } .mv.MVFR { --k: var(--accent); } .mv.IFR { --k: var(--bad); } .mv.LIFR { --k: #c050ff; }
+  /* METAR voisins : même bloc que l'appli membres (src/lib/brut.ts) : liseré droit à la couleur de la catégorie, pastille, brut ligne par ligne */
+  #voisins .sec { margin-bottom: 16px; }
+  .sec { --k: var(--line); border-left: 4px solid var(--k); padding: 1px 0 2px 14px; }
+  .sec.VFR, .pcat.VFR, .fr.VFR { --k: var(--ok); } .sec.MVFR, .pcat.MVFR, .fr.MVFR { --k: var(--accent); } .sec.IFR, .pcat.IFR, .fr.IFR { --k: var(--bad); } .sec.LIFR, .pcat.LIFR, .fr.LIFR { --k: #c050ff; }
+  .sec .lb { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .sec .lbt { font-family: var(--mono); font-weight: 800; font-size: 17px; color: var(--ink); }
+  .sec .lb .nm { font-weight: 700; font-size: 14px; color: var(--muted); }
+  .sec .pp { margin-left: auto; display: inline-flex; gap: 8px; }
+  .pcat { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); white-space: nowrap; }
+  .pcat i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+  .brut { font-family: var(--mono); font-size: 15px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+  .brut .ln { display: block; } .brut .ln.suite { padding-left: 2ch; } .brut b { font-weight: 800; } .brut .nw { white-space: nowrap; }
+  .brut em { font-style: normal; font-weight: 800; color: var(--warn); }
   .sf { position: relative; height: 40px; border-radius: 9px; overflow: hidden; background: var(--panel2); }
   .sf .seg { position: absolute; top: 0; bottom: 0; }
   .sf .civ { background: linear-gradient(90deg, var(--civ1), var(--civ2)); } .sf .civ2 { background: linear-gradient(90deg, var(--civ2), var(--civ1)); }
@@ -417,10 +424,9 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .e3 .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
   .metar-p { flex: 1; }
   .raw { font-family: var(--mono); font-size: 16px; line-height: 1.5; background: var(--panel2); border-radius: 10px; padding: 10px 14px; color: var(--ink2); word-break: break-word; }
-  .fr { display: inline-flex; align-items: center; justify-content: center; min-width: 74px; font-weight: 800; font-size: 16px; padding: 4px 12px; border-radius: 99px; color: #111; background: #9aa3b5; letter-spacing: .5px; }
-  /* Mêmes couleurs que la légende des METAR voisins */
-  .fr.VFR { background: var(--ok); color: var(--bg); } .fr.MVFR { background: var(--accent); color: var(--bg); } .fr.IFR { background: var(--bad); color: #fff; } .fr.LIFR { background: #c050ff; color: #fff; }
-  :root[data-theme="clair"] .fr.VFR, :root[data-theme="clair"] .fr.MVFR { color: #fff; }
+  /* Badge de catégorie = même pastille que l'appli et les METAR voisins : fond teinté, point et texte à la couleur de la catégorie */
+  .fr { --k: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 74px; font-weight: 800; font-size: 16px; padding: 4px 12px; border-radius: 99px; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); letter-spacing: .06em; }
+  .fr::before { content: ''; width: .5em; height: .5em; border-radius: 50%; background: var(--k); flex: none; }
   .fr.gd { font-size: 22px; padding: 0 18px; min-width: 200px; width: auto; height: 42px; box-sizing: border-box; flex: none; } /* width/height : sinon le .gd du givrage l'étire sur toute la largeur */
   /* VFR spécial (SERA.5005 b) : pastille orange */
   .svfr { display: inline-flex; align-items: center; margin-left: 10px; padding: 3px 12px; border-radius: 99px; font-size: 14px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: 2px; color: var(--warn); background: var(--warnbg); border: 1px solid var(--warn); }
@@ -452,7 +458,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .qfu.co { border-color: var(--ok); background: var(--okbg); } .qfu.co .n, .qfu.co b { color: var(--ok); }
   .qfu.arr b { color: var(--warn); }
   .qfu .att { width: 17px; height: 17px; color: var(--warn); vertical-align: -3px; margin-right: 5px; }
-  .per { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid transparent; margin-top: 8px; border-left: 3px solid var(--line); }
+  .per { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 12px 14px; border-radius: 0 12px 12px 0; border: 1px solid transparent; margin-top: 8px; border-left: 3px solid var(--line); }
   .per.on { border-color: var(--ok); background: var(--okbg); border-left-width: 3px; }
   .per .q b { font-size: 17px; font-weight: 800; } .per.on .q b { color: var(--ok); }
   .per .q small { font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 8px; }
