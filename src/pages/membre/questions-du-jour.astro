@@ -10,6 +10,9 @@ import { url } from '../../lib/utils';
     <BarreMembre titre="Questions du jour" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
 
     <main class="corps">
+      <div class="carte tv">
+        <label class="opt inter"><input type="checkbox" id="q-tv" disabled /><span><b>Afficher sur la TV</b><small id="tv-s">Chargement…</small></span></label>
+      </div>
       <form class="carte" id="form" novalidate>
         <h2 id="f-titre">Nouvelle question</h2>
         <p class="sous">Une question par jour sur la TV (sans réponse), dans l'ordre de la liste, puis la liste recommence. Avec une date fixée, la question passe seulement ce jour-là.</p>
@@ -73,13 +76,14 @@ import { url } from '../../lib/utils';
       const d = await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json();
       const l: Q[] = d.questions || [];
       const auj: number | null = d.aujourdhui?.id ?? null;
+      tv.checked = d.affichee !== false; tv.disabled = false; texteTv();
       questions = l;
       etat.hidden = l.length > 0;
       etat.textContent = 'Aucune question : rien ne s\'affiche sur la TV.';
       $('nb').textContent = l.length ? `${l.filter((q) => q.actif && !q.date).length} dans la rotation` : '';
       $('themes').innerHTML = [...new Set(l.map((q) => q.theme).filter(Boolean))].map((t) => `<option value="${esc(t!)}">`).join('');
       liste.innerHTML = l.map((q, i) => {
-        const tags = [q.id === auj && '<span class="tag auj">Aujourd\'hui sur la TV</span>', q.date && `<span class="tag">Le ${jourTxt(q.date)}</span>`, !q.actif && '<span class="tag">Masquée</span>'].filter(Boolean).join('');
+        const tags = [q.id === auj && `<span class="tag auj">${tv.checked ? 'Aujourd\'hui sur la TV' : 'Question d\'aujourd\'hui'}</span>`, q.date && `<span class="tag">Le ${jourTxt(q.date)}</span>`, !q.actif && '<span class="tag">Masquée</span>'].filter(Boolean).join('');
         return `<li class="qq${q.actif ? '' : ' off'}${q.id === auj ? ' on' : ''}">
           <div class="haut"><span class="th">${esc(q.theme || 'Sans thème')}</span>${tags}</div>
           <b>${esc(q.question)}</b>
@@ -88,6 +92,15 @@ import { url } from '../../lib/utils';
       }).join('');
     } catch { etat.hidden = false; etat.textContent = 'Impossible de charger les questions (pas de réseau ?).'; }
   }
+
+  const tv = $<HTMLInputElement>('q-tv');
+  const texteTv = () => { $('tv-s').textContent = tv.checked ? 'La question du jour est affichée sur l\'écran d\'accueil' : 'Retirée de la TV : la liste reste gardée ici'; };
+  tv.addEventListener('change', async () => {
+    tv.disabled = true;
+    const d = await envoyer('PUT', { affichee: tv.checked });
+    if (!d) tv.checked = !tv.checked;
+    tv.disabled = false; texteTv(); charger();
+  });
 
   async function envoyer(methode: string, corps: object) {
     const r = await fetch(API, { method: methode, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
@@ -152,6 +165,8 @@ import { url } from '../../lib/utils';
   .opt input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--navy); flex: none; }
   .opt b { display: block; font-weight: 700; }
   .opt small { display: block; color: var(--muted); font-weight: 500; font-size: .84rem; margin-top: 2px; }
+  .tv { padding: 6px 18px; }
+  .inter { border: 0; margin: 0; }
   .ok { color: var(--ok, #1f8a4c); background: var(--ok-bg, #e6f6ec); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
   input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
@@ -180,5 +195,7 @@ import { url } from '../../lib/utils';
     .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
     .carte { padding: 26px 26px; position: sticky; top: 20px; }
     .titre-liste { margin-top: 0; }
+    .tv { grid-column: 1 / -1; padding: 8px 26px; }
+    .carte:not(.tv) { top: 20px; }
   }
 </style>
