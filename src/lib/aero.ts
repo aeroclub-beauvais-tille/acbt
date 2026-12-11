@@ -39,7 +39,7 @@ export function vfrSpecial(brut: string): '' | 'svfr' {
 export const pastilleVfrSpecial = (k: '' | 'svfr', possible = false) => !k ? '' : `<span class="svfr">${possible ? 'Possible VFR spécial' : 'VFR spécial'}</span>`;
 
 // Rappel affiché seulement quand une pastille VFR spécial apparaît (SERA.5010)
-export const RAPPEL_VFR_SPECIAL = 'VFR spécial en CTR : clairance du contrôle, hors des nuages et sol en vue, visibilité en vol 1500 m minimum, 140 kt IAS maximum, de jour. Refusé au départ ou à l’arrivée si visibilité au sol sous 1500 m ou plafond sous 600 ft.';
+export const RAPPEL_VFR_SPECIAL = 'Minimas VFR spécial : visi ≥ 1500 m · plafond ≥ 600 ft';
 
 export const nomCategorie = (c: string) => (c === 'VFR' ? 'Conditions VFR' : c === 'MVFR' ? 'VFR marginal' : c === 'IFR' ? 'Conditions IFR' : c === 'LIFR' ? 'IFR bas' : '');
 

@@ -24,9 +24,7 @@ const t = await taf();
   const dessiner = () => {
     const c = carte();
     if (!c) return;
-    const ouvert = !!c.querySelector('details[open]');
     c.querySelector('.lfob-corps')!.innerHTML = rendreLfob(c.dataset.metar || null, c.dataset.taf || null, vieux(c.dataset.heure ?? ''));
-    if (ouvert) c.querySelector('details')?.setAttribute('open', '');
   };
   const lireMetar = async (cle: string): Promise<{ raw: string; heure: string } | null> => {
     try {

@@ -49,7 +49,7 @@ export function rendreLfob(metar: string | null, taf: string | null, vieux: stri
   const t = taf
     ? bloc({ titre: 'TAF', raw: taf, cat: categorie(baseTaf(taf)), svfr: tPos ? pastilleVfrSpecial('svfr', true) : '' })
     : `<div class="sec"><div class="lb"><span class="lbt">TAF</span></div><p class="vide">Pas de TAF reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</p></div>`;
-  const cond = mNow || mPos || tPos ? `<details class="svfr-cond"><summary>Conditions du VFR spécial</summary><p>${esc(RAPPEL_VFR_SPECIAL)}</p></details>` : '';
+  const cond = mNow || mPos || tPos ? `<p class="svfr-cond">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '';
   return `<div class="secs">${m}${t}</div>${cond}`;
 }
 
