@@ -23,6 +23,24 @@ export function categorie(brut: string) {
   return c < 500 || v < 1500 ? 'LIFR' : c < 1000 || v < 5000 ? 'IFR' : c <= 3000 || v <= 8000 ? 'MVFR' : 'VFR';
 }
 
+// VFR spécial (SERA.5005 b et SERA.5010) à partir d'un message brut ou d'un groupe (TEMPO, période de TAF) :
+// « svfr » = visibilité < 5 km ou plafond < 1500 ft (clairance VFR spécial nécessaire en CTR).
+// Comme categorie(), on ne lit que la partie avant TEMPO / BECMG / NOSIG / RMK.
+export function vfrSpecial(brut: string): '' | 'svfr' {
+  const raw = ` ${brut} `.split(/\s(?:TEMPO|BECMG|NOSIG|RMK)\b/)[0] + ' ';
+  if (/\bCAVOK\b/.test(raw)) return '';
+  const vis = [...raw.matchAll(/\s(\d{4})(?:NDV)?(?=\s)/g)].map((m) => Number(m[1]));
+  const v = vis.length ? Math.min(...vis) : 9999;
+  const pl = [...raw.matchAll(/\b(?:BKN|OVC|VV)(\d{3})/g)].map((m) => Number(m[1]) * 100);
+  const c = pl.length ? Math.min(...pl) : 99999;
+  return v < 5000 || c < 1500 ? 'svfr' : '';
+}
+// Pastille : « VFR spécial » pour l'observation, « Possible VFR spécial » pour une prévision (TEMPO, PROB, TAF)
+export const pastilleVfrSpecial = (k: '' | 'svfr', possible = false) => !k ? '' : `<span class="svfr">${possible ? 'Possible VFR spécial' : 'VFR spécial'}</span>`;
+
+// Rappel affiché seulement quand une pastille VFR spécial apparaît (SERA.5010)
+export const RAPPEL_VFR_SPECIAL = 'VFR spécial en CTR : clairance du contrôle, hors des nuages et sol en vue, visibilité en vol 1500 m minimum, 140 kt IAS maximum, de jour. Refusé au départ ou à l’arrivée si visibilité au sol sous 1500 m ou plafond sous 600 ft.';
+
 export const nomCategorie = (c: string) => (c === 'VFR' ? 'Conditions VFR' : c === 'MVFR' ? 'VFR marginal' : c === 'IFR' ? 'Conditions IFR' : c === 'LIFR' ? 'IFR bas' : '');
 
 export const legendeVoisins = () => ['VFR', 'MVFR', 'IFR', 'LIFR'].map((c) => `<span class="lgc ${c}"><i></i>${c}</span>`).join('');

@@ -4,7 +4,7 @@ import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
 import { rendreGivrage, diagrammeGivrage, legendeGivrage, type Givrage } from '../lib/givrage';
-import { rendreAltitude, rendreVoisins, legendeVoisins, categorie, nomCategorie } from '../lib/aero';
+import { rendreAltitude, rendreVoisins, legendeVoisins, categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
 import { VentAnime, legendeVent, CSS_VENT } from '../lib/vent-anime';
 import { court, nomCourt, quiResa as quiResaNoms, typeVol } from '../lib/noms-resa';
@@ -598,7 +598,7 @@ function metarBloc() {
   // Même calcul que les METAR voisins (visibilité et plafond, sans la tendance)
   const cat = m.raw ? categorie(m.raw) : m.regles ?? '';
   $('metar').innerHTML = `<h2>METAR LFOB <span class="r">${h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : ''}</span></h2>`
-    + `<div class="mt-h">${fr(cat, 'gd')}<span>${esc(nomCategorie(cat))}${x.cor ? ' · message corrigé' : ''}</span></div>`
+    + `<div class="mt-h">${fr(cat, 'gd')}${x.cor ? '<span>Message corrigé</span>' : ''}${m.raw ? pastilleVfrSpecial(vfrSpecial(m.raw)) : ''}</div>`
     + `<div class="raw">${esc(m.raw)}</div><div class="rows${[x.vmin, x.rvr.length, x.recent.length, x.ws.length, tend].filter(Boolean).length > 1 ? ' dense' : ''}">`
     + ligne('Vent', esc(vent(m).replace(/^Vent /, '') || '—'))
     + ligne('Visibilité', esc(v + (x.vmin ? ` · minimale ${x.vmin}` : '')))
@@ -610,7 +610,10 @@ function metarBloc() {
     + ligne('QNH', `${m.qnh ?? '—'} hPa`)
     + (x.recent.length ? ligne('Temps récent', esc(maj(x.recent.join(', ')))) : '')
     + (x.ws.length ? ligne('Cisaillement', esc(maj(x.ws.join(', ')))) : '')
-    + (tend ? ligne('Tendance 2 h', esc(maj(tend))) : '') + '</div>';
+    + (tend ? ligne('Tendance 2 h', esc(maj(tend)) + pastilleVfrSpecial(vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')), true)) : '') + '</div>'
+    // Rappel des conditions du VFR spécial dès qu'une pastille apparaît (METAR, tendance ou TAF)
+    + (m.raw && (vfrSpecial(m.raw) || (iTend >= 0 && vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')))
+      || (D?.taf?.periodes ?? []).some((p) => vfrSpecial(p.raw.replace(/^\s*(TEMPO|BECMG|PROB\d+(\s+TEMPO)?|INTER)\s+/, '')))) ? `<p class="svfr-rappel">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '');
 }
 
 // Vent mesuré par la station Météo-France de Beauvais-Tillé (60639001), une mesure toutes les 6 min (API Observation v2).
@@ -686,7 +689,7 @@ function tafBloc() {
     let ty = i === 0 ? 'Période de base' : TYPES[p.type] ?? p.type;
     if (p.probabilite) ty = `Probabilité ${p.probabilite} %${p.type === 'TEMPO' ? ' · temporaire' : ''}`;
     const code = i === 0 ? '' : p.raw;
-    return `<div class="per${actif ? ' on' : ''}"><div class="q"><b>${d ? lbl(d) : ''} → ${f ? lbl(f).replace(/^(Auj\.|Dem\.)/, (x) => x.toLowerCase()) : ''}</b><small>${esc(ty)}${actif ? ' · en cours' : ''}</small></div>${fr(p.regles)}<div class="d">${esc(decrire(p))}${code ? `<code>${esc(code)}</code>` : ''}</div></div>`;
+    return `<div class="per${actif ? ' on' : ''}"><div class="q"><b>${d ? lbl(d) : ''} → ${f ? lbl(f).replace(/^(Auj\.|Dem\.)/, (x) => x.toLowerCase()) : ''}</b><small>${esc(ty)}${actif ? ' · en cours' : ''}</small></div>${fr(p.regles)}<div class="d">${esc(decrire(p))}${pastilleVfrSpecial(vfrSpecial(p.raw.replace(/^\s*(TEMPO|BECMG|PROB\d+(\s+TEMPO)?|INTER)\s+/, '')), true)}${code ? `<code>${esc(code)}</code>` : ''}</div></div>`;
   };
   // Les périodes en cours restent fixes en haut ; les autres (à venir) défilent en dessous si besoin
   const enCours = t.periodes.map((p, i) => (on(p) ? carte(p, i) : '')).join('');
