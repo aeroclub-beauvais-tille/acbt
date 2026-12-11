@@ -1,8 +1,7 @@
 ---
 import MembreApp from '../../layouts/MembreApp.astro';
 import DocLien from '../../components/DocLien.astro';
-import Metar from '../../components/MetarMembre.astro';
-import Taf from '../../components/Taf.astro';
+import MeteoLfob from '../../components/MeteoLfob.astro';
 import Logo from '../../components/Logo.astro';
 import { getCollection } from 'astro:content';
 import { RUBRIQUES_AVION, TYPES_AVION } from '../../content.config';
@@ -177,13 +176,11 @@ const outilsAdmin = [
 
         </div>
         <div class="col-d">
-        <div class="carte-metar"><Metar /></div>
-
-        <div class="carte-metar carte-taf"><Taf /></div>
+        <MeteoLfob />
 
 
         <div class="bloc-voisins">
-          <h2 class="bt bt-suite">METAR voisins <span class="bt-nb" id="voisins-h"></span></h2>
+          <h2 class="bt bt-suite">METAR voisins</h2>
           <div class="carte-voisins" id="voisins" data-api={url('/membre/api/aero')}><p class="vide">Chargement…</p></div>
         </div>
         <div class="bloc-ciel">
@@ -860,13 +857,39 @@ const outilsAdmin = [
     .alertes-haut #maa-zone:has(.maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden]) ~ .maa-banniere:not([hidden])) .maa-num { white-space: normal; }
   }
 
-  .carte-metar { padding: 15px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 14px; }
-  /* Bord gauche du METAR LFOB = couleur de sa catégorie (comme les METAR voisins) ; le TAF garde un bord neutre */
-  :global(.carte-metar:has(.metar[data-cat='VFR'])) { border-left-color: var(--ok); }
-  :global(.carte-metar:has(.metar[data-cat='MVFR'])) { border-left-color: var(--accent); }
-  :global(.carte-metar:has(.metar[data-cat='IFR'])) { border-left-color: var(--bad); }
-  :global(.carte-metar:has(.metar[data-cat='LIFR'])) { border-left-color: #c050ff; }
-  .carte-taf { margin-top: 14px; }
+  /* METAR et TAF bruts (LFOB et voisins), rendu src/lib/brut.ts : un bloc = liseré à la couleur de sa catégorie,
+     titre + pastilles, message brut (évolutions en gras et en retrait, VFR spécial en orange) */
+  :global(.carte-lfob) { padding: 14px 16px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  :global(.lfob-h) { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; }
+  :global(.lfob-h .id) { font-family: var(--mono); font-weight: 800; font-size: 1.08rem; }
+  :global(.lfob-h .nm) { font-weight: 700; font-size: .8rem; color: var(--muted); }
+  :global(.sec) { --k: var(--line); border-left: 4px solid var(--k); padding: 1px 0 2px 11px; }
+  :global(.sec.VFR) { --k: var(--ok); } :global(.sec.MVFR) { --k: var(--accent); } :global(.sec.IFR) { --k: var(--bad); } :global(.sec.LIFR) { --k: #c050ff; }
+  :global(.secs) { display: grid; gap: 16px; }
+  :global(.sec .lb) { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; min-height: 22px; }
+  :global(.sec .lbt) { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+  :global(.sec .lb .nm) { font-size: .78rem; font-weight: 700; color: var(--muted); }
+  :global(.carte-voisins .sec .lbt) { font-family: var(--mono); font-size: .92rem; letter-spacing: 0; color: var(--ink); }
+  :global(.sec .pp) { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  :global(.sec .vieux) { font-size: .7rem; font-weight: 700; color: var(--bad); }
+  :global(.pcat) { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; font-size: .66rem; font-weight: 800; letter-spacing: .06em; color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); white-space: nowrap; }
+  :global(.pcat i) { width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
+  :global(.sec .svfr) { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: .64rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); }
+  :global(.brut) { font-family: var(--mono); font-size: .84rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+  :global(.brut.grand) { font-size: .95rem; }
+  :global(.brut .ln) { display: block; }
+  :global(.brut .ln.suite) { padding-left: 2ch; }
+  :global(.brut b) { font-weight: 800; }
+  :global(.brut .nw) { white-space: nowrap; }
+  :global(.brut em) { font-style: normal; font-weight: 800; color: var(--warn); }
+  :global(.sec .vide) { margin: 0; font-size: .85rem; color: var(--muted); }
+  :global(.svfr-cond) { margin-top: 14px; border-radius: 10px; background: var(--warn-bg); color: var(--ink-2); }
+  :global(.svfr-cond summary) { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; font-size: .8rem; font-weight: 700; color: var(--warn); }
+  :global(.svfr-cond summary::-webkit-details-marker) { display: none; }
+  :global(.svfr-cond summary::after) { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .15s; }
+  :global(.svfr-cond[open] summary::after) { transform: rotate(-135deg); margin-top: 4px; }
+  :global(.svfr-cond p) { margin: 0; padding: 0 12px 11px; font-size: .8rem; line-height: 1.45; }
+  @media (min-width: 760px) { :global(.carte-lfob .secs) { grid-template-columns: 1fr 1fr; gap: 0 22px; } }
 
   /* Vent et pistes : même rose des vents et mêmes composantes que le tableau de bord TV */
   .bt-suite { margin-top: 22px; }
@@ -874,7 +897,7 @@ const outilsAdmin = [
   .bt-nb :global(.dot.ko) { background: var(--bad); }
   /* Onglet Météo : blocs empilés avec un écart régulier */
   #accueil:not([hidden]) { display: flex; flex-direction: column; gap: 12px; }
-  #accueil > *, .vue-meteo .col-g > *, .vue-meteo .col-d > * { margin: 0 !important; }
+  #accueil > *, .vue-meteo .col-g > :global(*), .vue-meteo .col-d > :global(*) { margin: 0 !important; }
   .vue-meteo[hidden] { display: none !important; }
   .vue-terrain { display: flex; flex-direction: column; gap: 12px; }
   .vue-meteo .col-g, .vue-meteo .col-d { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -886,7 +909,7 @@ const outilsAdmin = [
   /* Téléphone : une colonne, Vent et pistes, puis METAR, TAF, voisins, et la qualité du ciel en fin de page */
   @media (max-width: 759px) {
     .vue-meteo .col-g, .vue-meteo .col-d { display: contents; }
-    .bloc-vent { order: 1; } .vue-meteo .col-d > * { order: 3; } .bloc-ciel { order: 4; }
+    .bloc-vent { order: 1; } .vue-meteo .col-d > :global(*) { order: 3; } .bloc-ciel { order: 4; }
   }
   @media (min-width: 760px) {
     .vue-terrain { flex-direction: row; align-items: flex-start; gap: 14px; }
@@ -936,18 +959,7 @@ const outilsAdmin = [
   /* METAR voisins : un seul encadré, comme sur le tableau de bord TV (une ligne grisée par terrain, bord coloré selon la catégorie) */
   .bloc-voisins { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 14px; }
   .bloc-voisins > .bt-suite { margin: 0 2px 10px !important; }
-  .carte-voisins { display: grid; gap: 8px; padding: 0 !important; background: none !important; border: 0 !important; }
-  .carte-voisins :global(.mv) { line-height: 1.35; padding: 7px 10px 7px 12px; background: var(--surface-2); border-left: 4px solid var(--k, var(--muted)); border-radius: 8px; color: var(--muted); font-size: .85rem; }
-  .carte-voisins :global(.mv b) { font-family: var(--mono); font-weight: 700; font-size: .85rem; color: var(--ink); }
-  .carte-voisins :global(.mv .nm) { font-weight: 700; color: var(--muted); font-size: .75rem; margin-left: 6px; }
-  .carte-voisins :global(.mv br) { display: none; }
-  .carte-voisins :global(.mv .mr) { display: block; margin-top: 2px; font-family: var(--mono); font-size: .83rem; color: var(--ink); overflow-wrap: anywhere; }
-  /* Téléphone : « (seuil 30) » retiré pour que la station tienne sur une ligne */
-  @media (max-width: 600px) { .bt-nb :global(.seuil) { display: none; } }
-  #voisins-h { display: flex; gap: 10px; }
-  #voisins-h :global(.lgc) { display: inline-flex; align-items: center; gap: 4px; }
-  #voisins-h :global(.lgc i) { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
-  .bloc-voisins :global(.VFR) { --k: var(--ok); } .bloc-voisins :global(.MVFR) { --k: var(--accent); } .bloc-voisins :global(.IFR) { --k: var(--bad); } .bloc-voisins :global(.LIFR) { --k: #c050ff; }
+  .carte-voisins { display: grid; gap: 14px; padding: 0 !important; background: none !important; border: 0 !important; }
   .carte-vent > .vide { color: var(--muted); font-size: .86rem; font-weight: 600; margin: 0; padding: 8px 4px; }
   .carte-vent :global(.vd) { display: flex; flex-direction: column; align-items: center; }
   .carte-vent :global(.vd .t) { display: flex; align-items: baseline; gap: 12px; font-size: 1.7rem; font-weight: 800; line-height: 1.05; color: var(--ink); }
@@ -1253,11 +1265,12 @@ const outilsAdmin = [
     .sol-graduations { font-size: 13px; margin: 6px 0 10px; }
     .sol-cases { padding-top: 12px; }
     .soleil small { font-size: 14px; } .soleil .sol-cases b { font-size: 26px; }
-    .carte-metar { padding: 18px 22px; border-radius: 16px; }
-    .carte-metar :global(.metar), .carte-metar :global(.taf) { font-size: 15px; }
-    .carte-metar :global(.station) { font-size: 14px; }
-    .carte-metar :global(.etat) { font-size: 12.5px; }
-    .carte-metar :global(.raw) { font-size: 17.5px; line-height: 1.55; }
+    :global(.carte-lfob) { padding: 16px 20px 18px; border-radius: 16px; }
+    :global(.lfob-h .id) { font-size: 19px; } :global(.lfob-h .nm) { font-size: 14px; }
+    :global(.sec .lbt) { font-size: 12.5px; } :global(.sec .lb .nm) { font-size: 14px; } :global(.carte-voisins .sec .lbt) { font-size: 17px; }
+    :global(.pcat), :global(.sec .svfr) { font-size: 11.5px; padding: 2px 10px; } :global(.sec .vieux) { font-size: 12.5px; }
+    :global(.brut) { font-size: 16px; } :global(.brut.grand) { font-size: 18px; }
+    :global(.svfr-cond summary) { font-size: 14px; } :global(.svfr-cond p) { font-size: 14px; }
     .bloc-vent, .bloc-alt, .bloc-voisins, .bloc-ciel { padding: 16px 20px 14px; border-radius: 16px; }
     .carte-ciel :global(.ciel th) { font-size: 13px; padding-bottom: 8px; }
     .carte-ciel :global(.ciel tbody th) { font-size: 17px; padding-block: 12px; }
@@ -1266,14 +1279,8 @@ const outilsAdmin = [
     .carte-ciel :global(.cl-q) { font-size: 16.5px; gap: 9px; margin-top: 6px; }
     .carte-ciel :global(.cl-jauge) { gap: 3px; } .carte-ciel :global(.cl-jauge i) { width: 9px; height: 16px; }
     .carte-ciel :global(.cl-n) { font-size: 14px; margin-top: 3px; }
-    .carte-voisins { gap: 10px; }
-    .carte-voisins :global(.mv) { padding: 10px 14px 10px 16px; font-size: 15px; }
-    .carte-voisins :global(.mv b) { font-size: 17px; }
-    .carte-voisins :global(.mv .nm) { font-size: 14px; }
-    .carte-voisins :global(.mv .mr) { font-size: 16px; margin-top: 4px; }
-    #voisins-h :global(.lgc i) { width: 10px; height: 10px; }
   }
-  @media (min-width: 1400px) { .carte-voisins { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1400px) { .carte-voisins { grid-template-columns: 1fr 1fr; gap: 16px 22px; } }
   /* Grand écran : la barre d'onglets reste groupée au centre, alignée sur le contenu */
   @media (min-width: 820px) {
     /* Tablette : moins de vide sous les onglets (la barre d'accueil d'iPadOS est plus fine que celle de l'iPhone) */
