@@ -1,5 +1,6 @@
 // Carte « Vent et température » animée de la TV (façon Windy), demandée par Hugo le 02/12 :
-// - fond coloré selon la force du vent (bleus du logo, rouge au-delà de 40 kt), calculé une seule fois par heure et par niveau
+// - fond coloré selon la force du vent, aux couleurs de Windy (choix B d'Hugo le 11/12, exception assumée aux couleurs du logo),
+//   lissé entre les points de grille, calculé une seule fois par heure et par niveau
 //   dès que la prévision arrive (27 fonds préchargés), puis simplement recopié ;
 // - traits fins qui suivent le vent ;
 // - par-dessus, les barbules et températures de src/lib/cartes.ts (un point sur deux), pour lire les valeurs.
@@ -9,19 +10,22 @@ import type { Grille } from './cartes';
 
 const { w: W, h: H } = FOND;
 const R = 4; // fond calculé au quart de la taille, agrandi en douceur par le navigateur
-type Palette = [number, [number, number, number]][];
-const PALETTES: Record<'nuit' | 'jour', Palette> = {
-  nuit: [[0, [10, 22, 52]], [10, [18, 44, 100]], [20, [30, 78, 165]], [30, [58, 120, 216]], [38, [70, 110, 200]], [46, [192, 32, 43]]],
-  jour: [[0, [240, 245, 252]], [10, [205, 222, 245]], [20, [158, 190, 235]], [30, [100, 145, 222]], [38, [120, 140, 210]], [46, [228, 98, 108]]],
-};
-const TRAITS = { nuit: 'rgba(235,242,255,.5)', jour: 'rgba(8,43,80,.32)' };
-const NB_TRAITS = 850, VIE = 80, VITESSE = 0.2, EFFACE = 0.88, PAS_MS = 32; // environ 30 images par seconde
+type Palette = [number, number[]][];
+// Échelle de Windy pour le vent, en kt (légende Windy : 0-5-10-20-30-40-60). La nuit, mêmes teintes un peu assombries.
+const WINDY: Palette = [
+  [0, [98, 113, 183]], [2, [57, 97, 159]], [6, [74, 148, 169]], [10, [77, 141, 123]], [14, [83, 165, 83]], [17, [53, 159, 53]],
+  [21, [167, 157, 81]], [25, [159, 127, 63]], [29, [161, 108, 92]], [33, [129, 58, 78]], [37, [175, 80, 136]], [41, [117, 74, 147]],
+  [47, [109, 97, 163]], [52, [68, 105, 141]], [56, [92, 144, 152]], [70, [125, 68, 165]], [89, [231, 215, 215]],
+];
+const SOMBRE = { nuit: 0.78, jour: 1 };
+const TRAITS = { nuit: 'rgba(255,255,255,.55)', jour: 'rgba(255,255,255,.75)' };
+const NB_TRAITS = 750, VIE = 80, VITESSE = 0.2, EFFACE = 0.86, PAS_MS = 32; // environ 30 images par seconde
 
-/** Légende des couleurs (sous la carte) */
+/** Légende des couleurs (sous la carte) : barre dégradée comme Windy */
 export function legendeVent(theme: 'nuit' | 'jour') {
-  const p = PALETTES[theme];
-  return ['< 10', '10-20', '20-30', '30-40', '≥ 40']
-    .map((t, i) => `<span class="va-lg"><b style="background:rgb(${p[i === 4 ? 5 : i][1].join(',')})"></b>${t} kt</span>`).join('');
+  const f = SOMBRE[theme], max = 60;
+  const grad = WINDY.filter(([k]) => k <= max).map(([k, c]) => `rgb(${c.map((x) => Math.round(x * f)).join(',')}) ${((k / max) * 100).toFixed(1)}%`).join(',');
+  return `<span class="va-lg"><span>kt</span><span class="va-bar" style="background:linear-gradient(90deg,${grad})">${[0, 5, 10, 20, 30, 40, 60].map((k) => `<i style="left:${((k / max) * 100).toFixed(1)}%">${k}</i>`).join('')}</span></span>`;
 }
 
 function couleur(p: Palette, k: number) {
@@ -54,6 +58,21 @@ function ventEn(g: Grille, c: { u: Float32Array; v: Float32Array }, x: number, y
   const i = Math.floor(fi), j = Math.floor(fj), di = fi - i, dj = fj - j;
   const k = i * nlon + j, k2 = k + nlon;
   const b = (t: Float32Array) => t[k] * (1 - di) * (1 - dj) + t[k2] * di * (1 - dj) + t[k + 1] * (1 - di) * dj + t[k2 + 1] * di * dj;
+  return [b(c.u), b(c.v)];
+}
+
+// Même chose, lissée (Catmull-Rom) : pour le fond coloré, sans les marches de l'interpolation linéaire
+const cr = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+function ventLisse(g: Grille, c: { u: Float32Array; v: Float32Array }, x: number, y: number): [number, number] {
+  const { lat0, dlat, nlat, lon0, dlon, nlon } = g.grille;
+  const lon = FOND.lon0 + (x / W) * (FOND.lon1 - FOND.lon0), lat = FOND.lat1 - (y / H) * (FOND.lat1 - FOND.lat0);
+  const fi = Math.max(0, Math.min(nlat - 1.0001, (lat - lat0) / dlat)), fj = Math.max(0, Math.min(nlon - 1.0001, (lon - lon0) / dlon));
+  const i = Math.floor(fi), j = Math.floor(fj), di = fi - i, dj = fj - j;
+  const b = (t: Float32Array) => {
+    const at = (a: number, bb: number) => t[Math.max(0, Math.min(nlat - 1, a)) * nlon + Math.max(0, Math.min(nlon - 1, bb))];
+    const r = [-1, 0, 1, 2].map((m) => cr(at(i + m, j - 1), at(i + m, j), at(i + m, j + 1), at(i + m, j + 2), dj));
+    return cr(r[0], r[1], r[2], r[3], di);
+  };
   return [b(c.u), b(c.v)];
 }
 
@@ -90,12 +109,12 @@ export class VentAnime {
     const cle = `${ech}-${niv}-${this.theme}`;
     let c = this.fonds.get(cle);
     if (c) return c;
-    const g = this.g!, ch = this.champDe(ech, niv), w = Math.ceil(W / R), h = Math.ceil(H / R), p = PALETTES[this.theme];
+    const g = this.g!, ch = this.champDe(ech, niv), w = Math.ceil(W / R), h = Math.ceil(H / R), f = SOMBRE[this.theme];
     c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d')!, img = ctx.createImageData(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const [u, v] = ventEn(g, ch, (x + 0.5) * R, (y + 0.5) * R), col = couleur(p, Math.hypot(u, v)), o = (y * w + x) * 4;
-      img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+      const [u, v] = ventLisse(g, ch, (x + 0.5) * R, (y + 0.5) * R), col = couleur(WINDY, Math.hypot(u, v)), o = (y * w + x) * 4;
+      img.data[o] = col[0] * f; img.data[o + 1] = col[1] * f; img.data[o + 2] = col[2] * f; img.data[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
     this.fonds.set(cle, c);
@@ -131,7 +150,7 @@ export class VentAnime {
   demarrer() {
     if (this.rafId) return;
     const ctx = this.part.getContext('2d')!;
-    ctx.lineWidth = 1.6; ctx.strokeStyle = TRAITS[this.theme];
+    ctx.lineWidth = 1.4; ctx.strokeStyle = TRAITS[this.theme];
     const pas = (t: number) => {
       this.rafId = requestAnimationFrame(pas);
       if (t - this.dernier < PAS_MS || !this.g || !this.champ) return;
@@ -163,8 +182,12 @@ export class VentAnime {
 export const CSS_VENT = `.va{position:absolute;inset:0}
 .va>canvas,.va>.va-dessus,.va-dessus>.cm{position:absolute;inset:0;width:100%;height:100%}
 .va>canvas{object-fit:cover}
-.va-dessus{--cm-mer:transparent;--cm-terre:transparent;--cm-voisin:transparent;--cm-trait:rgba(220,230,255,.9);--cm-encre:#e4eaf7}
-:root[data-theme="clair"] .va-dessus{--cm-trait:rgba(8,43,80,.7);--cm-encre:#1d2840}
-.va-dessus .cm-fr,.va-dessus .cm-vo{stroke-width:2.2}
-.va-lg b{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.va-dessus{--cm-mer:transparent;--cm-terre:transparent;--cm-voisin:transparent;--cm-trait:rgba(0,0,0,.55);--cm-encre:#fff;--cm-barbule:#fff;--cm-halo:rgba(0,0,0,.55);--cm-chaud:#fff;--cm-froid:#bfe0ff}
+.va-dessus .cm-fr,.va-dessus .cm-vo{stroke-width:1.6}
+.va-dessus .cm-v{paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px;stroke-linejoin:round}
+.va-dessus .cm-tc,.va-dessus .cm-tf{stroke:rgba(0,0,0,.6)}
+.va-lg{display:flex;align-items:center;gap:10px;flex:1;min-width:300px}
+.va-bar{position:relative;flex:1;height:18px;border-radius:4px}
+.va-bar i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;font-size:12px;line-height:18px;color:#fff;text-shadow:0 0 2px #000}
+.va-bar i:first-child{transform:none;left:4px!important}.va-bar i:last-child{transform:translateX(-100%);margin-left:-4px}
 `;
