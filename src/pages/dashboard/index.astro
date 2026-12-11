@@ -443,7 +443,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .fr.gd { font-size: 22px; padding: 0 18px; min-width: 200px; width: auto; height: 42px; box-sizing: border-box; flex: none; } /* width/height : sinon le .gd du givrage l'étire sur toute la largeur */
   /* VFR spécial (SERA.5005 b) : pastille orange */
   .svfr { display: inline-flex; align-items: center; margin-left: 10px; padding: 3px 12px; border-radius: 99px; font-size: 14px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; vertical-align: 2px; color: var(--warn); background: var(--warnbg); border: 1px solid var(--warn); }
-  .svfr-rappel { white-space: pre-line; margin: 10px 2px 0; padding: 10px 14px; border-radius: 10px; background: var(--warnbg); border-left: 4px solid var(--warn); font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+  .svfr-rappel { white-space: pre-line; margin: 10px 2px 0; padding: 10px 14px; border-radius: 0 12px 12px 0; background: var(--warnbg); border-left: 4px solid var(--warn); font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--ink); }
   .svfr-rappel::first-line { font-weight: 800; }
   .rows span.svfr { color: var(--warn); font-weight: 800; }
   .mt-h .svfr { margin-left: auto; font-size: 18px; padding: 0 16px; height: 42px; box-sizing: border-box; flex: none; } /* même hauteur que le badge IFR */
