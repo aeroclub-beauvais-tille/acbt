@@ -3,9 +3,10 @@
 //   POST   { theme, question, date, motDePasse } → ajoute en fin de liste (mot de passe admin)
 //   PUT    { id, theme, question, actif, date, motDePasse } → modifie
 //   PUT    { ordre: [id, id, …], motDePasse }   → range la liste dans cet ordre
+//   PUT    { affichee: true|false, motDePasse } → affiche ou retire la question du jour de la TV
 //   DELETE { id, motDePasse }                    → supprime
 import { estAdmin, json } from '../../_alertes.js';
-import { listeQuestions, questionDuJour, tableQuestions } from '../../_questions.js';
+import { afficherQdj, listeQuestions, qdjAffichee, questionDuJour, tableQuestions } from '../../_questions.js';
 
 async function lire(request) { try { return await request.json(); } catch { return null; } }
 const propre = (d) => ({
@@ -24,7 +25,7 @@ async function verifier(request, env) {
 
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ ok: false, questions: [] }, 503);
-  return json({ ok: true, questions: await listeQuestions(env.DB), aujourdhui: await questionDuJour(env.DB) });
+  return json({ ok: true, affichee: await qdjAffichee(env.DB), questions: await listeQuestions(env.DB), aujourdhui: await questionDuJour(env.DB, new Date(), { tv: false }) });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -41,6 +42,7 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestPut({ request, env }) {
   const [d, err] = await verifier(request, env);
   if (err) return err;
+  if (typeof d.affichee === 'boolean') { await afficherQdj(env.DB, d.affichee); return json({ ok: true, affichee: d.affichee }); }
   if (Array.isArray(d.ordre)) {
     const ids = d.ordre.map(Number).filter((x) => x > 0);
     if (ids.length) await env.DB.batch(ids.map((id, i) => env.DB.prepare('UPDATE questions_jour SET ordre = ?2 WHERE id = ?1').bind(id, (i + 1) * 10)));

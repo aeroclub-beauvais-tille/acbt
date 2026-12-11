@@ -50,6 +50,17 @@ export async function tableQuestions(db) {
   await db.batch(DEPART.map(([t, q], i) => db.prepare('INSERT INTO questions_jour (theme, question, ordre) VALUES (?1, ?2, ?3)').bind(t, q, (i + 1) * 10)));
 }
 
+/** Interrupteur de l'admin : question du jour affichée ou non sur la TV (réglage qdj_tv, affichée par défaut). */
+export async function qdjAffichee(db) {
+  await db.prepare('CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur TEXT NOT NULL)').run();
+  const r = await db.prepare("SELECT valeur FROM reglages WHERE cle = 'qdj_tv'").first();
+  return !r || r.valeur !== '0';
+}
+export async function afficherQdj(db, oui) {
+  await qdjAffichee(db);
+  await db.prepare("INSERT INTO reglages (cle, valeur) VALUES ('qdj_tv', ?1) ON CONFLICT(cle) DO UPDATE SET valeur = ?1").bind(oui ? '1' : '0').run();
+}
+
 /** Toutes les questions, dans l'ordre de la liste. */
 export async function listeQuestions(db) {
   await tableQuestions(db);
@@ -66,8 +77,9 @@ export const rangDuJour = (jour, n) => {
   return ((j % n) + n) % n;
 };
 
-/** Question du jour (ou null si la liste est vide). */
-export async function questionDuJour(db, d = new Date()) {
+/** Question du jour (null si la liste est vide). tv : null aussi quand l'admin l'a désaffichée. */
+export async function questionDuJour(db, d = new Date(), { tv = true } = {}) {
+  if (tv && !(await qdjAffichee(db))) return null;
   const jour = jourParis(d);
   const l = (await listeQuestions(db)).filter((q) => q.actif);
   if (!l.length) return null;
