@@ -1,0 +1,71 @@
+---
+// METAR et TAF de LFOB dans une seule carte (appli membres, onglet Météo) : messages bruts, un liseré par bloc
+// à la couleur de sa catégorie, pastille « VFR spécial » / « VFR spécial possible ». Rendu : src/lib/brut.ts.
+// Lus sur AVWX à chaque publication du site, puis rafraîchis par le navigateur (METAR 5 min, TAF 10 min).
+import { metar, taf, AVWX_CLE } from '../lib/metar';
+import { rendreLfob } from '../lib/brut';
+const m = await metar();
+const t = await taf();
+---
+<section class="carte-lfob" data-cle={AVWX_CLE} data-metar={m?.raw ?? ''} data-heure={m?.heure ?? ''} data-taf={t?.raw ?? ''}>
+  <div class="lfob-h"><span class="id">LFOB</span><span class="nm">Beauvais-Tillé</span></div>
+  <div class="lfob-corps" set:html={rendreLfob(m?.raw ?? null, t?.raw ?? null)} />
+</section>
+<script>
+  import { rendreLfob } from '../lib/brut';
+  const carte = () => document.querySelector<HTMLElement>('.carte-lfob');
+  // METAR de plus de 2 h : on le signale à côté du titre (sinon rien : pas de « En direct »)
+  const vieux = (iso: string) => {
+    const t = new Date(iso).getTime();
+    if (isNaN(t)) return null;
+    const min = Math.round((Date.now() - t) / 60000);
+    return min > 120 ? `Ancien : il y a ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : null;
+  };
+  const dessiner = () => {
+    const c = carte();
+    if (!c) return;
+    const ouvert = !!c.querySelector('details[open]');
+    c.querySelector('.lfob-corps')!.innerHTML = rendreLfob(c.dataset.metar || null, c.dataset.taf || null, vieux(c.dataset.heure ?? ''));
+    if (ouvert) c.querySelector('details')?.setAttribute('open', '');
+  };
+  const lireMetar = async (cle: string): Promise<{ raw: string; heure: string } | null> => {
+    try {
+      const r = await fetch(`https://avwx.rest/api/metar/LFOB?format=json&onfail=cache&token=${encodeURIComponent(cle)}`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const m = await r.json(); if (m?.raw && m?.time?.dt) return { raw: m.raw, heure: m.time.dt }; }
+    } catch {}
+    try {
+      const r = await fetch('https://aviationweather.gov/api/data/metar?ids=LFOB&format=json', { signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const [m] = await r.json(); if (m?.rawOb && m?.obsTime) return { raw: String(m.rawOb).replace(/^METAR\s+/, ''), heure: new Date(m.obsTime * 1000).toISOString() }; }
+    } catch {}
+    return null;
+  };
+  const lireTaf = async (cle: string): Promise<string | null> => {
+    try {
+      const r = await fetch(`https://avwx.rest/api/taf/LFOB?format=json&onfail=cache&token=${encodeURIComponent(cle)}`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const t = await r.json(); if (t?.raw) return String(t.raw); }
+    } catch {}
+    try {
+      const r = await fetch('https://aviationweather.gov/api/data/taf?ids=LFOB&format=json', { signal: AbortSignal.timeout(8000) });
+      if (r.ok) { const [t] = await r.json(); if (t?.rawTAF) return String(t.rawTAF).replace(/^TAF\s+(AMD\s+|COR\s+)?/, ''); }
+    } catch {}
+    return null;
+  };
+  const metarNeuf = async () => {
+    const c = carte();
+    if (!c) return;
+    const m = await lireMetar(c.dataset.cle ?? '');
+    if (m && new Date(m.heure).getTime() >= (new Date(c.dataset.heure || 0).getTime() || 0)) { c.dataset.metar = m.raw; c.dataset.heure = m.heure; }
+    dessiner();
+  };
+  const tafNeuf = async () => {
+    const c = carte();
+    if (!c) return;
+    const t = await lireTaf(c.dataset.cle ?? '');
+    if (t) { c.dataset.taf = t; dessiner(); }
+  };
+  dessiner();
+  metarNeuf();
+  tafNeuf();
+  setInterval(metarNeuf, 5 * 60000);
+  setInterval(tafNeuf, 10 * 60000);
+</script>

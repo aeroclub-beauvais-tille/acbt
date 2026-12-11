@@ -4,7 +4,8 @@ import { ephemeride, heureLocale } from '../lib/soleil';
 import { rendreVent, lireMesure, ventStation, ligneTemperature, type Vent } from '../lib/vent';
 import { trierNotam, ligneNotam, detailNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
 import { quiResa } from '../lib/noms-resa';
-import { rendreVoisins, legendeVoisins, type Voisin } from '../lib/aero';
+import { type Voisin } from '../lib/aero';
+import { rendreVoisinsBruts } from '../lib/brut';
 
 const CLE = 'acbt-membre';
 const DOCS = 'acbt-membre-docs';
@@ -980,10 +981,9 @@ export function vent() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 }
 
-/* METAR voisins (onglet Météo) : même rendu que le tableau de bord TV. Les vents en altitude restent uniquement sur la TV. */
+/* METAR voisins (onglet Météo) : même bloc que le METAR LFOB (src/lib/brut.ts). Les vents en altitude restent uniquement sur la TV. */
 export function aero() {
   const vois = document.getElementById('voisins');
-  const leg = document.getElementById('voisins-h');
   if (!vois) return;
   const api = vois.dataset.api!;
   let charge = false;
@@ -992,8 +992,7 @@ export function aero() {
     try { d = await fetch(api, { cache: 'no-store' }).then((r) => r.json()); } catch { /* hors ligne */ }
     if (!d?.ok && charge) return;
     const l = d?.voisins ?? [];
-    vois.innerHTML = l.length ? rendreVoisins(l) : '<p class="vide">METAR indisponibles pour le moment.</p>';
-    if (leg) leg.innerHTML = l.length ? legendeVoisins() : '';
+    vois.innerHTML = l.length ? rendreVoisinsBruts(l) : '<p class="vide">METAR indisponibles pour le moment.</p>';
     charge = true;
   };
   charger();

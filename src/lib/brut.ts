@@ -1,0 +1,61 @@
+// METAR et TAF bruts de l'appli membres (onglet Météo) : un seul rendu pour LFOB et les terrains voisins.
+// Rien n'est décodé (choix d'Hugo) : le message brut, découpé en une ligne par groupe d'évolution
+// (TEMPO, BECMG, FM, PROB, INTER, en gras et en retrait), avec en orange les groupes qui mettent en VFR spécial
+// (visibilité sous 5 km, plafond BKN/OVC/VV sous 1500 ft). Chaque bloc a un liseré à la couleur de sa catégorie.
+import { categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL, type Voisin } from './aero';
+
+const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const MOTS = /^(TEMPO|BECMG|NOSIG|INTER|PROB\d{2}|FM\d{6})$/;
+
+// Une ligne par groupe d'évolution ; « PROB30 TEMPO » reste sur la même ligne
+export const lignes = (raw: string) => raw.trim().split(/(?<!PROB\d{2})\s+(?=(?:TEMPO|BECMG|INTER|FM\d{6}|PROB\d{2})\b)/);
+
+// VFR spécial d'une ligne (on retire le mot d'évolution pour lire visibilité et plafond)
+const vfrLigne = (l: string) => vfrSpecial(l.replace(/^(PROB\d{2}\s+)?(TEMPO|BECMG|INTER)\s+/, '').replace(/^PROB\d{2}\s+/, ''));
+
+function mot(t: string) {
+  if (MOTS.test(t)) return `<b>${esc(t)}</b>`;
+  if (/^\d{4}$/.test(t) && Number(t) < 5000) return `<em>${esc(t)}</em>`;
+  const p = t.match(/^(?:BKN|OVC|VV)(\d{3})/);
+  if (p && Number(p[1]) * 100 < 1500) return `<em>${esc(t)}</em>`;
+  // « -SHRA », « +TSRA » : pas de retour à la ligne après le signe
+  return /^[-+]/.test(t) ? `<span class="nw">${esc(t)}</span>` : esc(t);
+}
+const rendreLignes = (raw: string) => lignes(raw).map((l, i) => `<span class="ln${i ? ' suite' : ''}">${l.split(/\s+/).map(mot).join(' ')}</span>`).join('');
+
+const pastilleCat = (c: string) => (c ? `<span class="pcat ${c}"><i></i>${c}</span>` : '');
+
+// Un bloc : liseré + titre (METAR, TAF ou code du terrain) + pastilles + message brut
+function bloc(o: { titre: string; nom?: string; raw: string; cat: string; svfr?: string; note?: string; grand?: boolean }) {
+  return `<div class="sec ${o.cat}"><div class="lb"><span class="lbt">${esc(o.titre)}</span>${o.nom ? `<span class="nm">${esc(o.nom)}</span>` : ''}${o.note ?? ''}<span class="pp">${pastilleCat(o.cat)}${o.svfr ?? ''}</span></div>`
+    + `<div class="brut${o.grand ? ' grand' : ''}">${rendreLignes(o.raw)}</div></div>`;
+}
+
+// Catégorie du TAF : sa période de base (avant le premier TEMPO, BECMG, FM, PROB ou INTER)
+const baseTaf = (raw: string) => lignes(raw)[0];
+
+export function rendreLfob(metar: string | null, taf: string | null, vieux: string | null = null) {
+  const lm = metar ? lignes(metar) : [];
+  const lt = taf ? lignes(taf) : [];
+  // METAR : « VFR spécial » si l'observation l'impose, « VFR spécial possible » si seulement la tendance (TEMPO, BECMG)
+  const mNow = lm.length ? vfrSpecial(lm[0]) : '';
+  const mPos = lm.slice(1).some((l) => vfrLigne(l));
+  // TAF : tout est prévision, donc « possible » dès qu'une ligne est concernée
+  const tPos = lt.some((l) => vfrLigne(l));
+  const avis = vieux ? `<span class="vieux">${esc(vieux)}</span>` : '';
+  const m = metar
+    ? bloc({ titre: 'METAR', raw: metar, cat: categorie(metar), svfr: mNow ? pastilleVfrSpecial('svfr') : mPos ? pastilleVfrSpecial('svfr', true) : '', note: avis, grand: true })
+    : `<div class="sec"><div class="lb"><span class="lbt">METAR</span></div><p class="vide">Pas de METAR reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</p></div>`;
+  const t = taf
+    ? bloc({ titre: 'TAF', raw: taf, cat: categorie(baseTaf(taf)), svfr: tPos ? pastilleVfrSpecial('svfr', true) : '' })
+    : `<div class="sec"><div class="lb"><span class="lbt">TAF</span></div><p class="vide">Pas de TAF reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</p></div>`;
+  const cond = mNow || mPos || tPos ? `<details class="svfr-cond"><summary>Conditions du VFR spécial</summary><p>${esc(RAPPEL_VFR_SPECIAL)}</p></details>` : '';
+  return `<div class="secs">${m}${t}</div>${cond}`;
+}
+
+// Terrains voisins : même bloc que LFOB, sans pastille VFR spécial (on ne la met que pour notre terrain)
+export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
+  const r = v.raw.replace(/^(METAR|SPECI)\s+/, '');
+  const [id, ...reste] = r.split(' ');
+  return bloc({ titre: id, nom: v.nom, raw: reste.join(' '), cat: categorie(r) });
+}).join('');
