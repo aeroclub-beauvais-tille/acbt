@@ -112,7 +112,7 @@ async function lireHistorique() {
 }
 
 // METAR bruts des terrains voisins (aviationweather.gov, sans clé), le plus récent de chacun, dans l'ordre ci-dessous
-const VOISINS = [['LFAQ', 'Albert-Bray'], ['LFAT', 'Le Touquet'], ['LFOP', 'Rouen'], ['LFOE', 'Évreux'], ['LFPT', 'Pontoise'], ['LFPG', 'Roissy-CDG'], ['LFPB', 'Le Bourget'], ['LFPO', 'Orly']];
+const VOISINS = [['LFAQ', 'Albert-Bray'], ['LFAT', 'Le Touquet'], ['LFOP', 'Rouen'], ['LFOE', 'Évreux'], ['LFPT', 'Pontoise'], ['LFPG', 'Roissy-CDG'], ['LFPO', 'Orly']];
 export async function lireVoisins() {
   const r = await fetch(`https://aviationweather.gov/api/data/metar?ids=${VOISINS.map((v) => v[0]).join(',')}&hours=2&format=json`, { headers: { 'User-Agent': 'ACBT tableau de bord' } });
   if (!r.ok) return null;
