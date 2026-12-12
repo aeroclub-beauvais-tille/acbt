@@ -20,6 +20,10 @@ const WINDY: Palette = [
 const SOMBRE = { nuit: 0.78, jour: 1 };
 const TRAITS = { nuit: 'rgba(255,255,255,.55)', jour: 'rgba(255,255,255,.75)' };
 const NB_TRAITS = 750, VIE = 80, VITESSE = 0.2, EFFACE = 0.86, PAS_MS = 32; // environ 30 images par seconde
+// Passage d'une heure à la suivante (Hugo, 12/12 : « ça fait un saut ») : le fond se fond dans le suivant
+// et les traits changent de direction en douceur, au lieu de basculer d'un coup.
+const FONDU_MS = 800;
+const doux = (t: number) => t * t * (3 - 2 * t);
 
 /** Légende des couleurs (sous la carte) : barre dégradée comme Windy */
 export function legendeVent(theme: 'nuit' | 'jour') {
@@ -77,15 +81,25 @@ function ventLisse(g: Grille, c: { u: Float32Array; v: Float32Array }, x: number
 }
 
 type Trait = { x: number; y: number; age: number };
+type Champ = { u: Float32Array; v: Float32Array };
+// Signature d'une prévision : la TV recharge ses données chaque minute (nouvel objet), mais la grille AROME
+// ne change qu'une fois par heure. On ne recalcule donc rien tant que les valeurs sont les mêmes.
+const signature = (g: Grille) => `${g.heures.join(',')}|${JSON.stringify(g.v)}`;
 
 export class VentAnime {
   readonly el: HTMLElement;
   private fond: HTMLCanvasElement;
+  private fond2: HTMLCanvasElement;
   private part: HTMLCanvasElement;
   private dessus: HTMLElement;
   private g: Grille | null = null;
-  private champ: { u: Float32Array; v: Float32Array } | null = null;
-  private champs = new Map<string, { u: Float32Array; v: Float32Array }>();
+  private sig = '';
+  private cle = '';
+  private champ: Champ | null = null;
+  private ancien: Champ | null = null; // champ de l'heure précédente, pendant le fondu
+  private debutFondu = 0;
+  private attente: [number, number][] = []; // fonds encore à calculer, un par image pour ne pas figer la TV
+  private champs = new Map<string, Champ>();
   private fonds = new Map<string, HTMLCanvasElement>();
   private theme: 'nuit' | 'jour' = 'nuit';
   private traits: Trait[] = [];
@@ -95,8 +109,8 @@ export class VentAnime {
   constructor(el: HTMLElement) {
     this.el = el;
     el.classList.add('va');
-    el.innerHTML = `<canvas class="va-fond" width="${W}" height="${H}"></canvas><canvas class="va-part" width="${W}" height="${H}"></canvas><div class="va-dessus"></div>`;
-    this.fond = el.querySelector('.va-fond')!;
+    el.innerHTML = `<canvas class="va-fond" width="${W}" height="${H}"></canvas><canvas class="va-fond" width="${W}" height="${H}"></canvas><canvas class="va-part" width="${W}" height="${H}"></canvas><div class="va-dessus"></div>`;
+    [this.fond, this.fond2] = [...el.querySelectorAll<HTMLCanvasElement>('.va-fond')];
     this.part = el.querySelector('.va-part')!;
     this.dessus = el.querySelector('.va-dessus')!;
     for (let k = 0; k < NB_TRAITS; k++) this.traits.push(this.neuf(Math.random() * VIE));
@@ -130,21 +144,48 @@ export class VentAnime {
 
   /** Affiche une heure et un niveau ; dessus = barbules et températures (SVG de cartes.ts) */
   montrer(g: Grille, ech: number, niv: number, dessus: string, theme: 'nuit' | 'jour') {
-    if (g !== this.g || theme !== this.theme) {
-      const nouvelle = g !== this.g;
-      this.g = g; this.theme = theme; this.fonds.clear();
-      if (nouvelle) this.champs.clear();
-      // Préchargement : tous les fonds (heures × niveaux) d'un coup, pour une animation sans à-coup
-      for (let n = 0; n < 3; n++) for (let e = 0; e < g.v.length; e++) this.fondDe(e, n);
-      const ctx = this.part.getContext('2d')!;
-      ctx.clearRect(0, 0, W, H);
-      ctx.strokeStyle = TRAITS[theme];
+    const sig = signature(g), nouvelle = sig !== this.sig;
+    this.g = g;
+    if (nouvelle || theme !== this.theme) {
+      this.sig = sig; this.theme = theme; this.fonds.clear();
+      if (nouvelle) { this.champs.clear(); this.ancien = null; this.cle = ''; }
+      // Les autres fonds (heures × niveaux) se calculent ensuite, un par image, sans bloquer l'animation
+      this.attente = [];
+      for (let n = 0; n < 3; n++) for (let e = 0; e < g.v.length; e++) this.attente.push([e, n]);
+      this.part.getContext('2d')!.strokeStyle = TRAITS[theme];
     }
-    this.champ = this.champDe(ech, niv);
-    const f = this.fond.getContext('2d')!;
+    const cle = `${ech}-${niv}`, change = cle !== this.cle;
+    if (change || nouvelle) {
+      const suivant = this.champDe(ech, niv);
+      if (this.champ && this.cle && change) {
+        // Fondu : l'ancien fond reste dessous, le nouveau apparaît par-dessus ; les traits passent d'un vent à l'autre
+        this.ancien = this.champ; this.debutFondu = performance.now();
+        [this.fond, this.fond2] = [this.fond2, this.fond];
+        this.fond.style.transition = 'none'; this.fond.style.opacity = '0'; this.fond.style.zIndex = '1'; this.fond2.style.zIndex = '0';
+        this.peindre(this.fond, ech, niv);
+        void this.fond.offsetWidth; // le navigateur prend en compte l'opacité 0 avant le fondu
+        this.fond.style.transition = `opacity ${FONDU_MS}ms ease-in-out`; this.fond.style.opacity = '1';
+      } else {
+        this.peindre(this.fond, ech, niv); this.fond.style.opacity = '1';
+      }
+      this.champ = suivant; this.cle = cle;
+    } else if (theme !== this.fond.dataset.theme) this.peindre(this.fond, ech, niv);
+    if (this.dessus.dataset.cle !== `${cle}-${g.heures[0]}`) { this.dessus.innerHTML = dessus; this.dessus.dataset.cle = `${cle}-${g.heures[0]}`; }
+  }
+
+  private peindre(c: HTMLCanvasElement, ech: number, niv: number) {
+    const f = c.getContext('2d')!;
     f.imageSmoothingEnabled = true;
     f.drawImage(this.fondDe(ech, niv), 0, 0, W, H);
-    if (this.dessus.dataset.cle !== `${ech}-${niv}-${g.heures[0]}`) { this.dessus.innerHTML = dessus; this.dessus.dataset.cle = `${ech}-${niv}-${g.heures[0]}`; }
+    c.dataset.theme = this.theme;
+  }
+
+  // Vent vu par les traits : pendant le fondu, mélange de l'heure précédente et de la nouvelle
+  private vent(x: number, y: number, t: number): [number, number] {
+    const g = this.g!, [u, v] = ventEn(g, this.champ!, x, y);
+    if (!this.ancien) return [u, v];
+    const [u0, v0] = ventEn(g, this.ancien, x, y);
+    return [u0 + (u - u0) * t, v0 + (v - v0) * t];
   }
 
   demarrer() {
@@ -155,6 +196,11 @@ export class VentAnime {
       this.rafId = requestAnimationFrame(pas);
       if (t - this.dernier < PAS_MS || !this.g || !this.champ) return;
       this.dernier = t;
+      // Un fond en attente calculé par image : rien ne fige l'écran quand une nouvelle prévision arrive
+      const a = this.attente.shift();
+      if (a) this.fondDe(a[0], a[1]);
+      let m = 1;
+      if (this.ancien) { m = doux(Math.min(1, (t - this.debutFondu) / FONDU_MS)); if (m >= 1) this.ancien = null; }
       // Les traits s'effacent peu à peu : traînées
       ctx.globalCompositeOperation = 'destination-in';
       ctx.fillStyle = `rgba(0,0,0,${EFFACE})`;
@@ -162,7 +208,7 @@ export class VentAnime {
       ctx.globalCompositeOperation = 'source-over';
       ctx.beginPath();
       for (const a of this.traits) {
-        const [u, v] = ventEn(this.g, this.champ, a.x, a.y), nx = a.x + u * VITESSE, ny = a.y - v * VITESSE;
+        const [u, v] = this.vent(a.x, a.y, m), nx = a.x + u * VITESSE, ny = a.y - v * VITESSE;
         ctx.moveTo(a.x, a.y); ctx.lineTo(nx, ny);
         a.x = nx; a.y = ny;
         if (++a.age > VIE || nx < 0 || nx > W || ny < 0 || ny > H) Object.assign(a, this.neuf());
@@ -179,7 +225,8 @@ export class VentAnime {
 }
 
 /** Styles (à mettre une fois dans la page) */
-export const CSS_VENT = `.va{position:absolute;inset:0}
+export const CSS_VENT = `.va{position:absolute;inset:0;isolation:isolate}
+.va-part{z-index:2}.va-dessus{z-index:3}
 .va>canvas,.va>.va-dessus,.va-dessus>.cm{position:absolute;inset:0;width:100%;height:100%}
 .va>canvas{object-fit:cover}
 .va-dessus{--cm-mer:transparent;--cm-terre:transparent;--cm-voisin:transparent;--cm-trait:rgba(0,0,0,.55);--cm-encre:#fff;--cm-barbule:#fff;--cm-halo:rgba(0,0,0,.55);--cm-chaud:#fff;--cm-froid:#bfe0ff}
