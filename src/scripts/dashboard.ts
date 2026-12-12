@@ -630,9 +630,8 @@ function metarBloc() {
     + (x.recent.length ? ligne('Temps récent', esc(maj(x.recent.join(', ')))) : '')
     + (x.ws.length ? ligne('Cisaillement', esc(maj(x.ws.join(', ')))) : '')
     + (tend ? ligne('Tendance 2 h', esc(maj(tend)) + pastilleVfrSpecial(vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')), true)) : '') + '</div>'
-    // Rappel des conditions du VFR spécial dès qu'une pastille apparaît (METAR, tendance ou TAF)
-    + (m.raw && (vfrSpecial(m.raw) || (iTend >= 0 && vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')))
-      || (D?.taf?.periodes ?? []).some((p) => vfrSpecial(p.raw.replace(/^\s*(TEMPO|BECMG|PROB\d+(\s+TEMPO)?|INTER)\s+/, '')))) ? `<p class="svfr-rappel">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '');
+    // Rappel des conditions du VFR spécial dès qu'une pastille apparaît (METAR ou tendance ; plus sur le TAF, Hugo 12/12)
+    + (m.raw && (vfrSpecial(m.raw) || (iTend >= 0 && vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')))) ? `<p class="svfr-rappel">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '');
   const boite = $('metar');
   if (boite.dataset.tete !== tete || !boite.querySelector('#metar-per')) { boite.innerHTML = tete + '<div id="metar-per"></div>'; boite.dataset.tete = tete; }
   $('metar-age').innerHTML = h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : '';
@@ -715,7 +714,7 @@ function tafBloc() {
     let ty = i === 0 ? 'Période de base' : TYPES[p.type] ?? p.type;
     if (p.probabilite) ty = `Probabilité ${p.probabilite} %${p.type === 'TEMPO' ? ' · temporaire' : ''}`;
     const code = i === 0 ? '' : p.raw;
-    return `<div class="per${actif ? ' on' : ''}"><div class="q"><b>${d ? lbl(d) : ''} → ${f ? lbl(f).replace(/^(Auj\.|Dem\.)/, (x) => x.toLowerCase()) : ''}</b><small>${esc(ty)}${actif ? ' · en cours' : ''}</small></div>${fr(p.regles)}<div class="d">${esc(decrire(p))}${pastilleVfrSpecial(vfrSpecial(p.raw.replace(/^\s*(TEMPO|BECMG|PROB\d+(\s+TEMPO)?|INTER)\s+/, '')), true)}${code ? `<code>${esc(code)}</code>` : ''}</div></div>`;
+    return `<div class="per${actif ? ' on' : ''}"><div class="q"><b>${d ? lbl(d) : ''} → ${f ? lbl(f).replace(/^(Auj\.|Dem\.)/, (x) => x.toLowerCase()) : ''}</b><small>${esc(ty)}${actif ? ' · en cours' : ''}</small></div>${fr(p.regles)}<div class="d">${esc(decrire(p))}${code ? `<code>${esc(code)}</code>` : ''}</div></div>`;
   };
   // Les périodes en cours restent fixes en haut ; les autres (à venir) défilent en dessous si besoin
   const enCours = t.periodes.map((p, i) => (on(p) ? carte(p, i) : '')).join('');

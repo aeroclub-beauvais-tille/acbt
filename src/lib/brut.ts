@@ -36,20 +36,18 @@ const baseTaf = (raw: string) => lignes(raw)[0];
 
 export function rendreLfob(metar: string | null, taf: string | null, vieux: string | null = null) {
   const lm = metar ? lignes(metar) : [];
-  const lt = taf ? lignes(taf) : [];
   // METAR : « VFR spécial » si l'observation l'impose, « VFR spécial possible » si seulement la tendance (TEMPO, BECMG)
   const mNow = lm.length ? vfrSpecial(lm[0]) : '';
   const mPos = lm.slice(1).some((l) => vfrLigne(l));
-  // TAF : tout est prévision, donc « possible » dès qu'une ligne est concernée
-  const tPos = lt.some((l) => vfrLigne(l));
+  // TAF : plus de pastille « Possible VFR spécial » (Hugo, 2026-12-12)
   const avis = vieux ? `<span class="vieux">${esc(vieux)}</span>` : '';
   const m = metar
     ? bloc({ titre: 'METAR', raw: metar, cat: categorie(metar), svfr: mNow ? pastilleVfrSpecial('svfr') : mPos ? pastilleVfrSpecial('svfr', true) : '', note: avis, grand: true })
     : `<div class="sec"><div class="lb"><span class="lbt">METAR</span></div><p class="vide">Pas de METAR reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</p></div>`;
   const t = taf
-    ? bloc({ titre: 'TAF', raw: taf, cat: categorie(baseTaf(taf)), svfr: tPos ? pastilleVfrSpecial('svfr', true) : '' })
+    ? bloc({ titre: 'TAF', raw: taf, cat: categorie(baseTaf(taf)), })
     : `<div class="sec"><div class="lb"><span class="lbt">TAF</span></div><p class="vide">Pas de TAF reçu. Consultez <a href="https://aeroweb.meteo.fr/#/login" target="_blank" rel="noopener">AEROWEB</a>.</p></div>`;
-  const cond = mNow || mPos || tPos ? `<p class="svfr-cond">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '';
+  const cond = mNow || mPos ? `<p class="svfr-cond">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '';
   return `<div class="secs">${m}${t}</div>${cond}`;
 }
 
