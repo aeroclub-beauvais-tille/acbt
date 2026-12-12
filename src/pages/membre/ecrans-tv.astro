@@ -1,0 +1,147 @@
+---
+// Durée d'affichage de chaque écran de la TV du club, en secondes (mot de passe admin).
+// Enregistrée dans la base : la TV la prend en compte d'elle-même en une minute environ, sans mise à jour du site.
+import MembreApp from '../../layouts/MembreApp.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
+import { url } from '../../lib/utils';
+---
+<MembreApp title="Écrans de la TV">
+  <div class="ecran" id="ecran" data-api={url('/membre/api/ecrans-tv')}>
+    <BarreMembre titre="Écrans de la TV" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
+
+    <main class="corps">
+      <form class="carte" id="form" novalidate>
+        <h2>Temps d'affichage</h2>
+        <p class="sous">En secondes, pour chaque écran. Mettez 0 pour retirer un écran de la TV. La TV prend le changement en compte d'elle-même, en une minute environ.</p>
+        <p class="etat" id="etat">Chargement…</p>
+        <ol class="liste" id="liste"></ol>
+        <p class="total" id="total"></p>
+
+        <label class="opt" id="l-tour" hidden><input type="checkbox" id="tour" checked /><span><b>Accueil : attendre la fin des NOTAM</b><small id="tour-s"></small></span></label>
+
+        <label for="mdp">Mot de passe admin</label>
+        <input id="mdp" type="password" autocomplete="current-password" />
+        <p class="erreur" id="erreur" role="alert" hidden></p>
+        <p class="ok" id="ok" role="status" hidden></p>
+        <button class="pri" type="submit" id="envoyer">Enregistrer</button>
+        <button class="annuler" type="button" id="origine">Remettre les durées d'origine</button>
+      </form>
+    </main>
+  </div>
+</MembreApp>
+
+<script>
+  import { champAdmin } from '../../scripts/champ-admin';
+  const API = document.getElementById('ecran')!.dataset.api!;
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const liste = $('liste'), etat = $('etat'), erreur = $('erreur'), tour = $<HTMLInputElement>('tour');
+  const mdp = $<HTMLInputElement>('mdp');
+  type E = { nom: string; detail: string; defaut: number };
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+  try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
+  champAdmin(mdp);
+  let ecrans: E[] = [], min = 5, max = 600;
+
+  const montrerErreur = (t: string) => { erreur.textContent = t; erreur.hidden = !t; };
+  const champs = () => [...liste.querySelectorAll<HTMLInputElement>('input[type=number]')];
+  const minSec = (s: number) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')} s` : ''}`);
+  function majTotal() {
+    const v = champs().map((c) => Math.max(0, Math.round(Number(c.value) || 0)));
+    champs().forEach((c, i) => c.closest('li')!.classList.toggle('off', !(v[i] > 0)));
+    const n = v.filter((x) => x > 0).length;
+    $('total').textContent = n ? `${n} écran${n > 1 ? 's' : ''} sur la TV · un tour complet ≈ ${minSec(v.reduce((a, b) => a + b, 0))}${tour.checked && v[0] > 0 ? ' (plus long si les NOTAM défilent)' : ''}` : 'Aucun écran : gardez-en au moins un.';
+    $('tour-s').textContent = tour.checked
+      ? 'Quand la liste des NOTAM ne tient pas à l\'écran, l\'accueil reste le temps de la faire défiler en entier (3 s de pause au début, puis les NOTAM en vigueur une 2e fois), au moins 20 s. La durée réglée sert quand tout tient à l\'écran.'
+      : 'L\'accueil reste exactement la durée réglée, même si les NOTAM n\'ont pas fini de défiler.';
+  }
+  function remplir(d: { ecrans: E[]; durees: number[]; tourNotam: boolean; min: number; max: number }) {
+    ecrans = d.ecrans; min = d.min; max = d.max;
+    etat.hidden = true;
+    $('l-tour').hidden = false;
+    tour.checked = d.tourNotam !== false;
+    liste.innerHTML = ecrans.map((e, i) => `<li>
+      <span class="n">${i + 1}</span>
+      <label class="nom" for="d${i}"><b>${esc(e.nom)}</b><small>${esc(e.detail)} · origine ${e.defaut} s</small></label>
+      <span class="champ"><input id="d${i}" type="number" inputmode="numeric" min="0" max="${max}" step="1" value="${d.durees[i]}" /><em>s</em></span>
+    </li>`).join('');
+    majTotal();
+  }
+  async function charger() {
+    try {
+      const d = await (await fetch(API, { credentials: 'same-origin', cache: 'no-store' })).json();
+      if (!d.ok) throw new Error();
+      remplir(d);
+    } catch { etat.hidden = false; etat.textContent = 'Impossible de charger les réglages (pas de réseau ?).'; }
+  }
+  liste.addEventListener('input', majTotal);
+  tour.addEventListener('change', majTotal);
+
+  async function envoyer(corps: object) {
+    const r = await fetch(API, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) { montrerErreur(d.erreur || 'Envoi impossible (pas de réseau ?).'); return null; }
+    try { localStorage.setItem('acbt-admin-alertes', mdp.value); } catch { /* privé */ }
+    montrerErreur('');
+    return d;
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('ok').hidden = true;
+    if (!mdp.value) { montrerErreur('Indiquez le mot de passe admin.'); mdp.focus(); return; }
+    const v = champs().map((c) => Math.round(Number(c.value) || 0));
+    const faux = v.findIndex((x) => x > 0 && (x < min || x > max));
+    if (faux >= 0) { montrerErreur(`${ecrans[faux].nom} : entre ${min} et ${max} secondes (ou 0 pour le retirer).`); champs()[faux].focus(); return; }
+    if (!v.some((x) => x > 0)) { montrerErreur('Gardez au moins un écran affiché.'); return; }
+    const b = $<HTMLButtonElement>('envoyer');
+    b.disabled = true;
+    const d = await envoyer({ durees: v, tourNotam: tour.checked });
+    b.disabled = false;
+    if (d) { $('ok').textContent = 'Enregistré : la TV change d\'ici une minute environ.'; $('ok').hidden = false; remplir({ ecrans, min, max, ...d }); }
+  });
+
+  $('origine').addEventListener('click', async () => {
+    $('ok').hidden = true;
+    if (!mdp.value) { montrerErreur('Indiquez le mot de passe admin.'); mdp.focus(); return; }
+    if (!confirm('Remettre toutes les durées d\'origine ?')) return;
+    const d = await envoyer({ origine: true });
+    if (d) { $('ok').textContent = 'Durées d\'origine remises.'; $('ok').hidden = false; remplir({ ecrans, min, max, ...d }); }
+  });
+
+  charger();
+</script>
+
+<style>
+  .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
+  .corps { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
+  .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  .sous { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
+  label[for=mdp] { display: block; font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 16px 0 6px; }
+  input[type=password] { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
+  .liste { list-style: none; margin: 0; padding: 0; display: grid; }
+  .liste :global(li) { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .liste :global(li:last-child) { border-bottom: 1px solid var(--line); }
+  .liste :global(.n) { width: 24px; height: 24px; border-radius: 99px; background: var(--navy); color: #fff; font-size: .8rem; font-weight: 800; display: grid; place-items: center; }
+  .liste :global(li.off .n) { background: var(--line); color: var(--muted); }
+  .liste :global(li.off b) { color: var(--muted); text-decoration: line-through; }
+  .liste :global(.nom) { display: block; margin: 0; cursor: pointer; min-width: 0; }
+  .liste :global(.nom b) { display: block; font-size: 1rem; }
+  .liste :global(.nom small) { display: block; color: var(--muted); font-size: .82rem; margin-top: 1px; }
+  .liste :global(.champ) { display: flex; align-items: center; gap: 6px; }
+  .liste :global(.champ input) { width: 78px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 800; font-size: 1.05rem; text-align: right; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
+  .liste :global(.champ em) { font-style: normal; color: var(--muted); font-weight: 700; }
+  .total { margin: 10px 0 0; color: var(--muted); font-size: .88rem; font-weight: 650; }
+  .opt { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 0; padding: 12px 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--ink); font-size: .95rem; cursor: pointer; }
+  .opt input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--navy); flex: none; }
+  .opt b { display: block; font-weight: 700; }
+  .opt small { display: block; color: var(--muted); font-weight: 500; font-size: .84rem; margin-top: 2px; }
+  .ok { color: var(--ok, #1f8a4c); background: var(--ok-bg, #e6f6ec); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
+  input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
+  .pri { width: 100%; min-height: 48px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+  .pri:disabled { opacity: .7; cursor: wait; }
+  .annuler { width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+  .etat { margin: 0; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
