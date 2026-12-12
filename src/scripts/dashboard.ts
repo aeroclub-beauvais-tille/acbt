@@ -812,7 +812,9 @@ const [CX, CY] = merc(LFOB.lat, LFOB.lon);
 const DEMI = (256 * 156543.034) / 2 ** ZOOM; // demi-largeur (m) d'une image de 512 px au zoom 7
 const BBOX = [CX - DEMI, CY - DEMI, CX + DEMI, CY + DEMI].map((v) => v.toFixed(0)).join(',');
 const TAILLE_IMG = 1060;
-const VILLES: [string, number, number][] = [['Paris', 48.857, 2.352], ['Rouen', 49.443, 1.1], ['Amiens', 49.894, 2.296], ['Lille', 50.629, 3.057], ['Reims', 49.258, 4.032], ['Le Havre', 49.494, 0.108], ['Caen', 49.183, -0.37], ['Orléans', 47.903, 1.909], ['Calais', 50.951, 1.858]];
+// Villes posées PAR-DESSUS la pluie. Le fond de carte est demandé SANS ses propres noms (sinon chaque ville apparaissait
+// deux fois, et les noms du fond disparaissaient sous la pluie) : toutes les villes utiles sont donc dans cette liste.
+const VILLES: [string, number, number][] = [['Paris', 48.857, 2.352], ['Rouen', 49.443, 1.1], ['Amiens', 49.894, 2.296], ['Lille', 50.629, 3.057], ['Reims', 49.258, 4.032], ['Le Havre', 49.494, 0.108], ['Caen', 49.183, -0.37], ['Orléans', 47.903, 1.909], ['Calais', 50.951, 1.858], ['Évreux', 49.024, 1.151], ['Cergy', 49.036, 2.063], ['Compiègne', 49.418, 2.826], ['Chartres', 48.446, 1.489], ['Arras', 50.291, 2.778], ['Laon', 49.564, 3.62], ['Dieppe', 49.923, 1.078]];
 const wms = (layers: string, fmt: string, extra = '', taille = 1024) => `https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=${layers}&styles=&crs=EPSG:3857&bbox=${BBOX}&width=${taille}&height=${taille}&format=${fmt}${extra}`;
 
 interface Anim { cadres: { t: number; img: HTMLImageElement; ok: boolean }[]; i: number; minuteur?: number }
@@ -905,7 +907,7 @@ function arome() {
   $('aro-p').hidden = false;
   document.querySelector('.e4')!.classList.add('trois');
   if (!aromePret) {
-    const fond = (ton: string) => `https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=osmgray:${ton},osmgray:${ton}_labels&styles=&crs=EPSG:4326&bbox=${AR_CADRE}&width=1024&height=1024&format=image/png`;
+    const fond = (ton: string) => `https://view.eumetsat.int/geoserver/ows?service=WMS&version=1.3.0&request=GetMap&layers=osmgray:${ton}&styles=&crs=EPSG:4326&bbox=${AR_CADRE}&width=1024&height=1024&format=image/png`;
     const c = $('aro');
     const k = TAILLE_IMG / 2;
     const villes = VILLES.map(([nm, la, lo]) => `<span class="pt" style="left:calc(50% + ${(((lo - LFOB.lon) / AR.dLon) * k).toFixed(0)}px);top:calc(50% - ${(((la - LFOB.lat) / AR.dLat) * k).toFixed(0)}px)">${nm}</span>`).join('');
@@ -928,7 +930,7 @@ function arome() {
 
 function imagesInit() {
   preparer('sat', null, wms('backgrounds:ne_10m_coastline,osmgray:ne_10m_admin_0_boundary_lines_land', 'image/png', '&transparent=true'), true);
-  preparer('rad', (ton) => wms(`osmgray:${ton},osmgray:${ton}_labels`, 'image/png'), '', false);
+  preparer('rad', (ton) => wms(`osmgray:${ton}`, 'image/png'), '', true);
   satellite();
   radar();
   arome();
