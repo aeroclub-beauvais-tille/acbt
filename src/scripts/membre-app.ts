@@ -1167,6 +1167,11 @@ export function ciel() {
   const zone = document.getElementById('ciel');
   if (!zone) return;
   const api = zone.dataset.api!;
+  // Heure bleue / dorée masquées : toucher un lever ou un coucher les affiche (ou les masque) pour tout le bloc (Hugo, 12/12)
+  zone.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('.cl-bloc')) return;
+    zone.classList.toggle('cl-ouvert');
+  });
   let d: { ok: boolean; evenements?: EvCiel[] } | null = null;
   const afficher = () => {
     zone.innerHTML = d?.evenements?.length ? rendreCiel(d.evenements) : '<p class="vide">Prévision indisponible pour le moment.</p>';
