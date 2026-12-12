@@ -975,7 +975,7 @@ const outilsAdmin = [
   .ciel-aide p { margin: 0 0 8px; color: var(--ink); }
   .ciel-aide button { display: block; width: 100%; min-height: 42px; margin-top: 6px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
   /* Couleurs du ciel (maquette A, 12/12) : une ligne par jour, heure + pastille de couleur */
-  .carte-ciel :global(.cl-jour) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 9px 2px; border-top: 1px solid var(--line); }
+  .carte-ciel :global(.cl-jour) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 6px 10px; padding: 9px 2px; border-top: 1px solid var(--line); }
   .carte-ciel :global(.cl-jour:first-child) { border-top: 0; padding-top: 2px; }
   .carte-ciel :global(.cl-j) { grid-column: 1 / -1; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
   .carte-ciel :global(.cl-ev) { display: flex; align-items: center; gap: 5px; min-width: 0; --q: #9fb4cc; }
@@ -987,6 +987,11 @@ const outilsAdmin = [
   .carte-ciel :global(.cl-1) { --q: #5b8fd6; } .carte-ciel :global(.cl-2) { --q: var(--accent); }
   .carte-ciel :global(.cl-3) { --q: var(--navy); } .carte-ciel :global(.cl-4) { --q: var(--bad); }
   .carte-ciel :global(.cl-passe) { opacity: .45; }
+  .carte-ciel :global(.cl-bloc) { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .carte-ciel :global(.cl-mag) { display: flex; flex-direction: column; gap: 1px; padding-left: 23px; font-size: .72rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .carte-ciel :global(.cl-mag span) { display: flex; align-items: center; gap: 5px; }
+  .carte-ciel :global(.cl-mag i) { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--accent); }
+  .carte-ciel :global(.cl-m-d i) { background: #d08a00; }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3) { --q: #3b5aa0; } }
   :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3) { --q: #3b5aa0; }
   @media (min-width: 600px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
@@ -1310,6 +1315,7 @@ const outilsAdmin = [
     .bloc-vent, .bloc-alt, .bloc-voisins, .bloc-ciel { padding: 16px 20px 14px; border-radius: 16px; }
     .carte-ciel :global(.cl-j) { font-size: 14px; } .carte-ciel :global(.cl-h) { font-size: 19px; }
     .carte-ciel :global(.cl-ic) { width: 22px; height: 22px; } .carte-ciel :global(.cl-pill) { font-size: 13.5px; padding: 4px 11px; }
+    .carte-ciel :global(.cl-mag) { font-size: 13.5px; padding-left: 27px; }
     .carte-ciel :global(.cl-jour) { padding-block: 11px; }
   }
   @media (min-width: 1400px) { .carte-voisins { grid-template-columns: 1fr 1fr; gap: 16px 22px; } }
