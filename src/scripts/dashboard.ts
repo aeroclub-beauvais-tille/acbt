@@ -360,7 +360,7 @@ function imageWintem() {
   }
   const theme = document.documentElement.dataset.theme === 'clair' ? 'jour' : 'nuit';
   ($('wintem').firstElementChild as HTMLElement).outerHTML = repere;
-  va.montrer(g, h, n, wintem(g, h, n), theme);
+  va.montrer(g, h, n, (e, k) => wintem(g, e, k), theme);
   if ($('wintem-lg').dataset.theme !== theme) { $('wintem-lg').innerHTML = legendeVent(theme) + '<span>AROME via Open-Meteo</span>'; $('wintem-lg').dataset.theme = theme; }
   $('wintem-h').textContent = `${NIVEAUX[n]} · prévision ${heureEch(g, h)} · kt`;
 }
