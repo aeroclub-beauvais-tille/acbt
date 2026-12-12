@@ -1044,11 +1044,12 @@ function fermetures(): Fermeture[] {
 }
 const PANNEAU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M5.3 5.3l13.4 13.4"/></svg>';
 // Rouge si la fermeture est en cours, orange tant qu'elle est seulement prévue (au plus 2 bandeaux)
-function alerteAAL() {
+// rien : texte « Aucun MAA… » à mettre dans le bandeau LVP (version B choisie par Hugo, 12/12), vide s'il y a une alerte
+function alerteAAL(rien = '') {
   const l = fermetures().slice(0, 2);
   const sc = $('scene'), band = $('aal');
   // LVP : bandeau rouge toujours en premier, au-dessus des fermetures
-  const lvp = D?.lvp?.actif ? `<div class="fz on lvp"><i class="lvp-logo">LVP</i><div><b>${D.lvp.type === 'Pré-LVP' ? 'Pré-LVP' : 'Procédures par faible visibilité'} activées${D.lvp.depuis ? ` depuis ${hLoc(utc(D.lvp.depuis)!)} LT` : ''}</b></div></div>` : '';
+  const lvp = D?.lvp?.actif ? `<div class="fz on lvp"><i class="lvp-logo">LVP</i><div><b>${D.lvp.type === 'Pré-LVP' ? 'Pré-LVP' : 'Procédures par faible visibilité'} activées${D.lvp.depuis ? ` depuis ${hLoc(utc(D.lvp.depuis)!)} LT` : ''}</b>${rien ? `<span class="lvp-rien">${rien}</span>` : ''}</div></div>` : '';
   if (!l.length && !lvp) { band.hidden = true; band.innerHTML = ''; sc.classList.remove('avec-aal'); return; }
   band.innerHTML = lvp + l.map((f) => {
     const titre = f.aal ? (f.enCours ? 'Aire de trafic nord fermée' : 'Fermeture prévue de l’aire de trafic nord')
@@ -1090,7 +1091,6 @@ function alertes() {
   // « jusqu’au 24/11 · 09:00 » devant une date, « jusqu’à 09:00 » devant une heure seule
   const jusqu = (x: string) => (x.includes('/') ? `jusqu’au ${x}` : `jusqu’à ${x}`);
   const h: string[] = [];
-  alerteAAL();
   if (snow.length) h.push(`<div class="al a-on"><b>SNOWTAM en vigueur</b><span>état des pistes publié · voir NOTAM</span></div>`);
   // Plusieurs MAA : la pastille (couleur et titre du plus urgent) reste fixe, seul le texte défile verticalement
   const raison = (m: Maa) => esc(maaPhen(m.phen) || maaMotif(m.motif) || 'MAA');
@@ -1105,7 +1105,10 @@ function alertes() {
     const cls = enCours.length ? 'a-on' : 'a-av';
     h.push(`<div class="al ${cls}" id="al-maa"><b>Alerte météo ${enCours.length ? 'en cours' : 'à venir'}</b><span class="al-defil"><span class="al-piste" style="transform:translateY(${-maaRang * 1.35}em)">${lignes}</span></span>${maaNb > 1 ? `<em class="al-n">${maaRang + 1}/${maaNb}</em>` : ''}</div>`);
   }
-  if (!h.length) h.push(hiver ? `<div class="al a-ok"><b>Aucune alerte météo</b><span>ni MAA ni SNOWTAM, en cours ou à venir</span></div>` : `<div class="al a-ok"><b>Aucun MAA</b><span>en cours ou à venir</span></div>`);
+  // Pendant les LVP, pas de pastille verte « Aucune alerte météo » (contredisait le rouge) : la phrase passe dans le bandeau LVP
+  const lvpActif = !!D.lvp?.actif;
+  alerteAAL(!h.length && lvpActif ? (hiver ? 'Aucun MAA ni SNOWTAM, en cours ou à venir' : 'Aucun MAA, en cours ou à venir') : '');
+  if (!h.length && !lvpActif) h.push(hiver ? `<div class="al a-ok"><b>Aucune alerte météo</b><span>ni MAA ni SNOWTAM, en cours ou à venir</span></div>` : `<div class="al a-ok"><b>Aucun MAA</b><span>en cours ou à venir</span></div>`);
   b.innerHTML = h.join('');
 }
 

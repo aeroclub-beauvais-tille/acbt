@@ -228,7 +228,13 @@ function majRien() {
   const rien = document.querySelector<HTMLElement>('#maa-rien');
   const zone = document.querySelector<HTMLElement>('#maa-zone');
   if (!rien) return;
-  rien.hidden = (zone ? !zone.hidden : false) || snowActif;
+  const alerte = (zone ? !zone.hidden : false) || snowActif;
+  const lvpEl = document.querySelector<HTMLElement>('#lvp');
+  const lvpActif = !!lvpEl && !lvpEl.hidden;
+  // Pendant les LVP : pas de bandeau vert (contredisait le rouge), la phrase passe dans le bandeau LVP
+  rien.hidden = alerte || lvpActif;
+  const lr = document.getElementById('lvp-rien');
+  if (lr) { lr.hidden = alerte || !lvpActif; lr.textContent = hiver() ? 'Aucun MAA ni SNOWTAM, en cours ou à venir' : 'Aucun MAA, en cours ou à venir'; }
   const t = document.getElementById('maa-rien-t'), st = document.getElementById('maa-rien-s');
   if (t) t.textContent = hiver() ? 'Aucune alerte météo' : 'Aucun MAA';
   if (st) st.textContent = hiver() ? 'ni MAA ni SNOWTAM, en cours ou à venir' : 'en cours ou à venir';
@@ -244,6 +250,7 @@ function lvp(etat?: { actif?: boolean; type?: string; depuis?: string } | null) 
   const el = document.querySelector<HTMLElement>('#lvp');
   if (!el || etat == null) return;
   el.hidden = !etat.actif;
+  majRien();
   const d = etat.depuis ? new Date(etat.depuis) : null;
   const txt = el.querySelector<HTMLElement>('#lvp-depuis');
   const type = etat.type === 'Pré-LVP' ? 'Pré-LVP' : 'LVP';
