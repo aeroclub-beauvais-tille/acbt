@@ -106,6 +106,12 @@ const outilsAdmin = [
   <main class="content">
     <!-- ACCUEIL -->
     <section class="panneau" id="accueil">
+      <!-- Pastille d'alertes (idée A d'Hugo, 12/12) : une ligne qui passe d'une alerte à l'autre, s'ouvre en liste au toucher.
+           Remplace les bandeaux ci-dessous dès qu'il y a LVP, MAA ou SNOWTAM ; ceux-ci restent la source des données. -->
+      <div class="ile" id="ile" role="button" tabindex="0" aria-expanded="false" aria-label="Alertes en cours, toucher pour le détail" hidden>
+        <div class="ile-fen"><div class="ile-pile" id="ile-pile"></div><i class="ile-prog" id="ile-prog"></i></div>
+        <div class="ile-liste" id="ile-liste"></div>
+      </div>
       <div class="alertes-haut">
       <div class="lvp-banniere" id="lvp" hidden>
         <span class="lvp-logo" aria-hidden="true">LVP</span>
@@ -1579,4 +1585,35 @@ const outilsAdmin = [
     .carte-ciel :global(.cl-j) { grid-column: 1 / -1; }
     .carte-ciel :global(.cl-pill) { margin-left: 10px; }
   }
+</style>
+
+<style is:global>
+  /* Pastille d'alertes animée (idée A) */
+  #accueil.avec-ile .alertes-haut, #accueil.avec-ile #snow-alerte, #accueil.avec-ile #maa-rien { display: none !important; }
+  .ile { position: relative; margin: 0 0 12px; background: #0e1a33; color: #fff; border-radius: 22px; overflow: hidden; cursor: pointer; height: 44px;
+    transition: height .45s cubic-bezier(.3,1.25,.5,1); box-shadow: 0 8px 20px rgba(10,20,50,.22); -webkit-tap-highlight-color: transparent; }
+  .ile[hidden] { display: none; }
+  .ile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  :root[data-theme='dark'] .ile { background: #1c2a4d; box-shadow: 0 0 0 1px #2a3a63; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .ile { background: #1c2a4d; box-shadow: 0 0 0 1px #2a3a63; } }
+  .ile-fen { height: 44px; overflow: hidden; position: relative; }
+  .ile-pile { transition: transform .55s cubic-bezier(.5,0,.2,1); }
+  .ile-l { height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: .9rem; white-space: nowrap; color: inherit; text-decoration: none; }
+  .ile-l b { font-weight: 800; flex: none; }
+  .ile-l .q { opacity: .72; font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ile-l .cd { margin-left: auto; flex: none; font-family: var(--mono); font-weight: 700; font-size: .82rem; color: var(--c); }
+  .ile-l .lg { flex: none; font-weight: 900; font-size: .66rem; letter-spacing: .03em; line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--c); color: #0e1a33; }
+  .ile-pt { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; position: relative; }
+  .ile-pt.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--c); animation: ile-ping 1.6s ease-out infinite; }
+  @keyframes ile-ping { from { transform: scale(1); opacity: .8; } to { transform: scale(3.2); opacity: 0; } }
+  .ile-prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; opacity: .9; transition: width .6s, background-color .4s; }
+  .ile-nb { flex: none; font-size: .7rem; font-weight: 800; background: rgba(255,255,255,.14); padding: 2px 7px; border-radius: 99px; }
+  @media (max-width: 600px) { .ile-nb { display: none; } } /* téléphone : place gardée pour le texte */
+  .ile-pdf { flex: none; font-size: .7rem; font-weight: 800; background: rgba(255,255,255,.16); padding: 3px 7px; border-radius: 6px; margin-left: 2px; }
+  .ile-liste { padding: 0 0 6px; }
+  .ile-liste .ile-l { height: 40px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; border-top: 1px solid rgba(255,255,255,.08); }
+  .ile.ouvert .ile-liste .ile-l { opacity: 1; transform: none; }
+  .ile.ouvert .ile-liste .ile-l:nth-child(2) { transition-delay: .05s; } .ile.ouvert .ile-liste .ile-l:nth-child(3) { transition-delay: .1s; } .ile.ouvert .ile-liste .ile-l:nth-child(n+4) { transition-delay: .15s; }
+  .ile.ouvert .ile-prog { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .ile, .ile-pile, .ile-liste .ile-l, .ile-prog { transition: none; } .ile-pt.on::after { animation: none; } }
 </style>

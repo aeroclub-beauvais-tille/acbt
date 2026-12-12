@@ -233,11 +233,94 @@ function majRien() {
   const lvpActif = !!lvpEl && !lvpEl.hidden;
   // Pendant les LVP : pas de bandeau vert (contredisait le rouge), la phrase passe dans le bandeau LVP
   rien.hidden = alerte || lvpActif;
+  queueMicrotask(ileMaj);
   const lr = document.getElementById('lvp-rien');
   if (lr) { lr.hidden = alerte || !lvpActif; lr.textContent = hiver() ? 'Aucun MAA ni SNOWTAM, en cours ou à venir' : 'Aucun MAA, en cours ou à venir'; }
   const t = document.getElementById('maa-rien-t'), st = document.getElementById('maa-rien-s');
   if (t) t.textContent = hiver() ? 'Aucune alerte météo' : 'Aucun MAA';
   if (st) st.textContent = hiver() ? 'ni MAA ni SNOWTAM, en cours ou à venir' : 'en cours ou à venir';
+}
+
+/* ---------- Pastille d'alertes animée (idée A choisie par Hugo, 12/12) ----------
+   Une ligne sombre qui passe d'une alerte à l'autre (LVP, MAA, SNOWTAM), avec une barre fine pour l'avancée du MAA.
+   Au toucher, elle s'ouvre en liste (liens PDF des MAA). Sans aucune alerte : bandeau vert habituel. */
+let lvpEtat: { type: string; depuis: Date | null } | null = null;
+let ileRang = 0;
+let ileMinuterie: number | undefined;
+type IleLigne = { lg?: string; t: string; q: string; cd: string; c: string; on: boolean; p: number; href?: string; vers?: string };
+const ROUGE = '#ff5a4f', ORANGE = '#ffb21f', VERT = '#3ecf7a';
+const hParis = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+const jParis = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
+const dureeIle = (ms: number) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const echap = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+function ileLignes(): IleLigne[] {
+  const now = Date.now();
+  const l: IleLigne[] = [];
+  if (lvpEtat) l.push({ lg: lvpEtat.type === 'Pré-LVP' ? 'PRÉ-LVP' : 'LVP', t: 'Faible visibilité', q: lvpEtat.depuis ? `depuis ${hParis(lvpEtat.depuis)}` : 'activées', cd: lvpEtat.depuis ? dureeIle(now - +lvpEtat.depuis) : '', c: ROUGE, on: true, p: 0 });
+  const maas = [...document.querySelectorAll<HTMLAnchorElement>('#maa-zone .maa-banniere')].filter((el) => !el.hidden && (el.dataset.etat === 'en-cours' || el.dataset.etat === 'a-venir'));
+  maas.sort((a, b) => Date.parse(a.dataset.debut || '') - Date.parse(b.dataset.debut || ''));
+  for (const el of maas) {
+    const d = new Date(el.dataset.debut || ''), f = new Date(el.dataset.fin || '');
+    const motif = el.title ? `${el.title} ` : '';
+    const jour = (x: Date) => (+x - now < 20 * 3600e3 ? '' : `le ${jParis(x)} `); // la date seulement si c'est loin
+    if (el.dataset.etat === 'en-cours') l.push({ t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}→ ${jour(f)}${hParis(f)}`, cd: `reste ${dureeIle(+f - now)}`, c: ROUGE, on: true, p: Math.min(100, Math.max(0, ((now - +d) / (+f - +d)) * 100)), href: el.href });
+    else l.push({ t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}dès ${jour(d)}${hParis(d)}`, cd: `dans ${dureeIle(+d - now)}`, c: ORANGE, on: false, p: 0, href: el.href });
+  }
+  if (snowActif) l.push({ t: 'SNOWTAM', q: 'état des pistes publié', cd: '', c: ROUGE, on: true, p: 0, vers: 'notam' });
+  if (l.length && !maas.length && !snowActif) l.push({ t: hiver() ? 'Aucun MAA ni SNOWTAM' : 'Aucun MAA', q: 'en cours ou à venir', cd: '', c: VERT, on: false, p: 0 });
+  return l;
+}
+
+function ileHtml(a: IleLigne, liste: boolean, rang = '') {
+  const tete = a.lg ? `<span class="lg">${a.lg}</span>` : `<span class="ile-pt${a.on ? ' on' : ''}"></span>`;
+  const corps = `${tete}<b>${echap(a.t)}</b><span class="q">${echap(a.q)}</span>${rang ? `<span class="ile-nb">${rang}</span>` : ''}<span class="cd">${a.cd}</span>`;
+  if (liste && a.href) return `<a class="ile-l" style="--c:${a.c}" href="${echap(a.href)}" target="_blank" rel="noopener">${corps}<span class="ile-pdf">PDF ↗</span></a>`;
+  if (liste && a.vers) return `<a class="ile-l" style="--c:${a.c}" href="#${a.vers}">${corps}<span class="ile-pdf">NOTAM ›</span></a>`;
+  return `<div class="ile-l" style="--c:${a.c}">${corps}</div>`;
+}
+
+function ileMontre() {
+  const l = ileLignes();
+  const pile = document.getElementById('ile-pile'), prog = document.getElementById('ile-prog');
+  if (!pile || !prog || !l.length) return;
+  if (ileRang >= l.length) ileRang = 0;
+  pile.style.transform = `translateY(${-44 * ileRang}px)`;
+  prog.style.width = `${l[ileRang].p}%`;
+  prog.style.backgroundColor = l[ileRang].c;
+}
+
+function ileMaj() {
+  const ile = document.getElementById('ile'), accueil = document.getElementById('accueil');
+  const pile = document.getElementById('ile-pile'), liste = document.getElementById('ile-liste');
+  if (!ile || !pile || !liste) return;
+  const l = ileLignes();
+  ile.hidden = !l.length;
+  accueil?.classList.toggle('avec-ile', l.length > 0);
+  if (!l.length) { clearInterval(ileMinuterie); ileMinuterie = undefined; return; }
+  pile.innerHTML = l.map((a, i) => ileHtml(a, false, l.length > 1 ? `${i + 1}/${l.length}` : '')).join('');
+  liste.innerHTML = l.slice(1).map((a) => ileHtml(a, true)).join(''); // la 1re reste affichée en haut à l'ouverture
+  if (ile.classList.contains('ouvert')) ile.style.height = `${44 + liste.offsetHeight}px`;
+  ileMontre();
+  if (!ileMinuterie && l.length > 1) ileMinuterie = window.setInterval(() => {
+    if (ile.classList.contains('ouvert') || document.hidden) return;
+    ileRang = (ileRang + 1) % Math.max(1, ileLignes().length);
+    ileMontre();
+  }, 3500);
+  if (l.length < 2) { clearInterval(ileMinuterie); ileMinuterie = undefined; ileRang = 0; ileMontre(); }
+  if (!ile.dataset.pret) {
+    ile.dataset.pret = '1';
+    const bascule = () => {
+      const o = !ile.classList.contains('ouvert');
+      ile.classList.toggle('ouvert', o);
+      ile.setAttribute('aria-expanded', String(o));
+      ile.style.height = o ? `${44 + liste.offsetHeight}px` : '44px';
+      if (o) { ileRang = 0; ileMontre(); }
+    };
+    ile.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) return; bascule(); });
+    ile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bascule(); } });
+    setInterval(ileMaj, 30_000); // comptes à rebours
+  }
 }
 
 /**
@@ -250,8 +333,9 @@ function lvp(etat?: { actif?: boolean; type?: string; depuis?: string } | null) 
   const el = document.querySelector<HTMLElement>('#lvp');
   if (!el || etat == null) return;
   el.hidden = !etat.actif;
-  majRien();
   const d = etat.depuis ? new Date(etat.depuis) : null;
+  lvpEtat = etat.actif ? { type: etat.type === 'Pré-LVP' ? 'Pré-LVP' : 'LVP', depuis: d && !isNaN(+d) ? d : null } : null;
+  majRien();
   const txt = el.querySelector<HTMLElement>('#lvp-depuis');
   const type = etat.type === 'Pré-LVP' ? 'Pré-LVP' : 'LVP';
   if (txt) txt.textContent = `${type} activées`;
