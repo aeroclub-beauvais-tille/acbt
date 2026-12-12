@@ -744,12 +744,43 @@ const outilsAdmin = [
     .feuille-notif { margin: auto; width: min(620px, 92vw); max-height: 86dvh; border-radius: 22px; padding: 26px 26px 18px; }
     .feuille-notif h3 { font-size: 1.45rem; }
   }
-  /* PC (souris) : à l'échelle des autres blocs (comme la TV) */
+  /* PC (souris) : fenêtres Notifications compactes, sans agrandissement (Hugo 12/12/2026 : « trop gros sur PC ») ;
+     téléphone et tablette inchangés */
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
-    .feuille-notif, .notif-un { zoom: 1.25; max-height: calc(86dvh / 1.25); }
-  }
-  @media (min-width: 1600px) and (hover: hover) and (pointer: fine) {
-    .feuille-notif, .notif-un { zoom: 1.4; max-height: calc(86dvh / 1.4); }
+    .feuille-notif { width: 460px; max-height: 80dvh; padding: 18px 18px 12px; border-radius: 16px; }
+    .feuille-notif .fn-tete { top: -18px; margin: -18px -18px 6px; padding: 9px 10px; border-radius: 16px 16px 0 0; grid-template-columns: 32px 1fr 32px; }
+    .feuille-notif .fn-tete h3 { font-size: 1rem; }
+    .feuille-notif .fn-x { width: 30px; height: 30px; }
+    .feuille-notif .fn-x svg { width: 15px; height: 15px; }
+    .nc-q { font-size: .98rem; margin: 6px 0 2px; }
+    .feuille-notif .nc-etat { font-size: .8rem; margin: 0 0 8px; }
+    .nc-liste { border-radius: 10px; }
+    .nc-l { padding: 8px 12px; gap: 10px; }
+    .nc-l b { font-size: .9rem; }
+    .nc-l small { font-size: .76rem; margin-top: 0; }
+    .nc-l input { width: 38px; height: 22px; }
+    .nc-l input::after { top: 2px; left: 2px; width: 18px; height: 18px; }
+    .nc-l input:checked::after { transform: translateX(16px); }
+    .feuille-notif .mc-lu { min-height: 40px; margin-top: 12px; border-radius: 10px; font-size: .92rem; }
+    .nc-bas { margin-top: 2px; }
+    .nc-lien { font-size: .84rem; padding: 7px 2px; }
+    /* Liste des messages et alertes */
+    .nh-liste { gap: 8px; margin-top: 8px; }
+    .nh-liste :global(.nh-n) { border-radius: 10px; }
+    .nh-liste :global(.nb-bande) { padding: 5px 10px; gap: 4px 8px; }
+    .nh-liste :global(.nh-tag) { font-size: .6rem; padding: 2px 6px; border-radius: 5px; }
+    .nh-liste :global(.nb-em) { font-size: .72rem; }
+    .nh-liste :global(.nb-corps) { padding: 7px 10px 9px; }
+    .nh-liste :global(.nb-corps b) { font-size: .9rem; margin: 0 0 2px; }
+    .nh-liste :global(.nb-note), .nh-liste :global(.nh-n p) { font-size: .8rem !important; }
+    .nh-liste :global(.nb-val) { border: 1px solid var(--line); border-radius: 8px; margin-top: 5px; padding: 4px 9px; }
+    .nh-liste :global(.nb-val small) { font-size: .58rem; }
+    .nh-liste :global(.nb-val > div > span), .nh-liste :global(.nb-ligne > span) { font-size: .76rem; }
+    .nh-liste :global(.nb-val em) { font-size: 1rem; }
+    .nh-liste :global(.nh-voir) { font-size: .82rem; margin-top: 4px; }
+    .nh-pas-push { font-size: .8rem; }
+    /* Un message seul : même fenêtre, plus étroite */
+    .notif-un { width: 460px; padding: 20px 18px 14px; border-radius: 16px; }
   }
   /* En-tête des fenêtres Notifications : reste en haut quand la liste défile ; poignée = on peut glisser vers le bas pour fermer */
   .fn-tete { position: sticky; top: -22px; z-index: 2; display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin: -22px -20px 6px; padding: 18px 12px 10px; background: var(--surface); border-bottom: 1px solid var(--line); touch-action: none; }
