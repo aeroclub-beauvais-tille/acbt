@@ -1118,7 +1118,7 @@ export async function documentsDeposes() {
 }
 
 /* Ciel au lever et au coucher du soleil à LFOB (prévision Sunsethue, modèle ICON) : aujourd'hui et demain. */
-type EvCiel = { type: 'lever' | 'coucher'; heure: string; prevision: boolean; qualite: number | null; nuages: number | null };
+type EvCiel = { type: 'lever' | 'coucher'; heure: string; prevision: boolean; qualite: number | null; nuages: number | null; doree?: string[] | null; bleue?: string[] | null };
 const NIVEAUX_CIEL = ['Mauvais', 'Moyen', 'Bon', 'Très beau', 'Exceptionnel'];
 const niveauCiel = (q: number) => Math.min(4, Math.max(0, Math.ceil(q * 5 - 1e-9) - 1));
 
@@ -1148,8 +1148,19 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
     const n = niveauCiel(e.qualite);
     return `<span class="cl-ev cl-${n}${passe ? ' cl-passe' : ''}" title="${nom} ${heureLocale(h)} : ${NIVEAUX_CIEL[n]}${nuages}">${ICONE[type]}${heure}<span class="cl-pill">${NIVEAUX_CIEL[n]}</span></span>`;
   };
+  // Heure bleue et heure dorée (Sunsethue « magics » : [début, fin] en UTC), dans l'ordre du temps (version A d'Hugo, 12/12)
+  const plage = (v?: string[] | null) => (Array.isArray(v) && v.length === 2 && v.every((x) => !Number.isNaN(Date.parse(x)))
+    ? `${heureLocale(new Date(v[0]))}–${heureLocale(new Date(v[1]))}` : '');
+  const magiques = (e?: EvCiel) => {
+    if (!e) return '';
+    const b = plage(e.bleue), d = plage(e.doree);
+    const l = (k: string, nom: string, v: string) => (v ? `<span class="cl-m-${k}"><i></i>${nom} ${v}</span>` : '');
+    const lignes = e.type === 'lever' ? l('b', 'Bleue', b) + l('d', 'Dorée', d) : l('d', 'Dorée', d) + l('b', 'Bleue', b);
+    return lignes ? `<span class="cl-mag${new Date(e.heure).getTime() < maintenant.getTime() ? ' cl-passe' : ''}">${lignes}</span>` : '';
+  };
+  const bloc = (type: 'lever' | 'coucher', e?: EvCiel) => `<div class="cl-bloc">${evenement(type, e)}${magiques(e)}</div>`;
   return [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 2)
-    .map(([j, e]) => `<div class="cl-jour"><span class="cl-j">${nomJour(j)}</span>${evenement('lever', e.lever)}${evenement('coucher', e.coucher)}</div>`).join('');
+    .map(([j, e]) => `<div class="cl-jour"><span class="cl-j">${nomJour(j)}</span>${bloc('lever', e.lever)}${bloc('coucher', e.coucher)}</div>`).join('');
 }
 
 export function ciel() {
