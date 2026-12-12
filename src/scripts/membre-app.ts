@@ -1169,12 +1169,13 @@ export function ciel() {
   const api = zone.dataset.api!;
   // Heure bleue / dorée masquées : toucher un lever ou un coucher les affiche (ou les masque) pour tout le bloc (Hugo, 12/12)
   zone.addEventListener('click', (e) => {
-    if (!(e.target as HTMLElement).closest('.cl-bloc')) return;
+    if (!(e.target as HTMLElement).closest('.cl-bloc, .cl-plus')) return;
     zone.classList.toggle('cl-ouvert');
   });
   let d: { ok: boolean; evenements?: EvCiel[] } | null = null;
   const afficher = () => {
-    zone.innerHTML = d?.evenements?.length ? rendreCiel(d.evenements) : '<p class="vide">Prévision indisponible pour le moment.</p>';
+    // Bouton d'invitation (chevron animé) ; masqué sur PC où tout reste déplié (Hugo, 12/12)
+    zone.innerHTML = d?.evenements?.length ? rendreCiel(d.evenements) + '<button type="button" class="cl-plus"><span class="cl-plus-o">Voir l’heure bleue et l’heure dorée</span><span class="cl-plus-f">Masquer l’heure bleue et l’heure dorée</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' : '<p class="vide">Prévision indisponible pour le moment.</p>';
   };
   const charger = async () => {
     let r: typeof d = null;

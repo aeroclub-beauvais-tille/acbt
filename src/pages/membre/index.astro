@@ -192,7 +192,6 @@ const outilsAdmin = [
             <b>Couleurs du ciel</b>
             <p>Prévision de la beauté du lever et du coucher de soleil à LFOB, pas de la météo de vol.</p>
             <p>Les belles couleurs viennent des nuages moyens et hauts éclairés par le soleil bas. Un ciel tout bleu ou complètement couvert donne peu de couleurs&nbsp;: la note peut donc être «&nbsp;Mauvais&nbsp;» même avec très peu de nuages.</p>
-            <p>Touchez un lever ou un coucher pour afficher l’heure bleue et l’heure dorée.</p>
             <button type="button" popovertarget="ciel-aide" popovertargetaction="hide">Fermer</button>
           </div>
         </div>
@@ -990,6 +989,19 @@ const outilsAdmin = [
   .carte-ciel :global(.cl-passe) { opacity: .45; }
   .carte-ciel :global(.cl-bloc) { display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .carte-ciel:not(.cl-ouvert) :global(.cl-mag) { display: none; }
+  .carte-ciel :global(.cl-plus) { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 2px 0 0; padding: 8px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--accent); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .carte-ciel :global(.cl-plus svg) { width: 16px; height: 16px; transition: transform .2s; animation: cl-rebond 1.6s ease-in-out 3; }
+  .carte-ciel.cl-ouvert :global(.cl-plus svg) { transform: rotate(180deg); animation: none; }
+  .carte-ciel :global(.cl-plus-f), .carte-ciel.cl-ouvert :global(.cl-plus-o) { display: none; }
+  .carte-ciel.cl-ouvert :global(.cl-plus-f) { display: inline; }
+  @keyframes cl-rebond { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .carte-ciel :global(.cl-plus svg) { animation: none; } }
+  /* PC (souris) : heures bleue / dorée toujours affichées, pas de bouton */
+  @media (hover: hover) and (pointer: fine) {
+    .carte-ciel:not(.cl-ouvert) :global(.cl-mag) { display: flex; }
+    .carte-ciel :global(.cl-plus) { display: none; }
+    .carte-ciel :global(.cl-bloc) { cursor: default; }
+  }
   .carte-ciel :global(.cl-mag) { display: flex; flex-direction: column; gap: 1px; padding-left: 23px; font-size: .72rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .carte-ciel :global(.cl-mag span) { display: flex; align-items: center; gap: 5px; }
   .carte-ciel :global(.cl-mag i) { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--accent); }
