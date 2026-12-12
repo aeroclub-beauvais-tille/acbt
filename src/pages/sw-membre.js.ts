@@ -164,7 +164,9 @@ self.addEventListener('push', (e) => {
     const meteo = !!(a && a.tag && /^acbt-(lvp|maa)/.test(a.tag));
     // Message du club « Important » : titre précédé de « Important », reste à l'écran, vibration marquée
     const important = !!(a && a.important);
-    const fort = meteo || important;
+    // Fin des LVP / Pré-LVP : bonne nouvelle, notification silencieuse (ni son, ni vibration)
+    const finLvp = !!(a && a.tag === 'acbt-lvp' && /^Fin des/.test(a.titre || ''));
+    const fort = (meteo && !finLvp) || important;
     const quand = Date.parse((a && a.date) || '');
     await self.registration.showNotification(titre, {
       body: (a && a.texte) || "Ouvrez l'appli pour voir le détail.",
@@ -174,9 +176,10 @@ self.addEventListener('push', (e) => {
       dir: 'ltr',
       timestamp: isNaN(quand) ? Date.now() : quand,
       tag: (a && a.tag) || 'acbt-alerte-' + ((a && a.date) || Date.now()),
-      renotify: !!(a && a.tag),
+      renotify: !!(a && a.tag) && !finLvp,
       requireInteraction: fort,
-      vibrate: fort ? [300, 150, 300, 150, 300] : [200, 100, 200],
+      silent: finLvp,
+      ...(finLvp ? {} : { vibrate: fort ? [300, 150, 300, 150, 300] : [200, 100, 200] }),
       data: { lien: (a && a.lien) || C.membre },
     });
     await pastille();

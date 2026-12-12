@@ -725,6 +725,18 @@ const outilsAdmin = [
   .notif-un :global(.nb-val > div > span), .notif-un :global(.nb-ligne > span) { font-size: 1rem; }
   .notif-un :global(.nb-val em) { font-size: 2rem; }
   @media (min-width: 700px) { .notif-un .nu-actions { margin-top: 0; } }
+  /* Fin des LVP (version C) : écran à part, centré, coche verte, heure de fin en grand */
+  .notif-un.fin-lvp .nu-corps { border: 0; border-radius: 0; overflow: visible; text-align: center; display: flex; flex-direction: column; align-items: center; padding-top: 4dvh; }
+  .notif-un.fin-lvp :global(.fl-rond) { width: 112px; height: 112px; border-radius: 50%; background: var(--ok-bg); border: 3px solid var(--ok); color: var(--ok); display: grid; place-items: center; }
+  .notif-un.fin-lvp :global(.fl-rond svg) { width: 62px; height: 62px; }
+  .notif-un.fin-lvp :global(h2) { font-size: 2.1rem; margin: 22px 0 6px; }
+  .notif-un.fin-lvp :global(.fl-sous) { color: var(--muted); font-size: 1.06rem; line-height: 1.4; margin: 0 0 26px; }
+  .notif-un.fin-lvp :global(.fl-lab) { font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ok); margin-bottom: 6px; }
+  .notif-un.fin-lvp :global(.fl-heure) { font-size: 3.5rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .notif-un.fin-lvp :global(.fl-heure small) { display: inline; font-size: .32em; color: var(--muted); margin-left: 6px; }
+  .notif-un.fin-lvp :global(.fl-jour) { font-size: 1.06rem; font-weight: 700; margin-top: 6px; color: var(--ink); }
+  .notif-un.fin-lvp :global(.fl-emis) { color: var(--muted); font-size: .9rem; margin-top: 18px; }
+
   @media (min-width: 700px) { .notif-un { width: min(560px, 92vw); height: fit-content; max-height: 85dvh; margin: auto; border-radius: 22px; padding: 26px 24px 18px; } }
   /* Tablette et PC : les fenêtres Notifications (liste, réglages) deviennent de vraies fenêtres centrées ;
      le téléphone garde la feuille qui monte du bas */

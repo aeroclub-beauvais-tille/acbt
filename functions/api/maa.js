@@ -37,7 +37,7 @@ function prevenirLvp(context, lvp, recu) {
   const nom = lvp.cle === 'lvp' ? 'LVP' : 'Pré-LVP';
   const contenu = lvp.actif
     ? { titre: `${nom} LFOB`, texte: `Procédures par faible visibilité depuis ${heure(lvp.date)}.`, cle: 'lvp', tag: 'acbt-lvp' }
-    : { titre: `Fin des ${nom} LFOB`, texte: `Désactivées à ${heure(lvp.date)}.`, cle: 'fin', tag: 'acbt-lvp' };
+    : { titre: `Fin des ${nom} LFOB`, texte: `Retour aux procédures normales depuis ${heure(lvp.date)}.`, cle: 'fin', tag: 'acbt-lvp' };
   context.waitUntil(alerter(context.env, new URL(context.request.url).origin, { ...contenu, lien: '/membre/' }, 'meteo').catch(() => {}));
 }
 

@@ -55,7 +55,20 @@ function lire(n: Partial<Notif>, ref = ''): Lu {
   }
   return { badge: NOMS[sujet] || 'Notification', titre: majuscule(titre), note: '', texte: majuscule(texte) };
 }
+// Fin des LVP / Pré-LVP en plein écran (version C choisie par Hugo, 12/12/2026) : un écran à part, sans rouge,
+// grosse coche verte et heure de fin en grand, pour qu'on ne le confonde pas avec une alerte en cours
+const finLvp = (n: Partial<Notif>) => n.sujet === 'meteo' && /^Fin des (?:Pré-)?LVP/.test(n.titre || '');
+const COCHE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function carteFinLvp(n: Partial<Notif>) {
+  const nom = (n.titre || '').match(/^Fin des ((?:Pré-)?LVP)/)?.[1] || 'LVP';
+  const d = lireDH(n.texte || '');
+  return `<div class="fl-rond">${COCHE}</div><h2 id="nu-titre">Fin des ${esc(nom)}</h2>`
+    + '<p class="fl-sous">Beauvais (LFOB)<br>Retour aux procédures normales</p>'
+    + (d ? `<div class="fl-lab">Levées à</div><div class="fl-heure">${esc(d.h)}<small>LT</small></div><div class="fl-jour">${esc(d.j)}</div>` : '')
+    + `<div class="fl-emis">Message émis ${emission(n.date)}</div>`;
+}
 function carte(n: Partial<Notif>, ref = '', grand = false) {
+  if (grand && finLvp(n)) return carteFinLvp(n);
   const l = lire(n, ref);
   const sujet = n.sujet || (ref.startsWith('m') ? 'messages' : '');
   const fin = /^Fin/.test(l.badge);
@@ -192,6 +205,7 @@ async function cloche(bouton: HTMLButtonElement) {
     if (!un) { ouvrirHist(ref); return; }
     const remplir = (n: Partial<Notif>) => {
       un.classList.toggle('imp', !!n.important);
+      un.classList.toggle('fin-lvp', finLvp(n));
       un.querySelector<HTMLElement>('#nu-carte')!.innerHTML = carte(n, ref, true);
       const voir = un.querySelector<HTMLAnchorElement>('#nu-voir')!;
       voir.hidden = !n.lien || n.lien === '/membre/' || n.lien.includes('notif=');
