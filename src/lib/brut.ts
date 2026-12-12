@@ -26,8 +26,8 @@ const rendreLignes = (raw: string) => lignes(raw).map((l, i) => `<span class="ln
 const pastilleCat = (c: string) => (c ? `<span class="pcat ${c}"><i></i>${c}</span>` : '');
 
 // Un bloc : liseré + titre (METAR, TAF ou code du terrain) + pastilles + message brut
-function bloc(o: { titre: string; nom?: string; raw: string; cat: string; svfr?: string; note?: string; grand?: boolean }) {
-  return `<div class="sec ${o.cat}"><div class="lb"><span class="lbt">${esc(o.titre)}</span>${o.nom ? `<span class="nm">${esc(o.nom)}</span>` : ''}${o.note ?? ''}<span class="pp">${pastilleCat(o.cat)}${o.svfr ?? ''}</span></div>`
+function bloc(o: { titre: string; nom?: string; raw: string; cat: string; svfr?: string; avant?: string; note?: string; grand?: boolean }) {
+  return `<div class="sec ${o.cat}"><div class="lb"><span class="lbt">${esc(o.titre)}</span>${o.nom ? `<span class="nm">${esc(o.nom)}</span>` : ''}${o.note ?? ''}<span class="pp">${o.avant ?? ''}${o.svfr ?? ''}${pastilleCat(o.cat)}</span></div>`
     + `<div class="brut${o.grand ? ' grand' : ''}">${rendreLignes(o.raw)}</div></div>`;
 }
 
@@ -67,6 +67,7 @@ export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
     const lm = lignes(raw);
     svfr = vfrSpecial(lm[0]) ? pastilleVfrSpecial('svfr') : lm.slice(1).some((x) => vfrLigne(x)) ? pastilleVfrSpecial('svfr', true) : '';
   }
-  if (MILITAIRES.has(id)) svfr = '<span class="mil">MIL</span>' + svfr;
-  return bloc({ titre: id, nom: v.nom, raw, cat: categorie(r), svfr });
+  // Badge MIL avant la pastille de catégorie (Hugo)
+  const avant = MILITAIRES.has(id) ? '<span class="mil">MIL</span>' : '';
+  return bloc({ titre: id, nom: v.nom, raw, cat: categorie(r), svfr, avant });
 }).join('');
