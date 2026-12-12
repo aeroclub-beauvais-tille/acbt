@@ -820,6 +820,7 @@ const wms = (layers: string, fmt: string, extra = '', taille = 1024) => `https:/
 
 interface Anim { cadres: { t: number; img: HTMLImageElement; ok: boolean }[]; i: number; minuteur?: number }
 const anims: Record<string, Anim> = {};
+const jetons: Record<string, number> = {}; // dernière actualisation demandée, par animation
 
 function decor(id: string, avecVilles: boolean) {
   const k = TAILLE_IMG / (2 * DEMI);
@@ -834,25 +835,48 @@ function preparer(id: string, fond: ((ton: 'dark' | 'light') => string) | null, 
   c.innerHTML = (fond ? fonds(fond) : '') + `<div class="cadres"></div>` + (dessus ? `<img src="${dessus}" alt="" style="z-index:2">` : '') + decor(id, villes);
 }
 
-function animer(id: string, cadres: { t: number; src: string }[]) {
-  const a = anims[id];
-  if (a?.minuteur) clearTimeout(a.minuteur);
+// Images préchargées (demande d'Hugo, 12/12) : chaque image est téléchargée ET décodée en arrière-plan avant d'être montrée,
+// même quand la TV affiche un autre écran. À chaque actualisation (toutes les 5 ou 15 min), les images déjà là sont gardées,
+// seules les nouvelles sont chargées, et l'animation continue sur l'ancienne série jusqu'à ce que la nouvelle soit prête :
+// plus d'écran « Chargement… » ni d'images qui arrivent une à une.
+function animer(id: string, cadres: { t: number; src: string }[], regler?: (img: HTMLImageElement) => void) {
   const boite = $(id).querySelector('.cadres')!;
-  boite.innerHTML = '';
-  const n: Anim = { cadres: [], i: 0 };
-  anims[id] = n;
-  for (const c of cadres) {
+  const a = anims[id], jeton = (jetons[id] = (jetons[id] ?? 0) + 1);
+  const deja = new Map((a?.cadres ?? []).map((c) => [c.img.src, c]));
+  const suivants = cadres.map((c) => {
+    const vieux = deja.get(new URL(c.src, location.href).href);
+    if (vieux?.ok) return { ...vieux, t: c.t };
     const img = new Image();
-    img.className = 'f';
-    img.alt = '';
-    img.style.zIndex = '1';
+    img.className = 'f'; img.alt = ''; img.style.zIndex = '1'; img.decoding = 'async';
+    regler?.(img);
     const x = { t: c.t, img, ok: false };
-    img.onload = () => { x.ok = true; };
     img.src = c.src;
-    boite.appendChild(img);
-    n.cadres.push(x);
+    return x;
+  });
+  const nouveaux = suivants.filter((c) => !c.ok);
+  // Prêt = toutes les images nouvelles chargées et décodées (ou en échec), au plus tard après 90 s
+  const prets = nouveaux.map((c) => c.img.decode().then(() => { c.ok = true; }, () => { /* image absente : ignorée */ }));
+  const basculer = () => {
+    if (jetons[id] !== jeton || anims[id] !== a) return; // une actualisation plus récente a pris la main
+    const garde = new Set(suivants.map((c) => c.img));
+    for (const c of a?.cadres ?? []) if (!garde.has(c.img)) c.img.remove();
+    for (const c of suivants) if (c.img.parentNode !== boite) boite.appendChild(c.img);
+    if (a?.minuteur) clearTimeout(a.minuteur);
+    lancer(id, { cadres: suivants, i: a ? Math.min(a.i, suivants.length - 1) : 0 });
+  };
+  if (!a?.cadres.some((c) => c.ok)) { // premier affichage : on montre les images au fur et à mesure
+    for (const c of suivants) boite.appendChild(c.img);
+    if (a?.minuteur) clearTimeout(a.minuteur);
+    lancer(id, { cadres: suivants, i: 0 });
+    return;
   }
+  Promise.race([Promise.all(prets), new Promise((r) => setTimeout(r, 90000))]).then(basculer);
+}
+
+function lancer(id: string, n: Anim) {
+  anims[id] = n;
   const pas = () => {
+    if (anims[id] !== n) return;
     const ok = n.cadres.filter((c) => c.ok);
     const msg = document.getElementById(`${id}-msg`);
     if (msg) msg.textContent = ok.length ? '' : 'Chargement des images…';
@@ -921,9 +945,8 @@ function arome() {
     const t = base + k * 1800000;
     cadres.push({ t, src: `/dashboard/api/mf?chemin=${encodeURIComponent(`/public/aromepi/1.0/wms/MF-NWP-HIGHRES-AROMEPI-001-FRANCE-WMS/GetMap?service=WMS&version=1.3.0&request=GetMap&layers=REFLECTIVITY_MAX_DBZ__GROUND_OR_WATER_SURFACE&styles=&crs=EPSG:4326&bbox=${AR_BBOX}&width=800&height=${Math.round(800 * AR_RATIO)}&format=image/png&transparent=true&time=${new Date(t).toISOString().replace('.000', '')}`)}` });
   }
-  animer('aro', cadres);
   // Image plus haute que le cadre : son bas est calé sur le bas du carré LFOB, le surplus nord sort du cadre (masqué)
-  $('aro').querySelectorAll<HTMLImageElement>('.cadres img').forEach((img) => {
+  animer('aro', cadres, (img) => {
     img.style.height = `${(TAILLE_IMG * AR_RATIO).toFixed(0)}px`;
     img.style.transform = `translate(-50%, calc(-100% + ${TAILLE_IMG / 2}px))`;
   });
