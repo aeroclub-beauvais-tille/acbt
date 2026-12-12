@@ -46,10 +46,12 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
     <!-- 3. Météo -->
     <section class="ecran e3" data-e="3">
       <div class="panel metar-p" id="metar"></div>
-      <div class="panel vent-p"><h2>Vent et pistes <span class="r" id="vent-info"></span></h2><div id="vent"></div></div>
+      <div class="col col-vent">
+        <div class="panel vent-p"><h2>Vent et pistes <span class="r" id="vent-info"></span></h2><div id="vent"></div></div>
+        <div class="panel vigi-p" hidden><h2>Vigilance Météo-France <span class="r">Oise et départements limitrophes</span></h2><div id="vigi"></div></div>
+      </div>
       <div class="panel taf-p" id="taf"></div>
       <div class="panel maa-p"><h2>MAA LFOB <span class="r" id="maa-info"></span></h2><div id="maa"></div></div>
-      <div class="panel vigi-p" hidden><h2>Vigilance Météo-France <span class="r">Oise et départements limitrophes</span></h2><div id="vigi"></div></div>
     </section>
 
     <!-- 5. Cartes aéro du club (à la place de TEMSI et WINTEM) : fronts (DWD), vent et température, vents en altitude, METAR voisins -->
@@ -430,9 +432,10 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   /* 3. Météo */
   /* Grille : METAR | vent | TAF (toute la hauteur) ; en bas, MAA et vigilance alignés sur la même ligne */
   .e3 { grid-template-columns: 560px 1fr 640px; grid-template-rows: minmax(0, 1fr) auto; }
-  .e3 .metar-p { grid-area: 1 / 1; } .e3 .vent-p { grid-area: 1 / 2; } .e3 .taf-p { grid-area: 1 / 3 / 3 / 4; }
-  .e3 .maa-p { grid-area: 2 / 1; } .e3 .vigi-p { grid-area: 2 / 2; }
-  .e3:has(.vigi-p[hidden]) .vent-p { grid-row: 1 / 3; }
+  /* Colonne du milieu indépendante : la Vigilance garde sa hauteur, même quand la liste des MAA s'allonge ; le vent prend le reste */
+  .e3 .metar-p { grid-area: 1 / 1; } .e3 .col-vent { grid-area: 1 / 2 / 3 / 3; } .e3 .taf-p { grid-area: 1 / 3 / 3 / 4; }
+  .e3 .maa-p { grid-area: 2 / 1; }
+  .e3 .col-vent .vent-p { flex: 1; min-height: 0; } .e3 .col-vent .vigi-p { flex: none; }
   .maa-p:has(#maa.liste) #maa { max-height: 330px; }
   .e3 .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
   .metar-p { flex: 1; }
