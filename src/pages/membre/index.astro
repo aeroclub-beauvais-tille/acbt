@@ -974,28 +974,22 @@ const outilsAdmin = [
   .ciel-aide b { display: block; font-size: 1rem; font-weight: 800; margin-bottom: 6px; }
   .ciel-aide p { margin: 0 0 8px; color: var(--ink); }
   .ciel-aide button { display: block; width: 100%; min-height: 42px; margin-top: 6px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
-  .carte-ciel :global(.ciel) { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .carte-ciel :global(.ciel th) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; padding: 0 6px 6px 12px; }
-  .carte-ciel :global(.ciel thead th:first-child) { width: 30%; }
-  .carte-ciel :global(.ciel tbody th) { font-size: .86rem; text-transform: none; letter-spacing: 0; color: var(--ink); padding: 9px 6px 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
-  .carte-ciel :global(.ciel td) { padding: 8px 6px 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
-  .carte-ciel :global(.cl-h) { display: block; font-weight: 800; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .carte-ciel :global(.cl-h small) { font-size: .68em; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
-  .carte-ciel :global(.cl-q) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; margin-top: 4px; font-size: .86rem; }
-  .carte-ciel :global(.cl-q b) { font-weight: 750; color: var(--ink); white-space: nowrap; }
-  .carte-ciel :global(.cl-sans) { color: var(--muted); font-size: .78rem; }
-  .carte-ciel :global(.cl-jauge) { display: inline-flex; gap: 2px; flex: none; }
-  .carte-ciel :global(.cl-jauge i) { width: 7px; height: 12px; border-radius: 2px; background: var(--line); }
-  .carte-ciel :global(.cl-jauge i.on) { background: var(--accent); }
-  .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: var(--navy); }
-  .carte-ciel :global(.cl-4 .cl-jauge i.on) { background: var(--bad); }
-  .carte-ciel :global(.cl-4 .cl-q b) { color: var(--bad); }
-  .carte-ciel :global(.cl-n) { display: block; margin-top: 2px; font-size: .74rem; color: var(--muted); }
+  /* Couleurs du ciel (maquette A, 12/12) : une ligne par jour, heure + pastille de couleur */
+  .carte-ciel :global(.cl-jour) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 9px 2px; border-top: 1px solid var(--line); }
+  .carte-ciel :global(.cl-jour:first-child) { border-top: 0; padding-top: 2px; }
+  .carte-ciel :global(.cl-j) { grid-column: 1 / -1; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .carte-ciel :global(.cl-ev) { display: flex; align-items: center; gap: 5px; min-width: 0; --q: #9fb4cc; }
+  .carte-ciel :global(.cl-ic) { width: 18px; height: 18px; flex: none; color: var(--accent); }
+  .carte-ciel :global(.cl-h) { font-weight: 800; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .carte-ciel :global(.cl-h small) { margin-left: 2px; font-size: .62em; font-weight: 700; color: var(--muted); }
+  .carte-ciel :global(.cl-pill) { margin-left: auto; padding: 3px 7px; border-radius: 999px; background: var(--q); color: #fff; font-size: .68rem; font-weight: 800; white-space: nowrap; }
+  .carte-ciel :global(.cl-sans) { background: var(--line); color: var(--muted); }
+  .carte-ciel :global(.cl-1) { --q: #5b8fd6; } .carte-ciel :global(.cl-2) { --q: var(--accent); }
+  .carte-ciel :global(.cl-3) { --q: var(--navy); } .carte-ciel :global(.cl-4) { --q: var(--bad); }
   .carte-ciel :global(.cl-passe) { opacity: .45; }
-  .carte-ciel :global(.cl-vide) { color: var(--muted); }
-  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; } }
-  :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3 .cl-jauge i.on) { background: #6fa3ff; }
-  @media (max-width: 480px) { .carte-ciel :global(.ciel thead th:first-child) { width: 31%; } .carte-ciel :global(.ciel td) { padding-inline: 10px 4px; } .carte-ciel :global(.ciel thead th) { padding-left: 10px; } .carte-ciel :global(.cl-q) { flex-direction: column; align-items: flex-start; } }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3) { --q: #3b5aa0; } }
+  :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3) { --q: #3b5aa0; }
+  @media (min-width: 600px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
   .carte-vent { border: 0; padding: 0; background: none; }
   /* METAR voisins : chaque terrain dans une carte identique à celle du METAR LFOB (même bord, même retrait, même police) */
   /* METAR voisins : un seul encadré, comme sur le tableau de bord TV (une ligne grisée par terrain, bord coloré selon la catégorie) */
@@ -1314,13 +1308,9 @@ const outilsAdmin = [
     :global(.brut) { font-size: 16px; } :global(.brut.grand) { font-size: 18px; }
     :global(.svfr-cond) { font-size: 14px; }
     .bloc-vent, .bloc-alt, .bloc-voisins, .bloc-ciel { padding: 16px 20px 14px; border-radius: 16px; }
-    .carte-ciel :global(.ciel th) { font-size: 13px; padding-bottom: 8px; }
-    .carte-ciel :global(.ciel tbody th) { font-size: 17px; padding-block: 12px; }
-    .carte-ciel :global(.ciel td) { padding-block: 11px; }
-    .carte-ciel :global(.cl-h) { font-size: 20px; }
-    .carte-ciel :global(.cl-q) { font-size: 16.5px; gap: 9px; margin-top: 6px; }
-    .carte-ciel :global(.cl-jauge) { gap: 3px; } .carte-ciel :global(.cl-jauge i) { width: 9px; height: 16px; }
-    .carte-ciel :global(.cl-n) { font-size: 14px; margin-top: 3px; }
+    .carte-ciel :global(.cl-j) { font-size: 14px; } .carte-ciel :global(.cl-h) { font-size: 19px; }
+    .carte-ciel :global(.cl-ic) { width: 22px; height: 22px; } .carte-ciel :global(.cl-pill) { font-size: 13.5px; padding: 4px 11px; }
+    .carte-ciel :global(.cl-jour) { padding-block: 11px; }
   }
   @media (min-width: 1400px) { .carte-voisins { grid-template-columns: 1fr 1fr; gap: 16px 22px; } }
   /* Grand écran : la barre d'onglets reste groupée au centre, alignée sur le contenu */
