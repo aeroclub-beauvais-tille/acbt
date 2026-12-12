@@ -1525,4 +1525,22 @@ const outilsAdmin = [
   .m-sec { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
   .m-pri { border: 0; background: var(--accent); color: #fff; }
   .m-pri:disabled { opacity: .7; cursor: wait; }
+  /* PC (souris, ≥ 1600 px) : Météo en TROIS colonnes (maquette C choisie par Hugo, 12/12) — vent | LFOB (METAR au-dessus du TAF) | voisins + couleurs du ciel ;
+     tailles harmonisées : METAR LFOB à la taille des voisins, mêmes marges partout */
+  @media (min-width: 1600px) and (hover: hover) and (pointer: fine) {
+    .vue-terrain { gap: 16px; }
+    .vue-meteo .col-g { flex: 1; gap: 16px; }
+    .vue-meteo .col-d { flex: 2.1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+    .vue-meteo .col-d > :global(.carte-lfob) { grid-row: 1 / span 2; }
+    .vue-meteo .col-d > .bloc-voisins, .vue-meteo .col-d > .bloc-ciel { grid-column: 2; }
+    :global(.carte-lfob .secs) { grid-template-columns: 1fr; gap: 14px; }
+    .carte-voisins { grid-template-columns: 1fr; }
+    :global(.brut), :global(.brut.grand) { font-size: 16px; }
+    :global(.carte-voisins .sec .lbt), :global(.lfob-h .id) { font-size: 16px; }
+    .carte-vent :global(.vd .t) { font-size: 40px; }
+    .carte-vent :global(.vd svg) { width: min(100%, 280px); }
+    .carte-ciel :global(.cl-jour) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .carte-ciel :global(.cl-j) { grid-column: 1 / -1; }
+    .carte-ciel :global(.cl-pill) { margin-left: auto; }
+  }
 </style>
