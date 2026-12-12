@@ -882,6 +882,11 @@ const outilsAdmin = [
   .lvp-rien { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; margin-top: 1px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.3); font-size: .8rem; font-weight: 700; opacity: .95; }
   .lvp-rien::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .85; }
   .lvp-rien[hidden] { display: none; }
+  /* Tablette / PC : la phrase reste sur la même ligne, à droite (Hugo : bandeau trop haut sur PC) */
+  @media (min-width: 760px) {
+    .lvp-banniere { flex-wrap: nowrap; }
+    .lvp-rien { flex: none; margin: 0 0 0 auto; padding: 4px 0 4px 16px; border-top: 0; border-left: 1px solid rgba(255,255,255,.35); font-size: .85rem; }
+  }
   .lvp-logo { flex: none; font-weight: 900; font-size: .78rem; letter-spacing: .04em; color: #c4161c; background: #fff; border-radius: 7px; padding: 6px 7px; line-height: 1; }
   .maa-pdf { flex: none; font-size: .7rem; font-weight: 700; background: rgba(255,255,255,.2); padding: 5px 8px; border-radius: 8px; }
   /* Téléphone : LVP et MAA regroupés dans UN seul bandeau rouge (version A choisie par Hugo, 07/12) :
