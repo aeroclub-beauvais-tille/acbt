@@ -1589,7 +1589,9 @@ const outilsAdmin = [
 
 <style is:global>
   /* Pastille d'alertes animée (idée A) */
-  #accueil.avec-ile .alertes-haut, #accueil.avec-ile #snow-alerte, #accueil.avec-ile #maa-rien { display: none !important; }
+  /* Téléphone seulement (Hugo) : sur tablette et PC, les bandeaux habituels restent */
+  @media (max-width: 759px) { #accueil.avec-ile .alertes-haut, #accueil.avec-ile #snow-alerte, #accueil.avec-ile #maa-rien { display: none !important; } }
+  @media (min-width: 760px) { .ile { display: none !important; } }
   .ile { position: relative; margin: 0 0 12px; background: #0e1a33; color: #fff; border-radius: 22px; overflow: hidden; cursor: pointer; height: 44px;
     transition: height .45s cubic-bezier(.3,1.25,.5,1); box-shadow: 0 8px 20px rgba(10,20,50,.22); -webkit-tap-highlight-color: transparent; }
   .ile[hidden] { display: none; }
