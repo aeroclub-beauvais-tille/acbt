@@ -1133,20 +1133,23 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
   const dem = jourParis(new Date(maintenant.getTime() + 86400000));
   const nomJour = (j: string) => j === auj ? "Aujourd'hui" : j === dem ? 'Demain'
     : new Date(`${j.slice(0, 4)}-${j.slice(4, 6)}-${j.slice(6, 8)}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }).replace(/^./, (c) => c.toUpperCase());
-  const cellule = (e?: EvCiel) => {
-    if (!e) return '<td class="cl-vide">–</td>';
+  const ICONE = {
+    lever: '<svg class="cl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 9V2M8.5 5.5 12 2l3.5 3.5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1"/></svg>',
+    coucher: '<svg class="cl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M15.5 5.5 12 9 8.5 5.5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1"/></svg>',
+  };
+  const evenement = (type: 'lever' | 'coucher', e?: EvCiel) => {
+    const nom = type === 'lever' ? 'Lever' : 'Coucher';
+    if (!e) return `<span class="cl-ev cl-vide" title="${nom}">${ICONE[type]}<span class="cl-h">–</span></span>`;
     const h = new Date(e.heure);
     const passe = h.getTime() < maintenant.getTime();
-    const heure = `<span class="cl-h">${heureLocale(h)} <small>LT</small></span>`;
-    if (!e.prevision || e.qualite == null) return `<td class="${passe ? 'cl-passe' : ''}">${heure}<span class="cl-q cl-sans">pas de prévision</span></td>`;
+    const heure = `<span class="cl-h">${heureLocale(h)}<small>LT</small></span>`;
+    const nuages = e.nuages != null ? ` · nuages ${Math.round(e.nuages * 100)} %` : '';
+    if (!e.prevision || e.qualite == null) return `<span class="cl-ev${passe ? ' cl-passe' : ''}" title="${nom}">${ICONE[type]}${heure}<span class="cl-pill cl-sans">–</span></span>`;
     const n = niveauCiel(e.qualite);
-    const jauge = `<span class="cl-jauge" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('')}</span>`;
-    const nuages = e.nuages != null ? `<span class="cl-n">nuages ${Math.round(e.nuages * 100)} %</span>` : '';
-    return `<td class="cl-${n}${passe ? ' cl-passe' : ''}">${heure}<span class="cl-q">${jauge}<b>${NIVEAUX_CIEL[n]}</b></span>${nuages}</td>`;
+    return `<span class="cl-ev cl-${n}${passe ? ' cl-passe' : ''}" title="${nom} ${heureLocale(h)} : ${NIVEAUX_CIEL[n]}${nuages}">${ICONE[type]}${heure}<span class="cl-pill">${NIVEAUX_CIEL[n]}</span></span>`;
   };
-  const lignes = [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 2)
-    .map(([j, e]) => `<tr><th scope="row">${nomJour(j)}</th>${cellule(e.lever)}${cellule(e.coucher)}</tr>`).join('');
-  return `<table class="ciel"><thead><tr><th></th><th scope="col">Lever</th><th scope="col">Coucher</th></tr></thead><tbody>${lignes}</tbody></table>`;
+  return [...jours.entries()].sort(([a], [b]) => a.localeCompare(b)).filter(([j]) => j >= auj).slice(0, 2)
+    .map(([j, e]) => `<div class="cl-jour"><span class="cl-j">${nomJour(j)}</span>${evenement('lever', e.lever)}${evenement('coucher', e.coucher)}</div>`).join('');
 }
 
 export function ciel() {
