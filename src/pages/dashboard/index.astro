@@ -438,6 +438,12 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .e3 .metar-p { grid-area: 1 / 1; } .e3 .col-vent { grid-area: 1 / 2 / 3 / 3; } .e3 .taf-p { grid-area: 1 / 3 / 3 / 4; }
   .e3 .maa-p { grid-area: 2 / 1; }
   .e3 .col-vent .vent-p { flex: 1; min-height: 0; } .e3 .col-vent .vigi-p { flex: none; }
+  /* Sans liste de MAA (Hugo, 12/12) : Vent et pistes et Vigilance passent dans la grille, sur les mêmes lignes que METAR et MAA :
+     METAR = Vent et pistes et MAA = Vigilance, mêmes hauts et mêmes bas */
+  .e3:not(:has(#maa.liste)) .col-vent { display: contents; }
+  .e3:not(:has(#maa.liste)) .vent-p { grid-area: 1 / 2; }
+  .e3:not(:has(#maa.liste)) .vigi-p { grid-area: 2 / 2; }
+  .e3:not(:has(#maa.liste)):has(.vigi-p[hidden]) .vent-p { grid-area: 1 / 2 / 3 / 3; }
   .maa-p:has(#maa.liste) #maa { max-height: 330px; }
   .e3 .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
   .metar-p { flex: 1; }
