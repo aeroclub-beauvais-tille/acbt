@@ -98,7 +98,11 @@ export class VentAnime {
   private champ: Champ | null = null;
   private ancien: Champ | null = null; // champ de l'heure précédente, pendant le fondu
   private debutFondu = 0;
-  private attente: [number, number][] = []; // fonds encore à calculer, un par image pour ne pas figer la TV
+  private attente: [number, number][] = []; // images encore à préparer (fond + barbules), une à la fois
+  private prepa = 0;
+  private dessin: ((e: number, n: number) => string) | null = null;
+  private calques = new Map<string, HTMLElement>(); // barbules et températures déjà construites, par heure et niveau
+  private calque: HTMLElement | null = null;
   private champs = new Map<string, Champ>();
   private fonds = new Map<string, HTMLCanvasElement>();
   private theme: 'nuit' | 'jour' = 'nuit';
@@ -109,7 +113,7 @@ export class VentAnime {
   constructor(el: HTMLElement) {
     this.el = el;
     el.classList.add('va');
-    el.innerHTML = `<canvas class="va-fond" width="${W}" height="${H}"></canvas><canvas class="va-fond" width="${W}" height="${H}"></canvas><canvas class="va-part" width="${W}" height="${H}"></canvas><div class="va-dessus"></div>`;
+    el.innerHTML = `<canvas class="va-fond" width="${Math.ceil(W / R)}" height="${Math.ceil(H / R)}"></canvas><canvas class="va-fond" width="${Math.ceil(W / R)}" height="${Math.ceil(H / R)}"></canvas><canvas class="va-part" width="${W}" height="${H}"></canvas><div class="va-dessus"></div>`;
     [this.fond, this.fond2] = [...el.querySelectorAll<HTMLCanvasElement>('.va-fond')];
     this.part = el.querySelector('.va-part')!;
     this.dessus = el.querySelector('.va-dessus')!;
@@ -142,17 +146,24 @@ export class VentAnime {
     return c;
   }
 
-  /** Affiche une heure et un niveau ; dessus = barbules et températures (SVG de cartes.ts) */
-  montrer(g: Grille, ech: number, niv: number, dessus: string, theme: 'nuit' | 'jour') {
+  /**
+   * Affiche une heure et un niveau. dessus(e, n) = barbules et températures (SVG de cartes.ts).
+   * Appelée aussi quand la TV montre un autre écran (données rechargées chaque minute) : toutes les images
+   * (27 fonds + 27 calques de barbules) sont alors préparées en arrière-plan, pour que la carte soit fluide dès son arrivée.
+   */
+  montrer(g: Grille, ech: number, niv: number, dessus: (e: number, n: number) => string, theme: 'nuit' | 'jour') {
     const sig = signature(g), nouvelle = sig !== this.sig;
-    this.g = g;
+    this.g = g; this.dessin = dessus;
     if (nouvelle || theme !== this.theme) {
       this.sig = sig; this.theme = theme; this.fonds.clear();
-      if (nouvelle) { this.champs.clear(); this.ancien = null; this.cle = ''; }
-      // Les autres fonds (heures × niveaux) se calculent ensuite, un par image, sans bloquer l'animation
+      if (nouvelle) {
+        this.champs.clear(); this.ancien = null; this.cle = '';
+        this.calques.clear(); this.calque = null; this.dessus.textContent = '';
+      }
       this.attente = [];
       for (let n = 0; n < 3; n++) for (let e = 0; e < g.v.length; e++) this.attente.push([e, n]);
       this.part.getContext('2d')!.strokeStyle = TRAITS[theme];
+      this.preparer();
     }
     const cle = `${ech}-${niv}`, change = cle !== this.cle;
     if (change || nouvelle) {
@@ -169,14 +180,39 @@ export class VentAnime {
         this.peindre(this.fond, ech, niv); this.fond.style.opacity = '1';
       }
       this.champ = suivant; this.cle = cle;
+      const c = this.calqueDe(ech, niv);
+      if (c !== this.calque) { if (this.calque) this.calque.style.display = 'none'; c.style.display = ''; this.calque = c; }
     } else if (theme !== this.fond.dataset.theme) this.peindre(this.fond, ech, niv);
-    if (this.dessus.dataset.cle !== `${cle}-${g.heures[0]}`) { this.dessus.innerHTML = dessus; this.dessus.dataset.cle = `${cle}-${g.heures[0]}`; }
+  }
+
+  // Calque de barbules d'une heure et d'un niveau : construit une fois, ensuite seulement montré ou caché
+  private calqueDe(ech: number, niv: number) {
+    const cle = `${ech}-${niv}`;
+    let c = this.calques.get(cle);
+    if (!c) {
+      c = document.createElement('div'); c.className = 'va-d'; c.style.display = 'none';
+      c.innerHTML = this.dessin!(ech, niv);
+      this.dessus.append(c); this.calques.set(cle, c);
+    }
+    return c;
+  }
+
+  // Préparation en arrière-plan : une image toutes les 60 ms, que la carte soit affichée ou non
+  private preparer() {
+    if (this.prepa) return;
+    const tour = () => {
+      this.prepa = 0;
+      const a = this.attente.shift();
+      if (!a || !this.g) return;
+      this.fondDe(a[0], a[1]); this.calqueDe(a[0], a[1]);
+      this.prepa = window.setTimeout(tour, 60);
+    };
+    this.prepa = window.setTimeout(tour, 60);
   }
 
   private peindre(c: HTMLCanvasElement, ech: number, niv: number) {
     const f = c.getContext('2d')!;
-    f.imageSmoothingEnabled = true;
-    f.drawImage(this.fondDe(ech, niv), 0, 0, W, H);
+    f.drawImage(this.fondDe(ech, niv), 0, 0); // même taille réduite : c'est le navigateur (carte graphique) qui l'agrandit
     c.dataset.theme = this.theme;
   }
 
@@ -196,9 +232,6 @@ export class VentAnime {
       this.rafId = requestAnimationFrame(pas);
       if (t - this.dernier < PAS_MS || !this.g || !this.champ) return;
       this.dernier = t;
-      // Un fond en attente calculé par image : rien ne fige l'écran quand une nouvelle prévision arrive
-      const a = this.attente.shift();
-      if (a) this.fondDe(a[0], a[1]);
       let m = 1;
       if (this.ancien) { m = doux(Math.min(1, (t - this.debutFondu) / FONDU_MS)); if (m >= 1) this.ancien = null; }
       // Les traits s'effacent peu à peu : traînées
@@ -227,7 +260,7 @@ export class VentAnime {
 /** Styles (à mettre une fois dans la page) */
 export const CSS_VENT = `.va{position:absolute;inset:0;isolation:isolate}
 .va-part{z-index:2}.va-dessus{z-index:3}
-.va>canvas,.va>.va-dessus,.va-dessus>.cm{position:absolute;inset:0;width:100%;height:100%}
+.va>canvas,.va>.va-dessus,.va-d,.va-d>.cm{position:absolute;inset:0;width:100%;height:100%}
 .va>canvas{object-fit:cover}
 .va-dessus{--cm-mer:transparent;--cm-terre:transparent;--cm-voisin:transparent;--cm-trait:rgba(0,0,0,.55);--cm-encre:#fff;--cm-barbule:#fff;--cm-halo:rgba(0,0,0,.55);--cm-chaud:#fff;--cm-froid:#bfe0ff}
 .va-dessus .cm-fr,.va-dessus .cm-vo{stroke-width:1.6}
