@@ -41,6 +41,7 @@ interface Donnees {
   meteofrance?: boolean; meteofranceExpire?: string | null;
   messages?: { id: number; titre: string; texte?: string; auteur?: string; date: string; important?: boolean }[] | null;
   qdj?: { id: number; theme: string; question: string; jour: string } | null;
+  ecransTv?: { durees: number[]; tourNotam: boolean } | null; // réglés dans l'admin (/membre/ecrans-tv/)
   voisins?: { id: string; nom: string; raw: string; obs?: string }[] | null;
   altitude?: { heures: string[]; niveaux: { nom: string; dir: number[]; ff: number[]; t: number[] }[] } | null;
   givrage?: Givrage | null;
@@ -1089,8 +1090,26 @@ function majPied() {
   $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, FAA (NOTAM), Open-Meteo`) + alerte;
 }
 
-const DUREES = [40, 25, 20, 25, 33, 20, 20]; // secondes par écran (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM)
+// Durées d'origine, en secondes (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM).
+// Les admins les règlent dans /membre/ecrans-tv/ (relues avec les données, chaque minute) ; 0 = écran retiré de la rotation.
+const DUREES = [40, 25, 20, 25, 33, 20, 20];
 const NB = DUREES.length;
+const dureesReglees = () => {
+  const l = D?.ecransTv?.durees;
+  const ok = Array.isArray(l) && l.length === NB && l.some((x) => x > 0);
+  return ok ? l.map((x) => Math.max(0, Number(x) || 0)) : DUREES;
+};
+// Prochain écran affiché après i (saute ceux réglés à 0)
+function suivant(i: number) {
+  const d = dureesReglees();
+  for (let k = 1; k <= NB; k++) { const j = (i + k) % NB; if (d[j] > 0) return j; }
+  return (i + 1) % NB;
+}
+// Pastilles du bas : seulement les écrans de la rotation
+function majPoints() {
+  const d = dureesReglees();
+  document.querySelectorAll<HTMLElement>('#points button').forEach((b) => { b.hidden = fige == null && !(d[Number(b.dataset.e)] > 0); });
+}
 let ecran = 0, debutEcran = Date.now(), pauseJusqua = 0;
 const fige = (() => { const e = Number(new URLSearchParams(location.search).get('ecran')); return e >= 1 && e <= NB ? e - 1 : null; })();
 
@@ -1114,11 +1133,12 @@ function montrer(i: number) {
 // Accueil : si les NOTAM défilent, l'écran reste le temps d'un tour complet (3 s de pause au début + défilement) puis des actifs une 2e fois ; sinon durée standard
 const PAUSE_NOTAM = 3;
 function dureeEcran(i: number) {
-  if (i !== 0) return DUREES[i];
+  const d = dureesReglees();
+  if (i !== 0 || D?.ecransTv?.tourNotam === false) return d[i];
   const nt = document.getElementById('notam');
   const tour = Number(nt?.dataset.tour || 0), actifs = Number(nt?.dataset.actifs || 0);
   // Un tour complet de la liste, puis encore les NOTAM actifs une 2e fois (+ 2 s de marge)
-  return tour ? Math.max(20, PAUSE_NOTAM + tour + (actifs ? actifs + 2 : 0)) : DUREES[0];
+  return tour ? Math.max(20, PAUSE_NOTAM + tour + (actifs ? actifs + 2 : 0)) : d[0];
 }
 
 function tic() {
@@ -1128,7 +1148,8 @@ function tic() {
   const b = document.querySelector<HTMLElement>('#points button.on');
   const duree = dureeEcran(ecran);
   if (b) b.style.setProperty('--p', auto ? String(Math.min(1, ecoule / duree)) : '1');
-  if (auto && ecoule >= duree) montrer((ecran + 1) % NB);
+  majPoints();
+  if (auto && (ecoule >= duree || !(dureesReglees()[ecran] > 0))) montrer(suivant(ecran));
   majPied();
 }
 
