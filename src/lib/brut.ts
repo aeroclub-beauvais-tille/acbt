@@ -53,9 +53,17 @@ export function rendreLfob(metar: string | null, taf: string | null, vieux: stri
   return `<div class="secs">${m}${t}</div>${cond}`;
 }
 
-// Terrains voisins : même bloc que LFOB, sans pastille VFR spécial (on ne la met que pour notre terrain)
+// Terrains voisins : même bloc que LFOB. Pastille VFR spécial (une au plus) seulement pour les terrains à CTR,
+// sauf Roissy, Orly et Évreux (choix d'Hugo, 2026-12-12). L'encart des minimas reste propre à LFOB.
+const CTR_SVFR = new Set(['LFAQ', 'LFAT', 'LFOP', 'LFPT']);
 export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
   const r = v.raw.replace(/^(METAR|SPECI)\s+/, '');
   const [id, ...reste] = r.split(' ');
-  return bloc({ titre: id, nom: v.nom, raw: reste.join(' '), cat: categorie(r) });
+  const raw = reste.join(' ');
+  let svfr = '';
+  if (CTR_SVFR.has(id)) {
+    const lm = lignes(raw);
+    svfr = vfrSpecial(lm[0]) ? pastilleVfrSpecial('svfr') : lm.slice(1).some((x) => vfrLigne(x)) ? pastilleVfrSpecial('svfr', true) : '';
+  }
+  return bloc({ titre: id, nom: v.nom, raw, cat: categorie(r), svfr });
 }).join('');
