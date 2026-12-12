@@ -596,7 +596,7 @@ const fr = (r: string | null, cls = '') => (r ? `<span class="fr ${esc(r)}${cls 
 
 function metarBloc() {
   const m = D?.metar;
-  if (!m) { $('metar').innerHTML = '<h2>METAR LFOB</h2><p class="vide">METAR indisponible pour le moment.</p>'; return; }
+  if (!m) { delete $('metar').dataset.tete; $('metar').innerHTML = '<h2>METAR LFOB</h2><p class="vide">METAR indisponible pour le moment.</p>'; return; }
   const h = utc(m.heure);
   const age = h ? Math.round((Date.now() - h.getTime()) / 60000) : null;
   const plafs = m.nuages.filter((x) => /BKN|OVC|VV/.test(x.type) && x.hauteur != null).map((x) => x.hauteur!);
@@ -612,9 +612,13 @@ function metarBloc() {
   const ligne = (k: string, val: string) => `<div><span>${k}</span><b>${val}</b></div>`;
   // Même calcul que les METAR voisins (visibilité et plafond, sans la tendance)
   const cat = m.raw ? categorie(m.raw) : m.regles ?? '';
-  $('metar').innerHTML = `<h2>METAR LFOB <span class="r">${h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : ''}</span></h2>`
+  // En-tête, catégorie et METAR brut fixes ; en dessous, le détail et les minimas défilent s'ils ne tiennent pas dans le cadre
+  // (choix d'Hugo, 12/12 : avec LVP, MAA ou un long METAR, les minimas étaient coupés)
+  // (l'âge du METAR est mis à jour à part, sans relancer le défilement chaque minute)
+  const tete = `<h2>METAR LFOB <span class="r" id="metar-age"></span></h2>`
     + `<div class="mt-h">${fr(cat, 'gd')}${x.cor ? '<span>Message corrigé</span>' : ''}${m.raw ? pastilleVfrSpecial(vfrSpecial(m.raw)) : ''}</div>`
-    + `<div class="raw">${esc(m.raw)}</div><div class="rows${[x.vmin, x.rvr.length, x.recent.length, x.ws.length, tend].filter(Boolean).length > 1 ? ' dense' : ''}">`
+    + `<div class="raw">${esc(m.raw)}</div>`;
+  const per = `<div class="rows${[x.vmin, x.rvr.length, x.recent.length, x.ws.length, tend].filter(Boolean).length > 1 ? ' dense' : ''}">`
     + ligne('Vent', esc(vent(m).replace(/^Vent /, '') || '—'))
     + ligne('Visibilité', esc(v + (x.vmin ? ` · minimale ${x.vmin}` : '')))
     + (x.rvr.length ? ligne('Portée piste', esc(maj(x.rvr.join(' · ')))) : '')
@@ -629,6 +633,13 @@ function metarBloc() {
     // Rappel des conditions du VFR spécial dès qu'une pastille apparaît (METAR, tendance ou TAF)
     + (m.raw && (vfrSpecial(m.raw) || (iTend >= 0 && vfrSpecial(m.raw.slice(iTend).replace(/^\s*(TEMPO|BECMG)\s+/, '')))
       || (D?.taf?.periodes ?? []).some((p) => vfrSpecial(p.raw.replace(/^\s*(TEMPO|BECMG|PROB\d+(\s+TEMPO)?|INTER)\s+/, '')))) ? `<p class="svfr-rappel">${esc(RAPPEL_VFR_SPECIAL)}</p>` : '');
+  const boite = $('metar');
+  if (boite.dataset.tete !== tete || !boite.querySelector('#metar-per')) { boite.innerHTML = tete + '<div id="metar-per"></div>'; boite.dataset.tete = tete; }
+  $('metar-age').innerHTML = h ? `<span class="dot${age != null && age > 70 ? ' ko' : ''}"></span>&nbsp;${hUtc(h)} UTC · il y a ${age} min` : '';
+  const liste = $('metar-per');
+  if (liste.dataset.html === per && liste.dataset.ok) return;
+  liste.dataset.html = per;
+  defiler(liste);
 }
 
 // Vent mesuré par la station Météo-France de Beauvais-Tillé (60639001), une mesure toutes les 6 min (API Observation v2).
@@ -1151,6 +1162,7 @@ function montrer(i: number) {
   if (i === 3 && !$('maa').dataset.ok) defiler($('maa'));
   // TAF : mesuré à chaque affichage de l'écran, pour ne défiler que s'il ne tient pas
   if (i === 3 && document.getElementById('taf-per')) defiler($('taf-per'));
+  if (i === 3 && document.getElementById('metar-per')) defiler($('metar-per'));
   animerWintem(i === 4);
   if (i === 4) { cartesAero(); defiler($('voisins'), false); } // METAR voisins : repart du début (pause 3 s) à chaque affichage
 }

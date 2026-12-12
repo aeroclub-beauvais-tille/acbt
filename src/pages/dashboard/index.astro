@@ -438,9 +438,19 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .e3 .metar-p { grid-area: 1 / 1; } .e3 .col-vent { grid-area: 1 / 2 / 3 / 3; } .e3 .taf-p { grid-area: 1 / 3 / 3 / 4; }
   .e3 .maa-p { grid-area: 2 / 1; }
   .e3 .col-vent .vent-p { flex: 1; min-height: 0; } .e3 .col-vent .vigi-p { flex: none; }
+  /* Sans liste de MAA (Hugo, 12/12) : Vent et pistes et Vigilance passent dans la grille, sur les mêmes lignes que METAR et MAA :
+     METAR = Vent et pistes et MAA = Vigilance, mêmes hauts et mêmes bas */
+  .e3:not(:has(#maa.liste)) .col-vent { display: contents; }
+  .e3:not(:has(#maa.liste)) .vent-p { grid-area: 1 / 2; }
+  .e3:not(:has(#maa.liste)) .vigi-p { grid-area: 2 / 2; }
+  .e3:not(:has(#maa.liste)):has(.vigi-p[hidden]) .vent-p { grid-area: 1 / 2 / 3 / 3; }
   .maa-p:has(#maa.liste) #maa { max-height: 330px; }
   .e3 .col { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
   .metar-p { flex: 1; }
+  /* Détail du METAR et minimas : défilent comme le TAF s'ils ne tiennent pas (LVP, MAA, long METAR) */
+  .e3 .metar-p { display: flex; flex-direction: column; }
+  #metar-per { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 12px), transparent); mask-image: linear-gradient(transparent, #000 8px, #000 calc(100% - 12px), transparent); }
+  #metar-per .def { animation: defile var(--duree, 60s) linear 3s infinite; }
   .raw { font-family: var(--mono); font-size: 16px; line-height: 1.5; background: var(--panel2); border-radius: 10px; padding: 10px 14px; color: var(--ink2); word-break: break-word; }
   /* Badge de catégorie = même pastille que l'appli et les METAR voisins : fond teinté, point et texte à la couleur de la catégorie */
   .fr { --k: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 74px; font-weight: 800; font-size: 16px; padding: 4px 12px; border-radius: 99px; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); letter-spacing: .06em; }
