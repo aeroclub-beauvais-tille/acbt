@@ -277,6 +277,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .sec .lb .nm { font-weight: 700; font-size: 14px; color: var(--muted); }
   .sec .pp { margin-left: auto; display: inline-flex; gap: 8px; }
   #voisins .svfr { margin-left: 0; padding: 2px 10px; font-size: 13px; vertical-align: 0; } /* pastille VFR spécial des voisins à CTR : même taille que la pastille de catégorie */
+  #voisins .mil, .sec .mil { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); white-space: nowrap; } /* badge MIL (terrain militaire) : neutre, sans couleur */
   .pcat { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--k); background: color-mix(in srgb, var(--k) 16%, transparent); white-space: nowrap; }
   .pcat i { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
   .brut { font-family: var(--mono); font-size: 15px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }

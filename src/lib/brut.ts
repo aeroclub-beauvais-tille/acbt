@@ -56,6 +56,8 @@ export function rendreLfob(metar: string | null, taf: string | null, vieux: stri
 // Terrains voisins : même bloc que LFOB. Pastille VFR spécial (une au plus) seulement pour les terrains à CTR,
 // sauf Roissy, Orly et Évreux (choix d'Hugo, 2026-12-12). L'encart des minimas reste propre à LFOB.
 const CTR_SVFR = new Set(['LFAQ', 'LFAT', 'LFOP', 'LFPT']);
+// Terrains militaires : badge « MIL » à côté de la pastille de catégorie (Hugo, 2026-12-12)
+const MILITAIRES = new Set(['LFOE']);
 export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
   const r = v.raw.replace(/^(METAR|SPECI)\s+/, '');
   const [id, ...reste] = r.split(' ');
@@ -65,5 +67,6 @@ export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
     const lm = lignes(raw);
     svfr = vfrSpecial(lm[0]) ? pastilleVfrSpecial('svfr') : lm.slice(1).some((x) => vfrLigne(x)) ? pastilleVfrSpecial('svfr', true) : '';
   }
+  if (MILITAIRES.has(id)) svfr = '<span class="mil">MIL</span>' + svfr;
   return bloc({ titre: id, nom: v.nom, raw, cat: categorie(r), svfr });
 }).join('');
