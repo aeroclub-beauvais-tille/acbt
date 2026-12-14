@@ -1,4 +1,5 @@
 // Fonctions de l'appli « Espace membre » côté téléphone : connexion, installation, documents hors ligne.
+import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/simulation-alertes';
 import { url } from '../lib/utils';
 import { ephemeride, heureLocale } from '../lib/soleil';
 import { rendreVent, lireMesure, ventStation, ligneTemperature, type Vent } from '../lib/vent';
@@ -356,6 +357,7 @@ export async function maaEnLigne() {
       lvp(j.lvp);
     }
   } catch { /* hors ligne */ }
+  if (simulation) { liste = maaSimules(); lvp(lvpSimule()); etiquetteSimulation('calc(84px + env(safe-area-inset-bottom))'); } // ?simulation : alertes fictives, rien sur le serveur
   if (!liste) return;
   zone.querySelectorAll('[data-maa-en-ligne]').forEach((el) => el.remove());
   const deja = new Set([...zone.querySelectorAll<HTMLElement>('[data-maa]')].map((el) => `${el.dataset.numero}|${el.dataset.debut}`));
@@ -366,7 +368,7 @@ export async function maaEnLigne() {
     el.dataset.numero = m.numero ?? '';
     el.dataset.debut = m.debut;
     el.dataset.fin = m.fin;
-    el.href = url(`/membre/api/maa/${m.id}`);
+    el.href = simulation ? '#accueil' : url(`/membre/api/maa/${m.id}`);
     if (m.motif) el.title = m.motif;
     const num = el.querySelector<HTMLElement>('.maa-num');
     if (num) num.textContent = `MAA n°${m.numero ?? '—'}`;
