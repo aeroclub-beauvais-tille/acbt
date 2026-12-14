@@ -1,6 +1,6 @@
 // Statistiques du site public : ce que font les visiteurs (clics sur Réserver, appels, mails, liens sortants,
 // documents, formulaire envoyé) et le temps passé sur chaque page. Sans cookies : rien n'est gardé dans le navigateur.
-// Les visites elles-mêmes sont comptées côté serveur (functions/_visites.js) ; tout est lu sur /statistiques/.
+// Les visites elles-mêmes sont comptées côté serveur (functions/_visites.js) ; tout est lu sur /membre/statistiques/.
 
 type Stat = (e: string, d?: string, n?: number) => void;
 declare global { interface Window { acbtStat?: Stat } }
