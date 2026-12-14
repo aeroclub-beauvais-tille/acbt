@@ -39,9 +39,26 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
       /* Flèche retour (‹ en haut des pages) : revient à la page d'où l'on vient (ex. Admin),
          comme le bouton retour du téléphone. Le lien de la flèche ne sert que si la page a été
          ouverte directement (lien partagé, notification, appli relancée). */
+      /* Appli installée sur iPhone (iOS 26) : chaque nouvelle page ajoutée à l'historique fait revenir le dégradé
+         flou sous la barre d'état, jusqu'à la fermeture de l'appli. Entre les pages de l'appli (/membre/…, hors
+         fichiers et documents), on remplace donc la page au lieu d'en empiler une : l'historique ne grandit pas,
+         et la flèche ‹ ramène à sa page par son lien. */
+      var iosAppli = navigator.standalone === true;
+      document.addEventListener('click', function (e) {
+        if (!iosAppli || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        var a = e.target && e.target.closest && e.target.closest('a[href]');
+        if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+        try {
+          var u = new URL(a.href, location.href);
+          if (u.origin !== location.origin || !/^\/membre\/([^.]*\/)?$/.test(u.pathname) || /^\/membre\/(perfs|api)\//.test(u.pathname)) return;
+          if (u.pathname === location.pathname && u.search === location.search && u.hash) return; /* ancre dans la même page */
+          e.preventDefault();
+          location.replace(u.href);
+        } catch (err) {}
+      });
       document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest && e.target.closest('a.retour');
-        if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
         try {
           var r = document.referrer ? new URL(document.referrer) : null;
           if (r && r.origin === location.origin && r.pathname.indexOf('/membre/') >= 0
