@@ -259,15 +259,15 @@ const echap = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': 
 function ileLignes(): IleLigne[] {
   const now = Date.now();
   const l: IleLigne[] = [];
-  if (lvpEtat) l.push({ lg: lvpEtat.type === 'Pré-LVP' ? 'PRÉ' : 'LVP', t: 'Faible visibilité', q: lvpEtat.depuis ? `En cours depuis ${hParis(lvpEtat.depuis)}` : 'Activées', cd: lvpEtat.depuis ? `depuis ${dureeIle(now - +lvpEtat.depuis)}` : '', c: ROUGE, on: true, p: 0 });
+  if (lvpEtat) l.push({ lg: lvpEtat.type === 'Pré-LVP' ? 'PRÉ' : 'LVP', t: 'Faible visibilité', q: lvpEtat.depuis ? `En cours depuis ${hParis(lvpEtat.depuis)} LT` : 'Activées', cd: lvpEtat.depuis ? `depuis ${dureeIle(now - +lvpEtat.depuis)}` : '', c: ROUGE, on: true, p: 0 });
   const maas = [...document.querySelectorAll<HTMLAnchorElement>('#maa-zone .maa-banniere')].filter((el) => !el.hidden && (el.dataset.etat === 'en-cours' || el.dataset.etat === 'a-venir'));
   maas.sort((a, b) => Date.parse(a.dataset.debut || '') - Date.parse(b.dataset.debut || ''));
   for (const el of maas) {
     const d = new Date(el.dataset.debut || ''), f = new Date(el.dataset.fin || '');
     const motif = el.title ? `${el.title} · ` : '';
     const jour = (x: Date) => (+x - now < 20 * 3600e3 ? '' : `le ${jParis(x)} `); // la date seulement si c'est loin
-    if (el.dataset.etat === 'en-cours') l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}fin ${jour(f)}${hParis(f)}`, cd: `reste ${dureeIle(+f - now)}`, c: ROUGE, on: true, p: Math.min(100, Math.max(0, ((now - +d) / (+f - +d)) * 100)), href: el.href });
-    else l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}début ${jour(d)}${hParis(d)}`, cd: `dans ${dureeIle(+d - now)}`, c: ORANGE, on: false, p: 0, href: el.href });
+    if (el.dataset.etat === 'en-cours') l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}fin ${jour(f)}${hParis(f)} LT`, cd: `reste ${dureeIle(+f - now)}`, c: ROUGE, on: true, p: Math.min(100, Math.max(0, ((now - +d) / (+f - +d)) * 100)), href: el.href });
+    else l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}début ${jour(d)}${hParis(d)} LT`, cd: `dans ${dureeIle(+d - now)}`, c: ORANGE, on: false, p: 0, href: el.href });
   }
   if (snowActif) l.push({ lg: 'SN', t: 'SNOWTAM', q: 'État des pistes publié', cd: '', c: ROUGE, on: true, p: 0, vers: 'notam' });
   if (l.length && !maas.length && !snowActif) l.push({ t: hiver() ? 'Aucun MAA ni SNOWTAM' : 'Aucun MAA', q: 'En cours ou à venir', cd: '', c: VERT, on: false, p: 0 });
