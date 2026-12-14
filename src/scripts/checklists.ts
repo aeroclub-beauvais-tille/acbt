@@ -70,6 +70,19 @@ export function demarrer() {
   // À chaque ouverture, l'avion est redemandé (aucun choisi d'avance) : on ne part pas sur la checklist d'un autre avion
   let choixAvion = !atisDemande && D.avions.length > 1;
   let choixMenu = false; // fenêtre ouverte par le bouton avion du bandeau : « Annuler » la referme simplement
+  let choixAnim = true; // la feuille ne glisse qu'à son ouverture (pas à chaque rafraîchissement de l'écran)
+  // Sélecteur d'avion : feuille qui monte du bas (choix Hugo, 14/12/2026). Ouverte par le bandeau : avion en cours coché,
+  // on la ferme par « Annuler », en touchant le fond ou en la tirant vers le bas.
+  const AVION = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>';
+  function feuilleAvion() {
+    const anim = choixAnim ? ' anim' : ''; choixAnim = false;
+    const lignes = D.avions.map((x) => {
+      const on = choixMenu && x.im === etat.av;
+      return `<button class="ql-fr${on ? ' on' : ''}" data-a="avion-choix" data-v="${x.im}"><span class="ic">${AVION}</span><span class="t"><b>${esc(x.im)}</b><small>${esc(x.type)}</small></span><span class="x">${on ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : svg('next', 'width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"')}</span></button>`;
+    }).join('');
+    const bouton = choixMenu ? `<button class="ql-fx" data-a="choix-annuler">${T('Annuler', 'Cancel')}</button>` : `<button class="ql-fx" data-a="fermer">${T('Fermer', 'Close')}</button>`;
+    return `<div class="ql-fvoile${anim}"${choixMenu ? ' data-a="choix-annuler"' : ''}></div><div class="ql-feuille${anim}" role="dialog" aria-label="${T('Quel avion ?', 'Which aircraft?')}"><div class="ql-grip"></div><div class="ql-fh"><b>${T('Quel avion ?', 'Which aircraft?')}</b>${bouton}</div><div class="ql-fl">${lignes}</div></div>`;
+  }
 
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];
@@ -122,7 +135,7 @@ export function demarrer() {
     <div class="ql-bas">${ONGLETS.map(([k, l]) => `<button data-a="onglet" data-v="${k}" class="${k === 'abn' ? 'abn ' : ''}${k === o ? 'on' : ''}"><i></i>${tr(l)}</button>`).join('')}</div>
     ${fenetrePartage ? fenetre() : ''}
     ${vueAtis && enAtis ? fiche() : ''}
-    ${choixAvion ? `<div class="ql-voile"><div class="ql-dlg ql-choix" role="dialog"><p>${T('Quel avion ?', 'Which aircraft?')}</p><div>${D.avions.map((x) => `<button data-a="avion-choix" data-v="${x.im}"><b>${esc(x.im)}</b><small>${esc(x.type)}</small></button>`).join('')}</div>${choixMenu ? `<button class="ql-choix-x" data-a="choix-annuler">${T('Annuler', 'Cancel')}</button>` : `<button class="ql-choix-x" data-a="fermer">${T('Fermer', 'Close')}</button>`}</div></div>` : ''}
+    ${choixAvion ? feuilleAvion() : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${esc(confirmer.bouton || T('Effacer', 'Clear'))}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
@@ -417,7 +430,7 @@ export function demarrer() {
       }
       case 'p-arreter': arreter(); break;
       case 'theme': etat.clair = !etat.clair; break;
-      case 'menu': choixAvion = true; choixMenu = true; menuOuvert = false; break;
+      case 'menu': choixAvion = true; choixMenu = true; choixAnim = true; menuOuvert = false; break;
       case 'choix-annuler': choixAvion = false; choixMenu = false; break;
       case 'avion-choix':
       case 'avion':
@@ -712,7 +725,22 @@ export function demarrer() {
   setInterval(() => { if (document.visibilityState === 'visible') synchroNotes(); }, 30000);
   synchroNotes();
   // Retour sur la page par « précédent » (page gardée en mémoire) : on redemande aussi l'avion
-  addEventListener('pageshow', (e) => { if (e.persisted && D.avions.length > 1 && !atisDemande) { choixAvion = true; choixMenu = false; menuOuvert = false; rendre(); } });
+  addEventListener('pageshow', (e) => { if (e.persisted && D.avions.length > 1 && !atisDemande) { choixAvion = true; choixMenu = false; choixAnim = true; menuOuvert = false; rendre(); } });
+  // Feuille avion tirée vers le bas (ouverte par le bandeau) : elle se referme
+  let tire: null | { y: number; el: HTMLElement } = null;
+  racine.addEventListener('pointerdown', (e) => {
+    const f = (e.target as HTMLElement).closest<HTMLElement>('.ql-feuille');
+    if (!f || !choixMenu || (e.target as HTMLElement).closest('.ql-fl') && f.querySelector('.ql-fl')!.scrollTop > 0) return;
+    tire = { y: e.clientY, el: f };
+  });
+  addEventListener('pointermove', (e) => { if (!tire) return; const d = Math.max(0, e.clientY - tire.y); tire.el.style.transition = 'none'; tire.el.style.transform = `translateY(${d}px)`; });
+  addEventListener('pointerup', (e) => {
+    if (!tire) return;
+    const d = e.clientY - tire.y, el = tire.el; tire = null;
+    el.style.transition = ''; el.style.transform = '';
+    if (d > 90) { choixAvion = false; choixMenu = false; rendre(); }
+  });
+  addEventListener('pointercancel', () => { if (tire) { tire.el.style.transition = ''; tire.el.style.transform = ''; tire = null; } });
 
   menuCl = pasCommencee(etat.onglet);
   rendre();
