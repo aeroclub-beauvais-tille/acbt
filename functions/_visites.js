@@ -107,7 +107,7 @@ export function aCompter(request, rep, url) {
   if (estRobot(request.headers.get('User-Agent') || '')) return false;
   const p = url.pathname;
   if (p === '/dashboard' || p.startsWith('/dashboard/')) return false; // TV du club : une seule télé, pas utile
-  if (p.startsWith('/api/') || p.startsWith('/admin') || p.startsWith('/statistiques') || p.includes('/api/')) return false;
+  if (p.startsWith('/api/') || p.startsWith('/admin') || p.startsWith('/statistiques') || p.startsWith('/membre/statistiques') || p.includes('/api/')) return false;
   // Les adresses d'aperçu (branche.acbt60.pages.dev) ne comptent pas
   return !estApercu(url);
 }
