@@ -99,7 +99,10 @@ export function compte() {
 
   /* ---------- Menu et rubriques (#compte/<rubrique> : le retour du téléphone revient au menu) ---------- */
   const TITRES: Record<string, string> = { infos: 'Mes infos', connexion: 'Connexion', notifications: 'Notifications', echeances: 'Mes échéances', atis: 'Mes notes ATIS', horsligne: 'Documents hors ligne', idee: 'Une idée, un problème ?', admin: 'Administration' };
-  const vueDe = () => { const v = location.hash.slice(1).split('/')[1] || ''; return TITRES[v] ? v : ''; };
+  // Tablette / PC : l'Administration est une grille sous le menu, pas une rubrique à part.
+  // « #compte/admin » (flèche ‹ d'une page d'admin) ouvre donc le menu, à hauteur de cette grille.
+  const grandEcran = () => matchMedia('(min-width: 900px)').matches;
+  const vueDe = () => { const v = location.hash.slice(1).split('/')[1] || ''; return TITRES[v] && !(v === 'admin' && grandEcran()) ? v : ''; };
   function afficherVue() {
     if (!location.hash.startsWith('#compte') && !location.hash.startsWith('#admin')) return;
     const v = vueDe();
@@ -109,7 +112,13 @@ export function compte() {
     $('cp-vue-titre').textContent = TITRES[v] || '';
     sec.querySelectorAll<HTMLElement>('.cp-bloc[data-vue]').forEach((b) => { b.hidden = b.dataset.vue !== v; });
     resumes();
-    scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    const grille = !v && location.hash.slice(1).split('/')[1] === 'admin' ? sec.querySelector<HTMLElement>('.cp-admin-pc') : null;
+    if (grille) {
+      // Après le « retour en haut » fait au chargement de la page (onglets)
+      const aller = () => setTimeout(() => grille.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }), 0);
+      if (document.readyState === 'complete') aller(); else addEventListener('load', aller, { once: true });
+    }
+    else scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }
   $('cp-menu').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-aller]');
