@@ -4,9 +4,26 @@
 // les autres écrans et les membres ne voient rien. Les heures suivent l'heure actuelle, la simulation reste donc
 // valable à tout moment de la journée.
 
+// Gardée 3 h sur l'appareil : l'appli installée s'ouvre sans « ?simulation » (lien suivi dans le navigateur puis
+// appli ouverte depuis l'écran d'accueil). « ?simulation=0 » ou le bouton « Arrêter » de l'étiquette l'enlèvent.
+const CLE = 'acbt-simulation';
 export const simulation = (() => {
+  try {
+    const p = new URLSearchParams(location.search).get('simulation');
+    if (p === '0') { localStorage.removeItem(CLE); return false; }
+    if (p !== null) { localStorage.setItem(CLE, String(Date.now() + 3 * 3600e3)); return true; }
+    if (Number(localStorage.getItem(CLE)) > Date.now()) return true;
+    localStorage.removeItem(CLE);
+  } catch { /* stockage bloqué */ }
   try { return new URLSearchParams(location.search).has('simulation'); } catch { return false; }
 })();
+
+function arreterSimulation() {
+  try { localStorage.removeItem(CLE); } catch { /* */ }
+  const u = new URL(location.href);
+  u.searchParams.delete('simulation');
+  location.replace(u.href);
+}
 
 export type MaaSimule = { id: string; numero: string; motif: string; debut: string; fin: string; phen: string };
 
@@ -43,7 +60,8 @@ export function etiquetteSimulation(bas = '10px') {
   if (!simulation || document.getElementById('etiquette-simulation')) return;
   const e = document.createElement('div');
   e.id = 'etiquette-simulation';
-  e.textContent = 'SIMULATION · alertes fictives';
-  e.style.cssText = `position:fixed;left:50%;bottom:${bas};white-space:nowrap;transform:translateX(-50%);z-index:99999;background:#7c3aed;color:#fff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.06em;padding:7px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none`;
+  e.innerHTML = 'SIMULATION · alertes fictives <button type="button" style="margin-left:10px;font:inherit;color:#7c3aed;background:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">Arrêter</button>';
+  e.querySelector('button')!.addEventListener('click', arreterSimulation);
+  e.style.cssText = `position:fixed;left:50%;bottom:${bas};white-space:nowrap;transform:translateX(-50%);z-index:99999;background:#7c3aed;color:#fff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.06em;padding:5px 6px 5px 14px;display:flex;align-items:center;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.35);`;
   document.body.append(e);
 }
