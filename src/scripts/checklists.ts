@@ -486,7 +486,7 @@ export function demarrer() {
           // Appli iPhone : les pages se remplacent (flou d'iOS 26, voir nav-appli.js), pas de retour arrière
           const ios = (navigator as unknown as { standalone?: boolean }).standalone === true;
           if (!ios && r && r.origin === location.origin && r.pathname.includes('/membre/') && history.length > 1) { history.back(); return; }
-          if (ios) { location.replace(D.retour); return; }
+          if (ios) { const w = window as unknown as { acbtRetour?: () => boolean }; if (!w.acbtRetour?.()) location.replace(D.retour); return; }
         } catch { /* */ }
         location.href = D.retour; return;
       }

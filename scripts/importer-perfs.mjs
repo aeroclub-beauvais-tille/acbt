@@ -44,7 +44,7 @@ if (!src) {
 function adapterCopie() {
   for (const f of ['index.html', 'archives.html', 'documentation.html']) {
     const chemin = join(CIBLE, f);
-    if (existsSync(chemin)) writeFileSync(chemin, navAppli(readFileSync(chemin, 'utf8')));
+    if (existsSync(chemin)) writeFileSync(chemin, navAppli(f === 'archives.html' ? bandeauArchives(readFileSync(chemin, 'utf8')) : readFileSync(chemin, 'utf8')));
   }
   if (SERVEUR === ANCIEN_SERVEUR) return;
   for (const f of ['index.html', 'archives.html']) {
@@ -56,6 +56,18 @@ function adapterCopie() {
 // Appli installée sur iPhone : passer d'une page à l'autre sans empiler l'historique (flou d'iOS 26), comme dans l'espace membres
 const NAV = '<script src="/membre/nav-appli.js"></script>';
 function navAppli(html) { return html.includes(NAV) ? html : html.replace('</head>', NAV + '\n</head>'); }
+
+// Archives : même bandeau que les autres pages de l'appli (BarreMembre) : marine, 54 px, logo 40 px blanc, titre 16,8 px
+const BANDEAU = '<style id="bandeau-acbt">:root{--bar:#082B50;--bar-ink:#fff}'
+  + '@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bar:#0a1124;--bar-ink:#eef2fa}}:root[data-theme="dark"]{--bar:#0a1124;--bar-ink:#eef2fa}'
+  + '.topbar{background:var(--bar);border-bottom:0;backdrop-filter:none;-webkit-backdrop-filter:none}'
+  + '.topbar .topbar-in{max-width:none;min-height:calc(54px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 14px 0;gap:10px}'
+  + '.topbar .back{width:22px;height:38px;margin:0 -4px 0 -6px;color:var(--bar-ink);border-radius:0}'
+  + '.topbar .brand-logo{height:40px;color:var(--bar-ink)}'
+  + '.topbar .brand{font:800 16.8px/normal var(--body);letter-spacing:-.01em;color:var(--bar-ink)}'
+  + '@media (min-width:900px){.topbar .topbar-in{padding-inline:max(14px,calc((100% - 980px)/2 + 14px))}}'
+  + '@media (min-width:1100px){.topbar .topbar-in{padding-inline:max(14px,calc((100% - 1760px)/2 + 28px))}}</style>';
+function bandeauArchives(html) { return html.includes('id="bandeau-acbt"') ? html : html.replace('</head>', BANDEAU + '\n</head>'); }
 
 const lire = (f) => readFileSync(join(src, f), 'utf8');
 
@@ -117,7 +129,7 @@ try {
   mkdirSync(CIBLE, { recursive: true });
   writeFileSync(join(CIBLE, 'index.html'), navAppli(index));
   writeFileSync(join(CIBLE, 'documentation.html'), navAppli(doc));
-  writeFileSync(join(CIBLE, 'archives.html'), navAppli(archives));
+  writeFileSync(join(CIBLE, 'archives.html'), navAppli(bandeauArchives(archives)));
   for (const d of ['fonts', 'icons']) if (existsSync(join(src, d))) cpSync(join(src, d), join(CIBLE, d), { recursive: true });
   console.log('[perfs] appli Performances intégrée dans', CIBLE);
 } catch (e) {
