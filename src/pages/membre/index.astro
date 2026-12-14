@@ -1367,7 +1367,7 @@ const outilsAdmin = [
   /* Onglet Avions, version « flotte visible » : liste des avions + fiche sans titre répété */
   #avions .titre, #selecteur, .av-voile { display: none !important; }
   .av-md { display: flex; flex-direction: column; gap: 12px; }
-  .av-liste { display: flex; gap: 8px; overflow-x: auto; padding: 1px 1px 3px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .av-liste { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; margin: -3px -3px -5px; /* place pour le halo de l'avion choisi (nuit) */ scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .av-liste::-webkit-scrollbar { display: none; }
   .av-item { flex: none; display: flex; align-items: center; gap: 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 13px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .av-item .av-id b { display: block; font-family: var(--mono); font-weight: 700; font-size: .95rem; }
@@ -1376,6 +1376,16 @@ const outilsAdmin = [
   .av-item .av-st:empty { display: none; }
   .av-item[aria-selected='true'] { background: var(--bar); border-color: var(--bar); color: #fff; }
   .av-item[aria-selected='true'] .av-id small, .av-item[aria-selected='true'] .av-st { color: rgba(255,255,255,.8); }
+  /* Mode nuit (choix d'Hugo, 14/12) : l'avion choisi avec un liseré bleu ciel lumineux, les autres atténués (le jour reste en marine plein) */
+  .av-item { transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease, opacity .25s ease; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .av-item:not([aria-selected='true']) { opacity: .62; }
+    :global(:root:not([data-theme="light"])) .av-item[aria-selected='true'] { background: color-mix(in srgb, #00A8EF 13%, var(--surface)); border-color: #00A8EF; box-shadow: inset 0 0 0 .5px #00A8EF, 0 0 0 3px rgba(0,168,239,.22), 0 4px 14px rgba(0,168,239,.25); }
+    :global(:root:not([data-theme="light"])) .av-item[aria-selected='true'] .av-id small { color: var(--muted); }
+  }
+  :global(:root[data-theme="dark"]) .av-item:not([aria-selected='true']) { opacity: .62; }
+  :global(:root[data-theme="dark"]) .av-item[aria-selected='true'] { background: color-mix(in srgb, #00A8EF 13%, var(--surface)); border-color: #00A8EF; box-shadow: inset 0 0 0 .5px #00A8EF, 0 0 0 3px rgba(0,168,239,.22), 0 4px 14px rgba(0,168,239,.25); }
+  :global(:root[data-theme="dark"]) .av-item[aria-selected='true'] .av-id small { color: var(--muted); }
   .av-md .fiches { flex: 1; min-width: 0; }
   .av-md .fiche { background: none; border: 0; padding: 0 !important; border-radius: 0; }
   .av-md .fiche > header { display: none; }
@@ -1399,7 +1409,7 @@ const outilsAdmin = [
   .av-md .pilote { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
   @media (orientation: landscape) and (min-width: 1000px) {
     .av-md { flex-direction: row; align-items: flex-start; gap: 16px; }
-    .av-liste { flex-direction: column; width: 240px; flex: none; overflow: visible; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; gap: 2px; position: sticky; top: calc(66px + env(safe-area-inset-top, 0px)); }
+    .av-liste { margin: 0; flex-direction: column; width: 240px; flex: none; overflow: visible; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; gap: 2px; position: sticky; top: calc(66px + env(safe-area-inset-top, 0px)); }
     .av-item { border: 0; padding: 10px 12px; border-radius: 10px; }
     .av-item .av-id { flex: 1; }
   }
