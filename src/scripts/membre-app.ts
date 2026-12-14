@@ -253,7 +253,8 @@ const ILE_H = 62; // hauteur d'une ligne (deux lignes de texte, version B du 14/
 const ROUGE = '#ff5a4f', ORANGE = '#ffb21f', VERT = '#3ecf7a';
 const hParis = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
 const jParis = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
-const dureeIle = (ms: number) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+// Durées au format hh:mm comme ailleurs dans l'appli (« dans 05:00 », « reste 00:45 », demande d'Hugo 14/12)
+const dureeIle = (ms: number) => { const m = Math.max(0, Math.round(ms / 60000)); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const echap = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 function ileLignes(): IleLigne[] {
