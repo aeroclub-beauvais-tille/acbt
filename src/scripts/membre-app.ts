@@ -73,7 +73,7 @@ export async function seDeconnecter() {
   // Documents gardés hors ligne par choix : effacés aussi (l'appareil est peut-être prêté)
   try { localStorage.removeItem('acbt-hors-ligne'); await caches.delete('acbt-membre-choisis'); } catch { /* rien à effacer */ }
   try { await fetch(url('/api/deconnexion'), { method: 'POST', credentials: 'same-origin' }); } catch { /* maquette */ }
-  location.href = url('/membre/connexion/');
+  location.replace(url('/membre/connexion/'));
 }
 
 /**

@@ -42,12 +42,20 @@ if (!src) {
 
 // Copie déjà présente : sur Cloudflare, ses appels serveur passent par les fonctions de ce site.
 function adapterCopie() {
+  for (const f of ['index.html', 'archives.html', 'documentation.html']) {
+    const chemin = join(CIBLE, f);
+    if (existsSync(chemin)) writeFileSync(chemin, navAppli(readFileSync(chemin, 'utf8')));
+  }
   if (SERVEUR === ANCIEN_SERVEUR) return;
   for (const f of ['index.html', 'archives.html']) {
     const chemin = join(CIBLE, f);
     if (existsSync(chemin)) writeFileSync(chemin, readFileSync(chemin, 'utf8').split(ANCIEN_SERVEUR + '/openaip').join(SERVEUR + '/openaip'));
   }
 }
+
+// Appli installée sur iPhone : passer d'une page à l'autre sans empiler l'historique (flou d'iOS 26), comme dans l'espace membres
+const NAV = '<script src="/membre/nav-appli.js"></script>';
+function navAppli(html) { return html.includes(NAV) ? html : html.replace('</head>', NAV + '\n</head>'); }
 
 const lire = (f) => readFileSync(join(src, f), 'utf8');
 
@@ -107,9 +115,9 @@ try {
 
   rmSync(CIBLE, { recursive: true, force: true });
   mkdirSync(CIBLE, { recursive: true });
-  writeFileSync(join(CIBLE, 'index.html'), index);
-  writeFileSync(join(CIBLE, 'documentation.html'), doc);
-  writeFileSync(join(CIBLE, 'archives.html'), archives);
+  writeFileSync(join(CIBLE, 'index.html'), navAppli(index));
+  writeFileSync(join(CIBLE, 'documentation.html'), navAppli(doc));
+  writeFileSync(join(CIBLE, 'archives.html'), navAppli(archives));
   for (const d of ['fonts', 'icons']) if (existsSync(join(src, d))) cpSync(join(src, d), join(CIBLE, d), { recursive: true });
   console.log('[perfs] appli Performances intégrée dans', CIBLE);
 } catch (e) {

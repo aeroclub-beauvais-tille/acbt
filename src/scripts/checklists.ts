@@ -483,7 +483,10 @@ export function demarrer() {
       case 'fermer': {
         try {
           const r = document.referrer ? new URL(document.referrer) : null;
-          if (r && r.origin === location.origin && r.pathname.includes('/membre/') && history.length > 1) { history.back(); return; }
+          // Appli iPhone : les pages se remplacent (flou d'iOS 26, voir nav-appli.js), pas de retour arrière
+          const ios = (navigator as unknown as { standalone?: boolean }).standalone === true;
+          if (!ios && r && r.origin === location.origin && r.pathname.includes('/membre/') && history.length > 1) { history.back(); return; }
+          if (ios) { location.replace(D.retour); return; }
         } catch { /* */ }
         location.href = D.retour; return;
       }
