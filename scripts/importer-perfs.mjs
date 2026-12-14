@@ -113,7 +113,9 @@ try {
   index = remplacer(index, '`/openaip?', '`' + SERVEUR + '/openaip?', 'index.html');
   index = remplacer(index, "'/api/fiches'", `'${ARCHIVE}/api/fiches'`, 'index.html');
   // Bandeau identique à l'espace membre : comme là-bas, toucher le logo et le titre ramène à l'espace membres (onglet Préparer).
-  index = remplacer(index, '<div class="brand-wrap">', '<a class="brand-wrap" href="../#preparer" aria-label="Retour à l\'espace membres">', 'index.html');
+  // Flèche ‹ devant le logo, comme dans le bandeau des autres pages de l'appli (BarreMembre)
+  index = remplacer(index, '<div class="brand-wrap">', RETOUR + '<a class="brand-wrap" href="../#preparer" aria-label="Retour à l\'espace membres">', 'index.html');
+  index = index.replace('</head>', '<style>.topbar .topbar-in .perfs-retour{width:22px;margin:0 4px 0 -6px}.topbar .topbar-in .perfs-retour svg{width:22px;height:22px;stroke-width:2.4}</style>\n</head>');
   index = remplacer(index, '</h1></div>', '</h1></a>', 'index.html');
 
   let doc = lire('documentation.html').split('href="/icons/').join('href="icons/');
