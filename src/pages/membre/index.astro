@@ -153,7 +153,8 @@ const outilsAdmin = [
       </template>
 
       <!-- Météo sur une seule page (choix du club, 25/11) : frise du soleil sur toute la largeur, comme la TV ;
-           à gauche vent et pistes puis qualité du ciel, à droite METAR, TAF et METAR voisins (une colonne sur téléphone).
+           à gauche vent et pistes, à droite METAR, TAF ; METAR voisins et couleurs du ciel vont dans la colonne la plus courte
+           (equilibrerMeteo, tablette et PC) ; une colonne sur téléphone.
            Les vents en altitude restent uniquement sur le tableau de bord TV (choix d'Hugo, 09/12). -->
       <div class="soleil" id="soleil" aria-label="Soleil à LFOB, heures locales">
           <div class="sol-frise" aria-hidden="true">
@@ -430,7 +431,7 @@ const outilsAdmin = [
 
 <script>
   import { demander, informer, montrerLien } from '../../scripts/fenetre';
-  import { enregistrer, boutonInstaller, seDeconnecter, badges, documentsDeposes, maa, maaEnLigne, onglets, signalement, theme, avions, soleil, flotte, notam, vent, aero, ciel } from '../../scripts/membre-app';
+  import { enregistrer, boutonInstaller, seDeconnecter, badges, documentsDeposes, maa, maaEnLigne, onglets, signalement, theme, avions, soleil, flotte, notam, vent, aero, ciel, equilibrerMeteo } from '../../scripts/membre-app';
   enregistrer();
   theme(document.getElementById('btn-theme'));
   const montrer = onglets();
@@ -446,6 +447,7 @@ const outilsAdmin = [
   vent();
   aero();
   ciel();
+  equilibrerMeteo();
   setInterval(maaEnLigne, 5 * 60_000); // nouveaux MAA reçus par mail
   setInterval(maa, 60_000); // le MAA peut commencer ou se terminer pendant la consultation
   signalement();
@@ -973,7 +975,7 @@ const outilsAdmin = [
   /* Téléphone : une colonne, Vent et pistes, puis METAR, TAF, voisins, et la qualité du ciel en fin de page */
   @media (max-width: 759px) {
     .vue-meteo .col-g, .vue-meteo .col-d { display: contents; }
-    .bloc-vent { order: 1; } .vue-meteo .col-d > :global(*) { order: 3; } .bloc-ciel { order: 4; }
+    .bloc-vent { order: 1; } .vue-meteo .col-d > :global(*) { order: 3; } .bloc-voisins { order: 4; } .bloc-ciel { order: 5; }
   }
   @media (min-width: 760px) {
     .vue-terrain { flex-direction: row; align-items: flex-start; gap: 14px; }
