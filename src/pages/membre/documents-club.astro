@@ -326,15 +326,16 @@ const base = baseClub(docs, (d) => (d.fichier ? asset(d.fichier) : d.lien || '')
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
   .corps { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
   .gauche { display: grid; gap: 14px; align-content: start; min-width: 0; }
-  .rubs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
-  .rubs :global(li) { display: flex; align-items: center; gap: 6px; }
-  .rubs :global(input) { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
+  .rubs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; container-type: inline-size; }
+  .rubs :global(li) { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .rubs :global(input) { flex: 1 1 0; width: 0; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
   .rubs :global(.r-nb) { flex: none; font-size: .74rem; color: var(--muted); font-weight: 700; min-width: 44px; text-align: right; }
   .rubs :global(button) { flex: none; height: 42px; min-width: 42px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .8rem; border-radius: 8px; padding: 0 10px; cursor: pointer; }
   .rubs :global(button svg) { width: 18px; height: 18px; }
   .rubs :global(button:disabled) { opacity: .4; cursor: default; }
   .rubs :global(.b-suppr) { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad); }
-  @media (max-width: 560px) { .rubs :global(li) { flex-wrap: wrap; } .rubs :global(input) { flex-basis: 100%; } .rubs :global(.r-nb) { margin-right: auto; text-align: left; } }
+  /* Selon la largeur réelle du bloc (colonne étroite sur iPad/PC) : nom sur sa ligne, boutons dessous */
+  @container (max-width: 400px) { .rubs :global(li) { flex-wrap: wrap; } .rubs :global(input) { flex-basis: 100%; width: 100%; } .rubs :global(.r-nb) { margin-right: auto; text-align: left; } }
   .ajout-rub { display: flex; gap: 8px; margin-top: 12px; }
   .ajout-rub input { flex: 1; min-width: 0; }
   .ajout-rub button { flex: none; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-text); font: inherit; font-weight: 800; border-radius: 10px; padding: 0 16px; cursor: pointer; }
