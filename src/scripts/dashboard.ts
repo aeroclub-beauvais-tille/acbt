@@ -1,5 +1,6 @@
 // Tableau de bord TV du club : quatre écrans en alternance (Accueil, Réservations, Météo, Radar et satellite).
 // La scène est dessinée en 1920 × 1080 puis mise à l'échelle de l'écran. Données : /dashboard/api/donnees (chaque minute).
+import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/simulation-alertes';
 import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
 import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
@@ -1011,7 +1012,8 @@ async function charger() {
     aromeLance = true;
     D = garderDernieres(d);
     derniere = Date.now();
-    memoriser();
+    if (simulation) { D = { ...D, maa: maaSimules(), lvp: lvpSimule() }; etiquetteSimulation(); } // ?simulation : alertes fictives
+    else memoriser();
     if (premier) arome();
     await lireObs();
     $('etat').classList.remove('ko');
