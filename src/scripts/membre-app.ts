@@ -248,7 +248,8 @@ function majRien() {
 let lvpEtat: { type: string; depuis: Date | null } | null = null;
 let ileRang = 0;
 let ileMinuterie: number | undefined;
-type IleLigne = { lg?: string; t: string; q: string; cd: string; c: string; on: boolean; p: number; href?: string; vers?: string };
+type IleLigne = { lg?: string; n?: string; t: string; q: string; cd: string; c: string; on: boolean; p: number; href?: string; vers?: string };
+const ILE_H = 62; // hauteur d'une ligne (deux lignes de texte, version B du 14/12)
 const ROUGE = '#ff5a4f', ORANGE = '#ffb21f', VERT = '#3ecf7a';
 const hParis = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
 const jParis = (d: Date) => d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Paris' });
@@ -258,37 +259,41 @@ const echap = (x: string) => x.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': 
 function ileLignes(): IleLigne[] {
   const now = Date.now();
   const l: IleLigne[] = [];
-  if (lvpEtat) l.push({ lg: lvpEtat.type === 'Pré-LVP' ? 'PRÉ-LVP' : 'LVP', t: 'Faible visibilité', q: lvpEtat.depuis ? `depuis ${hParis(lvpEtat.depuis)}` : 'activées', cd: lvpEtat.depuis ? dureeIle(now - +lvpEtat.depuis) : '', c: ROUGE, on: true, p: 0 });
+  if (lvpEtat) l.push({ lg: lvpEtat.type === 'Pré-LVP' ? 'PRÉ' : 'LVP', t: 'Faible visibilité', q: lvpEtat.depuis ? `En cours depuis ${hParis(lvpEtat.depuis)}` : 'Activées', cd: lvpEtat.depuis ? `depuis ${dureeIle(now - +lvpEtat.depuis)}` : '', c: ROUGE, on: true, p: 0 });
   const maas = [...document.querySelectorAll<HTMLAnchorElement>('#maa-zone .maa-banniere')].filter((el) => !el.hidden && (el.dataset.etat === 'en-cours' || el.dataset.etat === 'a-venir'));
   maas.sort((a, b) => Date.parse(a.dataset.debut || '') - Date.parse(b.dataset.debut || ''));
   for (const el of maas) {
     const d = new Date(el.dataset.debut || ''), f = new Date(el.dataset.fin || '');
-    const motif = el.title ? `${el.title} ` : '';
+    const motif = el.title ? `${el.title} · ` : '';
     const jour = (x: Date) => (+x - now < 20 * 3600e3 ? '' : `le ${jParis(x)} `); // la date seulement si c'est loin
-    if (el.dataset.etat === 'en-cours') l.push({ t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}→ ${jour(f)}${hParis(f)}`, cd: `reste ${dureeIle(+f - now)}`, c: ROUGE, on: true, p: Math.min(100, Math.max(0, ((now - +d) / (+f - +d)) * 100)), href: el.href });
-    else l.push({ t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}dès ${jour(d)}${hParis(d)}`, cd: `dans ${dureeIle(+d - now)}`, c: ORANGE, on: false, p: 0, href: el.href });
+    if (el.dataset.etat === 'en-cours') l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}fin ${jour(f)}${hParis(f)}`, cd: `reste ${dureeIle(+f - now)}`, c: ROUGE, on: true, p: Math.min(100, Math.max(0, ((now - +d) / (+f - +d)) * 100)), href: el.href });
+    else l.push({ n: el.dataset.numero, t: `MAA n°${el.dataset.numero || '—'}`, q: `${motif}début ${jour(d)}${hParis(d)}`, cd: `dans ${dureeIle(+d - now)}`, c: ORANGE, on: false, p: 0, href: el.href });
   }
-  if (snowActif) l.push({ t: 'SNOWTAM', q: 'état des pistes publié', cd: '', c: ROUGE, on: true, p: 0, vers: 'notam' });
-  if (l.length && !maas.length && !snowActif) l.push({ t: hiver() ? 'Aucun MAA ni SNOWTAM' : 'Aucun MAA', q: 'en cours ou à venir', cd: '', c: VERT, on: false, p: 0 });
+  if (snowActif) l.push({ lg: 'SN', t: 'SNOWTAM', q: 'État des pistes publié', cd: '', c: ROUGE, on: true, p: 0, vers: 'notam' });
+  if (l.length && !maas.length && !snowActif) l.push({ t: hiver() ? 'Aucun MAA ni SNOWTAM' : 'Aucun MAA', q: 'En cours ou à venir', cd: '', c: VERT, on: false, p: 0 });
   return l;
 }
 
+const COCHE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function ileHtml(a: IleLigne, liste: boolean, rang = '') {
-  const tete = a.lg ? `<span class="lg">${a.lg}</span>` : `<span class="ile-pt${a.on ? ' on' : ''}"></span>`;
-  const corps = `${tete}<b>${echap(a.t)}</b><span class="q">${echap(a.q)}</span>${rang ? `<span class="ile-nb">${rang}</span>` : ''}<span class="cd">${a.cd}</span>`;
-  if (liste && a.href) return `<a class="ile-l" style="--c:${a.c}" href="${echap(a.href)}" target="_blank" rel="noopener">${corps}<span class="ile-pdf">PDF ↗</span></a>`;
-  if (liste && a.vers) return `<a class="ile-l" style="--c:${a.c}" href="#${a.vers}">${corps}<span class="ile-pdf">NOTAM ›</span></a>`;
-  return `<div class="ile-l" style="--c:${a.c}">${corps}</div>`;
+  const k = a.c === ORANGE ? ' o' : a.c === VERT ? ' v' : '';
+  const tete = a.c === VERT ? `<span class="ile-tete">${COCHE}</span>`
+    : `<span class="ile-tete${a.lg ? ' lg' : ''}${a.on ? ' on' : ''}">${echap(a.lg || a.n || '!')}</span>`;
+  // Dans la liste ouverte, le bouton PDF / NOTAM se place à côté du titre : le motif garde toute la 2e ligne
+  const lien = liste && a.href ? '<span class="ile-pdf">PDF ↗</span>' : liste && a.vers ? '<span class="ile-pdf">NOTAM ›</span>' : '';
+  const corps = `${a.p ? `<i class="ile-remp" style="width:${a.p.toFixed(1)}%"></i>` : ''}${tete}<span class="ile-h"><b>${echap(a.t)}</b>${rang ? `<span class="ile-nb">${rang}</span>` : ''}${lien}</span><span class="cd">${a.cd}</span><span class="q">${echap(a.q)}</span>`;
+  if (liste && a.href) return `<a class="ile-l${k}" href="${echap(a.href)}" target="_blank" rel="noopener">${corps}</a>`;
+  if (liste && a.vers) return `<a class="ile-l${k}" href="#${a.vers}">${corps}</a>`;
+  return `<div class="ile-l${k}">${corps}</div>`;
 }
 
 function ileMontre() {
   const l = ileLignes();
-  const pile = document.getElementById('ile-pile'), prog = document.getElementById('ile-prog');
-  if (!pile || !prog || !l.length) return;
+  const pile = document.getElementById('ile-pile'), ile = document.getElementById('ile');
+  if (!pile || !ile || !l.length) return;
   if (ileRang >= l.length) ileRang = 0;
-  pile.style.transform = `translateY(${-44 * ileRang}px)`;
-  prog.style.width = `${l[ileRang].p}%`;
-  prog.style.backgroundColor = l[ileRang].c;
+  pile.style.transform = `translateY(${-ILE_H * ileRang}px)`;
+  ile.style.setProperty('--ombre', l[ileRang].c);
 }
 
 function ileMaj() {
@@ -301,7 +306,7 @@ function ileMaj() {
   if (!l.length) { clearInterval(ileMinuterie); ileMinuterie = undefined; return; }
   pile.innerHTML = l.map((a, i) => ileHtml(a, false, l.length > 1 ? `${i + 1}/${l.length}` : '')).join('');
   liste.innerHTML = l.slice(1).map((a) => ileHtml(a, true)).join(''); // la 1re reste affichée en haut à l'ouverture
-  if (ile.classList.contains('ouvert')) ile.style.height = `${44 + liste.offsetHeight}px`;
+  if (ile.classList.contains('ouvert')) ile.style.height = `${ILE_H + liste.offsetHeight}px`;
   ileMontre();
   if (!ileMinuterie && l.length > 1) ileMinuterie = window.setInterval(() => {
     if (ile.classList.contains('ouvert') || document.hidden) return;
@@ -315,7 +320,7 @@ function ileMaj() {
       const o = !ile.classList.contains('ouvert');
       ile.classList.toggle('ouvert', o);
       ile.setAttribute('aria-expanded', String(o));
-      ile.style.height = o ? `${44 + liste.offsetHeight}px` : '44px';
+      ile.style.height = o ? `${ILE_H + liste.offsetHeight}px` : `${ILE_H}px`;
       if (o) { ileRang = 0; ileMontre(); }
     };
     ile.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) return; bascule(); });

@@ -109,7 +109,7 @@ const outilsAdmin = [
       <!-- Pastille d'alertes (idée A d'Hugo, 12/12) : une ligne qui passe d'une alerte à l'autre, s'ouvre en liste au toucher.
            Remplace les bandeaux ci-dessous dès qu'il y a LVP, MAA ou SNOWTAM ; ceux-ci restent la source des données. -->
       <div class="ile" id="ile" role="button" tabindex="0" aria-expanded="false" aria-label="Alertes en cours, toucher pour le détail" hidden>
-        <div class="ile-fen"><div class="ile-pile" id="ile-pile"></div><i class="ile-prog" id="ile-prog"></i></div>
+        <div class="ile-fen"><div class="ile-pile" id="ile-pile"></div></div>
         <div class="ile-liste" id="ile-liste"></div>
       </div>
       <div class="alertes-haut">
@@ -1592,30 +1592,38 @@ const outilsAdmin = [
   /* Téléphone seulement (Hugo) : sur tablette et PC, les bandeaux habituels restent */
   @media (max-width: 759px) { #accueil.avec-ile .alertes-haut, #accueil.avec-ile #snow-alerte, #accueil.avec-ile #maa-rien { display: none !important; } }
   @media (min-width: 760px) { .ile { display: none !important; } }
-  .ile { position: relative; margin: 0 0 12px; background: #0e1a33; color: #fff; border-radius: 22px; overflow: hidden; cursor: pointer; height: 44px;
-    transition: height .45s cubic-bezier(.3,1.25,.5,1); box-shadow: 0 8px 20px rgba(10,20,50,.22); -webkit-tap-highlight-color: transparent; }
+  /* Version B choisie par Hugo (14/12) : chaque alerte a la couleur de son état (rouge en cours, orange à venir,
+     vert « aucun MAA »), sur deux lignes pour lire le motif en entier ; l'avancée du MAA remplit la ligne. */
+  .ile { position: relative; margin: 0 0 12px; color: #fff; border-radius: 18px; overflow: hidden; cursor: pointer; height: 62px;
+    transition: height .45s cubic-bezier(.3,1.25,.5,1), box-shadow .5s; box-shadow: 0 8px 20px -6px var(--ombre, rgba(10,20,50,.35)); -webkit-tap-highlight-color: transparent; }
   .ile[hidden] { display: none; }
   .ile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  :root[data-theme='dark'] .ile { background: #1c2a4d; box-shadow: 0 0 0 1px #2a3a63; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .ile { background: #1c2a4d; box-shadow: 0 0 0 1px #2a3a63; } }
-  .ile-fen { height: 44px; overflow: hidden; position: relative; }
+  .ile-fen { height: 62px; overflow: hidden; position: relative; }
   .ile-pile { transition: transform .55s cubic-bezier(.5,0,.2,1); }
-  .ile-l { height: 44px; display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: .9rem; white-space: nowrap; color: inherit; text-decoration: none; }
-  .ile-l b { font-weight: 800; flex: none; }
-  .ile-l .q { opacity: .72; font-weight: 600; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .ile-l .cd { margin-left: auto; flex: none; font-family: var(--mono); font-weight: 700; font-size: .82rem; color: var(--c); }
-  .ile-l .lg { flex: none; font-weight: 900; font-size: .66rem; letter-spacing: .03em; line-height: 1; padding: 3px 5px; border-radius: 5px; background: var(--c); color: #0e1a33; }
-  .ile-pt { width: 9px; height: 9px; border-radius: 50%; background: var(--c); flex: none; position: relative; }
-  .ile-pt.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--c); animation: ile-ping 1.6s ease-out infinite; }
-  @keyframes ile-ping { from { transform: scale(1); opacity: .8; } to { transform: scale(3.2); opacity: 0; } }
-  .ile-prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; opacity: .9; transition: width .6s, background-color .4s; }
-  .ile-nb { flex: none; font-size: .7rem; font-weight: 800; background: rgba(255,255,255,.14); padding: 2px 7px; border-radius: 99px; }
-  @media (max-width: 600px) { .ile-nb { display: none; } } /* téléphone : place gardée pour le texte */
-  .ile-pdf { flex: none; font-size: .7rem; font-weight: 800; background: rgba(255,255,255,.16); padding: 3px 7px; border-radius: 6px; margin-left: 2px; }
-  .ile-liste { padding: 0 0 6px; }
-  .ile-liste .ile-l { height: 40px; opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; border-top: 1px solid rgba(255,255,255,.08); }
+  .ile-l { --f: #d93a30; --t: #fff; position: relative; height: 62px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto;
+    column-gap: 10px; row-gap: 2px; align-content: center; padding: 0 14px; background: var(--f); color: var(--t); text-decoration: none; overflow: hidden; }
+  .ile-l.o { --f: #f0a419; --t: #2a1800; }
+  .ile-l.v { --f: #1f9d55; }
+  :root[data-theme='dark'] .ile-l { --f: #c7352c; } :root[data-theme='dark'] .ile-l.o { --f: #d38f0e; } :root[data-theme='dark'] .ile-l.v { --f: #188a49; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .ile-l { --f: #c7352c; } :root:not([data-theme='light']) .ile-l.o { --f: #d38f0e; } :root:not([data-theme='light']) .ile-l.v { --f: #188a49; } }
+  .ile-l > * { position: relative; }
+  .ile-l > .ile-remp { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.2)); border-right: 2px solid rgba(255,255,255,.45); }
+  .ile-tete { grid-row: 1 / 3; align-self: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.22); display: grid; place-items: center; font-weight: 900; font-size: .95rem; line-height: 1; }
+  .ile-tete.lg { font-size: .66rem; letter-spacing: .02em; }
+  .ile-tete.on { animation: ile-souffle 2s ease-in-out infinite; }
+  @keyframes ile-souffle { 50% { box-shadow: 0 0 0 5px rgba(255,255,255,.18); } }
+  .ile-l.o .ile-tete { background: rgba(0,0,0,.12); }
+  .ile-tete svg { width: 17px; height: 17px; }
+  .ile-h { display: flex; align-items: baseline; gap: 7px; min-width: 0; white-space: nowrap; }
+  .ile-h b { font-weight: 800; font-size: .97rem; overflow: hidden; text-overflow: ellipsis; }
+  .ile-nb { flex: none; font-size: .7rem; font-weight: 800; opacity: .7; }
+  .ile-l .cd { align-self: baseline; font-family: var(--mono); font-weight: 700; font-size: .84rem; text-align: right; white-space: nowrap; }
+  .ile-l .q { grid-column: 2 / 4; font-size: .88rem; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ile-pdf { flex: none; align-self: center; font-size: .66rem; font-weight: 800; line-height: 1; background: rgba(255,255,255,.22); padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
+  .ile-l.o .ile-pdf { background: rgba(0,0,0,.12); }
+  .ile-liste { padding: 0; }
+  .ile-liste .ile-l { opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; border-top: 1px solid rgba(0,0,0,.18); }
   .ile.ouvert .ile-liste .ile-l { opacity: 1; transform: none; }
   .ile.ouvert .ile-liste .ile-l:nth-child(2) { transition-delay: .05s; } .ile.ouvert .ile-liste .ile-l:nth-child(3) { transition-delay: .1s; } .ile.ouvert .ile-liste .ile-l:nth-child(n+4) { transition-delay: .15s; }
-  .ile.ouvert .ile-prog { opacity: 0; }
-  @media (prefers-reduced-motion: reduce) { .ile, .ile-pile, .ile-liste .ile-l, .ile-prog { transition: none; } .ile-pt.on::after { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ile, .ile-pile, .ile-liste .ile-l { transition: none; } .ile-tete.on { animation: none; } }
 </style>
