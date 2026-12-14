@@ -1290,3 +1290,42 @@ export function ciel() {
   charger();
   setInterval(() => { if (!document.hidden) charger(); }, 30 * 60_000);
 }
+
+// Onglet Météo, tablette et PC (2 colonnes) : « METAR voisins » et « Couleurs du ciel » vont chacun dans la colonne
+// qui donne la page la moins haute (comme grandEcran de Perfs). On essaie les 4 placements possibles et on garde
+// le plus court ; à égalité, la place d'origine (colonne de droite). Téléphone (1 colonne) : place d'origine.
+export function equilibrerMeteo(): void {
+  const g = document.querySelector<HTMLElement>('#vue-terrain .col-g');
+  const d = document.querySelector<HTMLElement>('#vue-terrain .col-d');
+  const cartes = [document.querySelector<HTMLElement>('.bloc-voisins'), document.querySelector<HTMLElement>('.bloc-ciel')]
+    .filter((c): c is HTMLElement => !!c);
+  if (!g || !d || !cartes.length) return;
+  const placer = (choix: number[]) => cartes.forEach((c, i) => {
+    const col = choix[i] ? g : d;
+    if (c.parentElement !== col || col.lastElementChild !== c) col.appendChild(c);
+  });
+  const hauteur = (col: HTMLElement) => Math.max(0, ...[...col.children].map((e) => e.getBoundingClientRect().bottom));
+  let attente = 0;
+  const calculer = () => {
+    attente = 0;
+    const deuxColonnes = matchMedia('(min-width: 760px)').matches;
+    if (!deuxColonnes) { placer(cartes.map(() => 0)); return; }
+    if (!g.offsetParent) return; // onglet masqué : on recalculera à l'affichage
+    const actuel = cartes.map((c) => (c.parentElement === g ? 1 : 0));
+    let meilleur: number[] = actuel, min = Infinity;
+    for (let n = 0; n < 1 << cartes.length; n++) {
+      const choix = cartes.map((_, i) => (n >> i) & 1);
+      placer(choix);
+      const h = Math.max(hauteur(g), hauteur(d));
+      if (h < min - 2) { min = h; meilleur = choix; }
+    }
+    placer(meilleur);
+  };
+  const plusTard = () => { if (!attente) attente = requestAnimationFrame(calculer); };
+  const ro = new ResizeObserver(plusTard);
+  // Le contenu change (TAF chargé, ciel déplié…) : on observe l'intérieur des cartes, pas les colonnes
+  document.querySelectorAll<HTMLElement>('#vue-terrain .bloc-vent, #vue-terrain .carte-lfob, #voisins, #ciel').forEach((e) => ro.observe(e));
+  ro.observe(document.getElementById('vue-terrain')!);
+  addEventListener('resize', plusTard);
+  plusTard();
+}
