@@ -426,6 +426,7 @@ export function onglets() {
   let courant = '';
   // pousser : le changement d'onglet entre dans l'historique, la flèche ou le bouton retour du
   // téléphone ramènent donc à l'onglet d'avant (et non toujours au premier).
+  const iosAppli = (navigator as unknown as { standalone?: boolean }).standalone === true;
   const montrer = (id: string, defiler = true, pousser = defiler) => {
     id = id.split('/')[0]; // « compte/infos » : une rubrique de l'onglet Compte
     if (id === 'admin') id = 'compte'; // l'ancien onglet Admin est rangé dans Compte
@@ -441,7 +442,11 @@ export function onglets() {
     // faisait descendre la page jusqu'à la section (l'appli s'ouvrait au milieu, sous le 1er MAA).
     if (defiler) {
       try {
-        if (pousser && courant && courant !== id) history.pushState(null, '', '#' + id);
+        // Appli installée sur iPhone : on ne touche pas l'adresse. Avec iOS 26, chaque changement d'adresse
+        // (pushState / replaceState) fait réapparaître le dégradé flou sous la barre d'état jusqu'à la fermeture.
+        // (sauf pour sortir d'une rubrique du Compte, « #compte/infos », sinon elle resterait ouverte)
+        if (iosAppli) { if (location.hash.includes('/')) history.replaceState(null, '', location.pathname + location.search); }
+        else if (pousser && courant && courant !== id) history.pushState(null, '', '#' + id);
         else if (pousser || location.hash.slice(1).split('/')[0] !== id) history.replaceState(null, '', '#' + id);
       } catch { /* navigation privée */ }
       scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
