@@ -63,7 +63,8 @@ export const rendreVoisinsBruts = (l: Voisin[]) => l.map((v) => {
   let svfr = '';
   if (CTR_SVFR.has(id)) {
     const lm = lignes(raw);
-    svfr = vfrSpecial(lm[0]) ? pastilleVfrSpecial('svfr') : lm.slice(1).some((x) => vfrLigne(x)) ? pastilleVfrSpecial('svfr', true) : '';
+    // Voisins : seulement « VFR spécial » sur l'observation, jamais « Possible » (Hugo, 2026-12-15)
+    svfr = vfrSpecial(lm[0]) ? pastilleVfrSpecial('svfr') : '';
   }
   // Badge MIL avant la pastille de catégorie (Hugo)
   const avant = MILITAIRES.has(id) ? '<span class="mil">MIL</span>' : '';
