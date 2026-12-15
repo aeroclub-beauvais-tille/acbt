@@ -937,7 +937,7 @@ const outilsAdmin = [
   :global(.secs) { display: grid; gap: 16px; }
   :global(.sec .lb) { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; min-height: 22px; }
   :global(.sec .lbt) { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
-  :global(.sec .lb .nm) { font-size: .78rem; font-weight: 700; color: var(--muted); }
+  :global(.sec .lb .nm) { font-size: .78rem; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   :global(.carte-voisins .sec .lbt) { font-family: var(--mono); font-size: .92rem; letter-spacing: 0; color: var(--ink); }
   :global(.sec .pp) { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   :global(.sec .vieux) { font-size: .7rem; font-weight: 700; color: var(--bad); }
