@@ -14,7 +14,7 @@
     },
     {
       "titre": "Décollage",
-      "texte": "Installé à bord d'un de nos Robin, vous survolez Beauvais et ses environs. En vol d'initiation, c'est vous qui pilotez."
+      "texte": "Installé à bord d'un de nos Robin, vous découvrez pendant 20 minutes les alentours de l'aéroclub. En vol d'initiation, c'est vous qui pilotez."
     },
     {
       "titre": "Retour au sol",
@@ -32,7 +32,7 @@
     },
     {
       "question": "Comment régler le vol ?",
-      "reponse": "Par virement (classique ou Wero), par chèque ou en espèces. La carte bancaire et les chèques ANCV ne sont pas acceptés."
+      "reponse": "Par virement (classique ou Wero), par chèque, en chèques-vacances ANCV papier ou en espèces. La carte bancaire n'est pas acceptée."
     },
     {
       "question": "Où faut-il se présenter ?",
