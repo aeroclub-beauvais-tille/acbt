@@ -86,11 +86,61 @@ function carte(n: Partial<Notif>, ref = '', grand = false) {
     + val + (n.auteur ? `<small class="nb-signe">${esc(n.auteur)}</small>` : '') + voir + '</div>';
 }
 
+/**
+ * Service worker « appli » (portée /membre/), celui qui reçoit les notifications.
+ * Android range les notifications dans l'appli installée (son nom et son logo, et non « Chrome »)
+ * seulement si leur service worker a la même portée que l'appli : /membre/ (voir manifest.webmanifest).
+ * Le service worker de la racine reste à côté, pour ouvrir les documents gardés hors ligne (/uploads/membre/).
+ */
+export async function regAppli(): Promise<ServiceWorkerRegistration> {
+  const sw = navigator.serviceWorker;
+  const portee = new URL(url('/membre/'), location.href).href;
+  let reg = await sw.getRegistration(url('/membre/'));
+  if (!reg || reg.scope !== portee) reg = await sw.register(url('/sw-membre.js'), { scope: url('/membre/'), updateViaCache: 'none' });
+  // S'abonner demande un service worker actif : on attend la fin de son installation
+  if (!reg.active) {
+    const w = reg.installing || reg.waiting;
+    if (w) await new Promise<void>((ok) => {
+      const fini = () => { if (w.state === 'activated' || w.state === 'redundant') ok(); };
+      w.addEventListener('statechange', fini);
+      fini();
+      setTimeout(ok, 15000);
+    });
+  }
+  return reg;
+}
+
+/**
+ * Téléphones abonnés avant ce changement : l'abonnement tenu par le service worker de la racine
+ * est remplacé une fois par un abonnement de l'appli (mêmes choix), puis l'ancien est supprimé.
+ */
+async function migrerAbonnement() {
+  const racine = new URL(url('/'), location.href).href;
+  const vieille = (await navigator.serviceWorker.getRegistrations()).find((r) => r.scope === racine);
+  const ancien = await vieille?.pushManager.getSubscription();
+  if (!ancien) return;
+  let suivi = false;
+  try { suivi = localStorage.getItem('acbt-notif-club') === ancien.endpoint; } catch { /* privé */ }
+  if (suivi && Notification.permission === 'granted') {
+    const reg = await regAppli();
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { cle } = await (await fetch(ABO, { credentials: 'same-origin', cache: 'no-store' })).json();
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(cle) });
+    }
+    const r = await poster({ abonnement: sub.toJSON(), sujets: choixLocaux() });
+    if (!r.ok) return; // on réessaiera au prochain lancement
+    try { localStorage.setItem('acbt-notif-club', sub.endpoint); } catch { /* privé */ }
+  }
+  await fetch(ABO, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: ancien.endpoint }) }).catch(() => {});
+  await ancien.unsubscribe().catch(() => {});
+}
+
 async function abonnement() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
   // Tout premier lancement : le service worker peut être encore en cours d'installation, on l'attend un peu
-  const reg = (await navigator.serviceWorker.getRegistration(url('/')))
-    || (await Promise.race([navigator.serviceWorker.ready, new Promise<undefined>((r) => setTimeout(() => r(undefined), 5000))]));
+  await migrerAbonnement().catch(() => {});
+  const reg = await Promise.race([regAppli(), new Promise<undefined>((r) => setTimeout(() => r(undefined), 5000))]);
   return reg ? { reg, sub: await reg.pushManager.getSubscription() } : null;
 }
 
@@ -159,7 +209,7 @@ async function cloche(bouton: HTMLButtonElement) {
     const presentes = new Set(notifs.map((n) => n.ref));
     const absente = (r: string) => notifs.length > 0 && r.startsWith('n') && !presentes.has(r);
     try {
-      const reg = await navigator.serviceWorker?.getRegistration(url('/'));
+      const reg = 'serviceWorker' in navigator ? await regAppli() : undefined;
       for (const n of (await reg?.getNotifications()) || []) {
         const r = (String(n.data?.lien || '').match(/[?&]notif=([mn]\d+)/) || [])[1];
         if (r && (finies.has(r) || absente(r))) n.close();
@@ -191,7 +241,7 @@ async function cloche(bouton: HTMLButtonElement) {
     if (notifs[0]) try { localStorage.setItem(EFFACE, notifs[0].date); localStorage.setItem(VU, notifs[0].date); } catch { /* privé */ }
     afficher();
     try {
-      const reg = await navigator.serviceWorker?.getRegistration(url('/'));
+      const reg = 'serviceWorker' in navigator ? await regAppli() : undefined;
       (await reg?.getNotifications())?.forEach((n) => n.close());
       (navigator as Navigator & { clearAppBadge?: () => Promise<void> }).clearAppBadge?.().catch(() => {});
     } catch { /* rien à retirer */ }
@@ -271,7 +321,7 @@ async function cloche(bouton: HTMLButtonElement) {
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   const desactiver = async () => {
-    const reg = (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready);
+    const reg = await regAppli();
     const sub = await reg.pushManager.getSubscription();
     if (sub) await fetch(ABO, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
     try { localStorage.removeItem('acbt-notif-club'); } catch { /* privé */ }
@@ -296,7 +346,7 @@ async function cloche(bouton: HTMLButtonElement) {
         return;
       }
       if ((await Notification.requestPermission()) !== 'granted') { dlg.close(); bulle(bouton, 'Notifications refusées : autorisez-les dans les réglages du téléphone.'); return; }
-      const reg = (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready);
+      const reg = await regAppli();
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
         const { cle } = await (await fetch(ABO, { credentials: 'same-origin', cache: 'no-store' })).json();
@@ -398,7 +448,7 @@ export async function etatAppareil(): Promise<{ possible: boolean; actif: boolea
 /** Enregistre les sujets reçus sur cet appareil (tout décoché = notifications coupées sur cet appareil). */
 export async function reglerAppareil(sujets: Sujets): Promise<'ok' | 'coupe' | 'refuse' | 'erreur'> {
   try {
-    const reg = (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready);
+    const reg = await regAppli();
     let sub = await reg.pushManager.getSubscription();
     if (!Object.values(sujets).some(Boolean)) {
       if (sub) await fetch(ABO, { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });

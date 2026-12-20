@@ -1,6 +1,7 @@
 // Service worker de l'appli « Espace membre » : garde les pages et les documents des pilotes pour qu'ils s'ouvrent sans réseau.
-// Il est placé à la racine du site pour pouvoir servir aussi les fichiers de /uploads/membre/,
-// mais il ne s'occupe que de l'espace membre : le reste du site fonctionne exactement comme avant.
+// Il est placé à la racine du site et enregistré deux fois (voir enregistrer() dans membre-app.ts) :
+// portée /membre/ pour l'appli et ses notifications, portée racine pour servir aussi les fichiers de /uploads/membre/.
+// Il ne s'occupe que de l'espace membre : le reste du site fonctionne exactement comme avant.
 import type { APIRoute } from 'astro';
 import { url } from '../lib/utils';
 import { fichiersMembre, versionAppli } from '../lib/membre';
@@ -205,7 +206,9 @@ self.addEventListener('notificationclick', (e) => {
   const lien = new URL((e.notification.data && e.notification.data.lien) || C.membre, self.location.origin).href;
   e.waitUntil((async () => {
     const fen = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const f of fen) if (f.url.startsWith(self.location.origin) && 'navigate' in f) { await f.focus(); return f.navigate(lien); }
+    // De préférence une fenêtre de l'appli (pas un onglet du site public ouvert dans Chrome)
+    const appli = fen.filter((f) => f.url.startsWith(self.location.origin + C.membre));
+    for (const f of appli.length ? appli : fen) if (f.url.startsWith(self.location.origin) && 'navigate' in f) { await f.focus(); return f.navigate(lien); }
     return self.clients.openWindow(lien);
   })());
 });

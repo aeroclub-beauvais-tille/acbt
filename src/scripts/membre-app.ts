@@ -99,8 +99,13 @@ export function enregistrer() {
     } catch { /* hors ligne */ }
   };
   aJour();
-  navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/'), updateViaCache: 'none' }).then((reg) => {
-    const verifier = () => { reg.update().catch(() => {}); aJour(); };
+  // Deux portées pour le même service worker :
+  // - /membre/ = l'appli installée : pages, mises à jour et notifications (Android les affiche alors avec le nom
+  //   et le logo de l'appli, et non « Chrome », car la portée correspond à celle du manifeste) ;
+  // - la racine : documents des pilotes (/uploads/membre/) ouverts hors ligne.
+  const racine = navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/'), updateViaCache: 'none' }).catch(() => null);
+  navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/membre/'), updateViaCache: 'none' }).then((reg) => {
+    const verifier = () => { reg.update().catch(() => {}); racine.then((r) => r?.update().catch(() => {})); aJour(); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });
     window.addEventListener('online', verifier);
     setInterval(verifier, 30 * 60 * 1000);

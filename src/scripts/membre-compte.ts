@@ -2,7 +2,7 @@
 // Données du compte : /membre/api/compte (copie gardée sur l'appareil pour l'affichage hors ligne).
 // Ce qui est propre à l'appareil (notifications reçues, documents hors ligne, notes ATIS, thème, Face ID) est lu sur place.
 import { url } from '../lib/utils';
-import { etatAppareil, reglerAppareil } from './membre-messages';
+import { etatAppareil, reglerAppareil, regAppli } from './membre-messages';
 import { listeHorsLigne, retirerHorsLigne } from './membre-hors-ligne';
 import * as bio from './membre-bio';
 
@@ -325,7 +325,7 @@ export function compte() {
   /* ---------- Admins : notification de test (déplacée depuis la page Signalements, Hugo 10/12) ---------- */
   const ALERTES = url('/membre/api/alertes');
   const cleAdmin = () => lireLocal('acbt-admin-alertes') || '';
-  const enreg = async () => ('serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistration(url('/'))) || (await navigator.serviceWorker.ready) : null);
+  const enreg = async () => ('serviceWorker' in navigator ? await regAppli() : null);
   const SERVICES: Record<string, string> = { 'web.push.apple.com': 'Apple', 'fcm.googleapis.com': 'Google', 'updates.push.services.mozilla.com': 'Mozilla' };
   $('cp-test').addEventListener('click', async () => {
     const r0 = $('cp-test-r');
