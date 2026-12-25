@@ -5,12 +5,12 @@ name: Sauvegarde de nuit (code + base) vers Cloudflare R2
 #  - code/acbt/…bundle et code/calculateurperformances/…bundle : tout le code, toutes les
 #    branches et tout l'historique (fichier « git bundle ») ;
 #  - base/…sql.gz : la base D1 « acbt-fiches » (comptes, messages, fiches Perfs, notes…).
-# Une copie de code n'est envoyée que si quelque chose a changé depuis la précédente.
+# Le code et la base sont recopiés chaque nuit, même sans changement.
 #
 # Protection contre le piratage : le stockage a une règle de verrou (« bucket lock ») de 14 jours.
 # Personne, même avec les clés ci-dessous ou l'accès à GitHub, ne peut effacer ni remplacer une
 # copie avant 14 jours. Une règle de cycle de vie efface ensuite les copies de plus de 15 jours
-# (au pire environ 6 Go, sous les 10 Go gratuits de R2 : 0 €).
+# (environ 5,5 Go, sous les 10 Go gratuits de R2 : 0 €).
 #
 # Restaurer le code : télécharger le fichier .bundle dans Cloudflare (R2 > acbt-sauvegardes),
 # puis « git clone acbt-AAAA-MM-JJ_xxxxxxxx.bundle acbt ».
@@ -84,12 +84,10 @@ jobs:
             nom=$(basename "$depot")
             rm -rf "$nom.git"
             git clone --quiet --mirror "https://github.com/$depot.git" "$nom.git"
-            # Empreinte de l'état (toutes les branches) : pas de nouvel envoi si rien n'a changé.
+            # Empreinte de l'état (toutes les branches), pour reconnaître deux copies identiques.
+            # Une copie est envoyée CHAQUE nuit, même sans changement : les copies s'effacent au bout
+            # de 15 jours, il faut donc toujours en avoir une récente.
             empreinte=$(git -C "$nom.git" for-each-ref --format='%(objectname) %(refname)' | sha256sum | cut -c1-12)
-            if aws s3 ls "s3://$SEAU/code/$nom/" --endpoint-url "$R2" | grep -q "_${empreinte}.bundle"; then
-              echo "$nom : rien n'a changé depuis la dernière copie."
-              continue
-            fi
             fichier="$nom-${JOUR}_${empreinte}.bundle"
             git -C "$nom.git" bundle create "/tmp/sauve/$fichier" --all
             # Vérification : la copie doit se réinstaller.
