@@ -3,7 +3,7 @@
 import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/simulation-alertes';
 import { ephemeride, heureLocale, type Ephemeride } from '../lib/soleil';
 import { rendreVent, lireMesure, ligneTemperature, type Obs } from '../lib/vent';
-import { trierNotam, ligneNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
+import { trierNotam, ligneNotam, notamIndispo, sourceNotam, NOTAM_INFO, NOTAM_VIDE, type Notam, type Provenance } from '../lib/notam';
 import { rendreGivrage, diagrammeGivrage, legendeGivrage, type Givrage } from '../lib/givrage';
 import { rendreAltitude, categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL } from '../lib/aero';
 import { wintem, fronts, heureFronts, heureEch, NIVEAUX, CSS_CARTES, type Cartes } from '../lib/cartes';
@@ -36,7 +36,7 @@ interface Donnees {
   ok: boolean; maj: string;
   flotte: { ok: boolean; avions: Avion[]; instructeurs?: Instructeur[] } | null;
   maa: Maa[] | null; lvp?: { actif: boolean; type?: string; depuis?: string } | null; metar: Metar | null; taf: Taf | null;
-  notam: { ok: boolean; raison?: string; notam?: Notam[]; sup?: Notam[] } | null;
+  notam: ({ ok: boolean; raison?: string; notam?: Notam[]; sup?: Notam[] } & Provenance) | null;
   historique: Histo[] | null;
   vigilance?: { maj: string | null; departements: { id: string; nom: string; couleur: number; phenomenes: { phenomene: string; couleur: number; debut: string; fin: string }[] }[] } | null;
   meteofrance?: boolean; meteofranceExpire?: string | null;
@@ -241,7 +241,7 @@ function notams() {
     return;
   }
   const l = trierNotam(n.notam);
-  $('notam-info').textContent = `${l.length} en vigueur · ${NOTAM_INFO}`;
+  $('notam-info').textContent = `${l.length} en vigueur · ${n.secours ? sourceNotam(n) : NOTAM_INFO}`;
   // Liste complète ; si elle dépasse le cadre, elle défile en boucle (copie à la suite, environ 25 px par seconde)
   const html = l.map((x) => ligneNotam(x)).join('');
   const boite = $('notam');
@@ -1127,7 +1127,7 @@ function majPied() {
   const jours = Math.floor((exp - Date.now()) / 86400000);
   const alerte = Number.isFinite(jours) && jours <= 30 ? (jours < 0 ? ' · CLÉ MÉTÉO-FRANCE EXPIRÉE : à renouveler' : ` · Clé Météo-France à renouveler dans ${jours} j`) : '';
   $('maj').classList.toggle('alerte', !!alerte);
-  $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, FAA (NOTAM), Open-Meteo`) + alerte;
+  $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, ${D?.notam?.source === 'SIA' ? 'SIA' : 'FAA'} (NOTAM), Open-Meteo`) + alerte;
 }
 
 // Durées d'origine, en secondes (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM).

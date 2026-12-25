@@ -3,7 +3,7 @@ import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/s
 import { url } from '../lib/utils';
 import { ephemeride, heureLocale } from '../lib/soleil';
 import { rendreVent, lireMesure, ventStation, ligneTemperature, type Vent } from '../lib/vent';
-import { trierNotam, ligneNotam, detailNotam, notamIndispo, NOTAM_INFO, NOTAM_VIDE, type Notam } from '../lib/notam';
+import { trierNotam, ligneNotam, detailNotam, notamIndispo, sourceNotam, NOTAM_INFO, NOTAM_VIDE, type Notam, type Provenance } from '../lib/notam';
 import { quiResa } from '../lib/noms-resa';
 import { type Voisin } from '../lib/aero';
 import { rendreVoisinsBruts } from '../lib/brut';
@@ -1010,17 +1010,21 @@ export function flotte() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); }); // au retour dans l'appli
 }
 
-/* NOTAM de LFOB (onglet Météo) : même liste que le tableau de bord TV, sans défilement automatique */
+/* Onglet NOTAM : LFOB (même liste que le tableau de bord TV, sans défilement), ou un autre terrain cherché par code ou nom */
+type ListeNotam = { ok: boolean; raison?: string; nom?: string; notam?: Notam[]; sup?: Notam[] } & Provenance;
 export function notam() {
   const liste = document.getElementById('notam-liste');
   const nb = document.getElementById('notam-nb');
   const info = document.getElementById('notam-info');
+  const lieuEl = document.getElementById('notam-lieu');
+  const nomEl = document.getElementById('notam-nom');
   if (!liste) return;
   const api = liste.dataset.api!;
   const vide = (t: string) => `<p class="vide">${esc(t)}</p>`;
-  let charge = false;
+  let lfob: ListeNotam | null = null; // dernière bonne liste de Beauvais : gardée hors ligne et au retour d'un autre terrain
+  let autre: string | null = null; // autre terrain affiché
   let affiches: Notam[] = [];
-  // Toucher un NOTAM : fiche détaillée (validité en LT et UTC, texte complet, abréviations)
+  // Toucher un NOTAM : le message brut
   const fiche = document.getElementById('notam-detail') as HTMLDialogElement | null;
   liste.addEventListener('click', (e) => {
     const n = (e.target as HTMLElement).closest('.n');
@@ -1030,25 +1034,96 @@ export function notam() {
     fiche.showModal();
   });
   fiche?.addEventListener('click', (e) => { if (e.target === fiche || (e.target as HTMLElement).closest('.nd-fermer')) fiche.close(); });
-  const charger = async () => {
-    let d: { ok: boolean; raison?: string; notam?: Notam[] } | null = null;
-    try { d = await fetch(api, { cache: 'no-store' }).then((r) => r.json()); } catch { /* hors ligne */ }
-    if (!d?.ok) {
-      // Hors ligne : on garde la dernière liste affichée
-      if (!charge) { liste.innerHTML = vide(notamIndispo(d?.raison)); if (nb) nb.textContent = ''; }
-      return;
-    }
+
+  const message = (t: string) => { affiches = []; liste.innerHTML = vide(t); if (nb) nb.textContent = ''; if (info) info.textContent = ''; };
+  const afficher = (d: ListeNotam) => {
     const l = trierNotam(d.notam);
-    snowActif = hiver() && l.some((x) => x.snow);
-    const sa = document.getElementById('snow-alerte');
-    if (sa) sa.hidden = !snowActif;
-    majRien();
-    liste.innerHTML = l.length ? l.map((x) => ligneNotam(x)).join('') : vide(NOTAM_VIDE);
-    affiches = l;
-    if (nb) nb.textContent = `${l.length} en vigueur`;
-    if (info) info.textContent = `Source FAA · ${NOTAM_INFO} · heures UTC`;
-    charge = true;
+    // Autre terrain : les SUP AIP sont listés à la suite
+    const sup = autre ? trierNotam(d.sup) : [];
+    affiches = [...l, ...sup];
+    liste.innerHTML = affiches.length ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE);
+    if (nb) nb.textContent = `${affiches.length} en vigueur`;
+    if (info) {
+      info.textContent = `${sourceNotam(d)} · ${NOTAM_INFO} · heures UTC`;
+      if (autre) info.insertAdjacentHTML('beforeend', '<br>Espace aérien non compris : <a href="https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/prepavol.html" target="_blank" rel="noopener">vol complet sur SOFIA-Briefing ↗</a>');
+    }
   };
+  const lire = async (adresse: string): Promise<ListeNotam | null> => {
+    try { return await fetch(adresse, { cache: 'no-store' }).then((r) => r.json()); } catch { return null; /* hors ligne */ }
+  };
+  const chargerLfob = async () => {
+    const d = await lire(api);
+    if (d?.ok) {
+      lfob = d;
+      snowActif = hiver() && trierNotam(d.notam).some((x) => x.snow);
+      const sa = document.getElementById('snow-alerte');
+      if (sa) sa.hidden = !snowActif;
+      majRien();
+    }
+    if (autre) return;
+    if (d?.ok) afficher(d);
+    else if (!lfob) message(notamIndispo(d?.raison));
+  };
+  const chargerAutre = async (premier: boolean) => {
+    const lieu = autre!;
+    const d = await lire(`${api}?lieu=${lieu}`);
+    if (autre !== lieu) return; // un autre terrain a été choisi entre-temps
+    if (d?.ok) { if (nomEl) nomEl.textContent = d.nom || ''; afficher(d); }
+    else if (premier) message(d ? notamIndispo(d.raison) : 'Connexion nécessaire pour un autre terrain.');
+  };
+  const charger = () => { chargerLfob(); if (autre) chargerAutre(false); };
+
+  // Recherche d'un autre terrain
+  const forme = document.getElementById('notam-recherche') as HTMLFormElement | null;
+  const champ = document.getElementById('notam-q') as HTMLInputElement | null;
+  const effacer = document.getElementById('notam-effacer');
+  const choix = document.getElementById('notam-choix');
+  if (forme && champ && effacer && choix) {
+    let terrains: [string, string][] = [];
+    const lireTerrains = () => import('../data/terrains-fr.json').then((m) => { if (!terrains.length) { terrains = Object.entries(m.default as Record<string, string>); proposer(); } }).catch(() => { /* hors ligne : le code OACI suffit */ });
+    const cle = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+    const trouver = (): [string, string][] => {
+      const q = cle(champ.value);
+      if (q.length < 2) return [];
+      const rang = ([code, nom]: [string, string]) => { const n = cle(nom); return code.startsWith(q) ? 0 : n.startsWith(q) ? 1 : ` ${n}`.includes(` ${q}`) ? 2 : 9; };
+      return terrains.map((t) => ({ t, r: rang(t) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r || a.t[1].localeCompare(b.t[1])).slice(0, 6).map((x) => x.t);
+    };
+    const proposer = () => {
+      effacer.hidden = !champ.value && !autre;
+      const actif = document.activeElement === champ;
+      const l = actif ? trouver() : [];
+      const rien = actif && !l.length && terrains.length > 0 && cle(champ.value).length >= 3 && !/^[A-Z]{4}$/.test(cle(champ.value));
+      choix.hidden = !l.length && !rien;
+      choix.innerHTML = rien ? '<p class="vide">Aucun terrain à ce nom.</p>' : l.map(([code, nom]) => `<button type="button" data-lieu="${code}"><b>${code}</b><span>${esc(nom)}</span></button>`).join('');
+    };
+    const ouvrir = (lieu: string) => {
+      autre = lieu === 'LFOB' ? null : lieu;
+      champ.value = '';
+      champ.blur();
+      choix.hidden = true;
+      effacer.hidden = !autre;
+      if (lieuEl) lieuEl.textContent = lieu;
+      if (nomEl) nomEl.textContent = autre ? terrains.find(([c]) => c === lieu)?.[1] ?? '' : '';
+      if (autre) { message('Chargement des NOTAM…'); chargerAutre(true); }
+      else if (lfob) afficher(lfob);
+      else { message('Chargement des NOTAM…'); chargerLfob(); }
+    };
+    champ.addEventListener('focus', () => { lireTerrains(); proposer(); });
+    champ.addEventListener('input', proposer);
+    champ.addEventListener('blur', () => { choix.hidden = true; });
+    choix.addEventListener('pointerdown', (e) => e.preventDefault()); // le champ garde le curseur jusqu'au choix
+    choix.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lieu]'); if (b) ouvrir(b.dataset.lieu!); });
+    effacer.addEventListener('click', () => ouvrir('LFOB'));
+    forme.addEventListener('submit', (e) => {
+      e.preventDefault();
+      // Un code OACI complet passe tel quel (terrains étrangers compris), sinon la première proposition
+      const l = trouver();
+      const code = champ.value.trim().toUpperCase();
+      if (/^[A-Z]{4}$/.test(code) && (!l.length || l[0][0] === code)) ouvrir(code);
+      else if (l.length) ouvrir(l[0][0]);
+    });
+  }
+
   charger();
   setInterval(() => { if (!document.hidden) charger(); }, 10 * 60_000); // la source est relue toutes les 10 min
   document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });

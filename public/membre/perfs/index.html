@@ -4015,7 +4015,7 @@ function applyMetar(side, data) {
 }
 
 async function fetchRunways(icao) {
-  const r = await fetch(`https://prepa-vols-acbt.pages.dev/openaip?icao=${encodeURIComponent(icao)}`);
+  const r = await fetch(`/openaip?icao=${encodeURIComponent(icao)}`);
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
     throw new Error(err.error || 'HTTP ' + r.status);
@@ -9189,7 +9189,7 @@ if ('serviceWorker' in navigator) {
   'use strict';
   const APP_VERSION = '2026.10';
   const PILOT_KEY = 'acbt-pilot';
-  const API = 'https://prepa-vols-acbt.pages.dev/api/fiches';
+  const API = '/api/fiches';
   const $id = id => document.getElementById(id);
   const val = id => (($id(id) && $id(id).value) || '').trim();
   const txt = id => (($id(id) && $id(id).textContent) || '').trim();

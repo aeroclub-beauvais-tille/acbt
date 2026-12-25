@@ -1,5 +1,5 @@
 // Liste des NOTAM : même rendu sur le tableau de bord TV et dans l'espace membre.
-// Données : API /dashboard/api/donnees (TV) ou /membre/api/notam (appli), toutes deux via lireNotam() (FAA NMS).
+// Données : API /dashboard/api/donnees (TV) ou /membre/api/notam (appli), toutes deux via lireNotam() (FAA, SIA en secours).
 
 export interface Notam { numero: string; snow?: boolean; sujet: string | null; debut: string | null; fin: string | null; texte: string; horaires?: string | null; brut?: string | null }
 
@@ -48,8 +48,16 @@ export function ligneNotam(x: Notam, sup = false) {
 }
 
 export const NOTAM_INFO = 'hors obstacles et procédures IFR';
+/** Provenance d'une liste : « Source SIA · lue à 09:49 LT » ; date ajoutée et mention de la panne si c'est une ancienne liste. */
+export interface Provenance { source?: string; lu?: string; secours?: boolean }
+export function sourceNotam({ source, lu, secours }: Provenance) {
+  const nom = source === 'SIA' ? 'SIA (SOFIA-Briefing)' : 'FAA';
+  if (!lu) return `Source ${nom}`;
+  const h = new Date(lu).toLocaleString('fr-FR', { ...(secours ? { day: '2-digit', month: '2-digit' } : {}), hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+  return secours ? `Sources en panne : liste du ${h.replace(/,? /, ' à ')} LT` : `Source ${nom} · lue à ${h} LT`;
+}
 export const NOTAM_VIDE = 'Aucun NOTAM en vigueur (hors obstacles et procédures IFR).';
-export const notamIndispo = (raison?: string) => raison === 'cle' ? 'En attente de la clé de l’API NOTAM (FAA) dans Cloudflare.' : 'NOTAM indisponibles pour le moment.';
+export const notamIndispo = (raison?: string) => raison === 'cle' ? 'En attente de la clé de l’API NOTAM (FAA) dans Cloudflare.' : raison === 'inconnu' ? 'Terrain inconnu du SIA.' : 'NOTAM indisponibles pour le moment.';
 
 // Créneaux du champ D) (UTC) traduits en LT : « 1500-1545 » → « Chaque jour · 16:00 → 16:45 LT »
 const MOTS: Record<string, string> = { DAILY: 'chaque jour', MON: 'lun', TUE: 'mar', WED: 'mer', THU: 'jeu', FRI: 'ven', SAT: 'sam', SUN: 'dim', EXC: 'sauf', HOL: 'jours fériés', AND: 'et' };
