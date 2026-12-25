@@ -6,7 +6,8 @@ const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const FORMULAIRE = `${SOFIA}/sofia/pages/notamsearchaero.html`;
 const AGENT = 'ACBT-espace-membre/1.0';
 const DELAI = 12_000;
-const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v2/${lieu}`);
+const PERIODE_H = 96; // NOTAM en vigueur dans les 4 jours qui viennent : le maximum accepté par SOFIA
+const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v3/${lieu}`);
 
 /** NOTAM et SNOWTAM d'un terrain (code OACI) : même forme que lireNotam() (functions/dashboard/api/donnees.js). */
 export async function lireNotamSia(lieu, cache, waitUntil) {
@@ -26,7 +27,7 @@ export async function lireNotamSia(lieu, cache, waitUntil) {
     body: new URLSearchParams({
       ':operation': 'postAeroPibRequest',
       valid_from: `${new Date().toISOString().slice(0, 19)}Z`,
-      duration: '2400', // HHMM : les NOTAM en vigueur dans les 24 h qui viennent
+      duration: `${PERIODE_H}00`, // HHMM
       traffic: 'VI',
       'aero[]': lieu,
       uuid: crypto.randomUUID(),
@@ -47,6 +48,31 @@ export async function lireNotamSia(lieu, cache, waitUntil) {
   const corps = { ok: true, source: 'SIA', lieu, nom: ad.name, lu: new Date().toISOString(), total: lus.length + neige.length, ...ranger([...neige, ...lus]) };
   if (cache) waitUntil?.(cache.put(cle, new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
   return corps;
+}
+
+/**
+ * Choix de la source (demande du club, 25/12) : le SIA, sauf s'il ne répond pas ou s'il donne moins de NOTAM que la FAA.
+ * Les deux listes sont comptées sur la même base, voir compter().
+ */
+export function choisir(sia, faa) {
+  if (!sia?.ok) return faa?.ok ? { ...faa, raisonPanne: sia?.raison } : sia;
+  if (!faa?.ok) return sia;
+  const compte = { sia: compter(sia), faa: compter(faa) };
+  return { ...(compte.faa > compte.sia ? { ...faa, nom: sia.nom } : sia), compte };
+}
+
+/** NOTAM en vigueur dans la période du SIA, sans doublon, ni annulé ou remplacé par un autre de la liste. Des SNOWTAM comptent pour un. */
+export function compter(n) {
+  const limite = Date.now() + PERIODE_H * 3600_000;
+  const l = [...n.notam, ...(n.sup || []), ...(n.obstacles || [])].filter((x) => !(Date.parse(x.debut) > limite));
+  const id = (t) => { const m = String(t || '').match(/([A-Z])0*(\d+)\/(\d\d)/); return m ? `${m[1]}${m[2]}/${m[3]}` : null; };
+  const remplaces = new Set(), vus = new Set();
+  for (const x of l) if (!x.snow) {
+    const m = String(x.brut || '').match(/NOTAM([RC])\s+([A-Z]\d+\/\d\d)/);
+    if (m) remplaces.add(id(m[2]));
+    if (m?.[1] !== 'C') vus.add(id(x.brut) || x.numero);
+  }
+  return [...vus].filter((x) => !remplaces.has(x)).length + (l.some((x) => x.snow) ? 1 : 0);
 }
 
 /** Règles d'affichage du club, communes à la FAA et au SIA : ni NOTAM périmés, ni doublons ; obstacles et SUP AIP à part. */

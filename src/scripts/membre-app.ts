@@ -1099,6 +1099,7 @@ export function notam() {
   const forme = document.getElementById('notam-recherche') as HTMLFormElement | null;
   const champ = document.getElementById('notam-q') as HTMLInputElement | null;
   const effacer = document.getElementById('notam-effacer');
+  const retour = document.getElementById('notam-retour'); // « Revenir à NOTAM LFOB »
   const choix = document.getElementById('notam-choix');
   if (forme && champ && effacer && choix) {
     let terrains: [string, string][] = [];
@@ -1111,7 +1112,7 @@ export function notam() {
       return terrains.map((t) => ({ t, r: rang(t) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r || a.t[1].localeCompare(b.t[1])).slice(0, 6).map((x) => x.t);
     };
     const proposer = () => {
-      effacer.hidden = !champ.value && !autre;
+      effacer.hidden = !champ.value;
       const actif = document.activeElement === champ;
       const l = actif ? trouver() : [];
       const rien = actif && !l.length && terrains.length > 0 && cle(champ.value).length >= 3 && !/^[A-Z]{4}$/.test(cle(champ.value));
@@ -1124,7 +1125,8 @@ export function notam() {
       champ.value = '';
       champ.blur();
       choix.hidden = true;
-      effacer.hidden = !autre;
+      effacer.hidden = true;
+      if (retour) retour.hidden = !autre;
       if (lieuEl) lieuEl.textContent = lieu;
       if (nomEl) nomEl.textContent = autre ? terrains.find(([c]) => c === lieu)?.[1] ?? '' : '';
       if (autre) { message('Chargement des NOTAM…'); chargerAutre(true); }
@@ -1136,7 +1138,8 @@ export function notam() {
     champ.addEventListener('blur', () => { choix.hidden = true; });
     choix.addEventListener('pointerdown', (e) => e.preventDefault()); // le champ garde le curseur jusqu'au choix
     choix.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-lieu]'); if (b) ouvrir(b.dataset.lieu!); });
-    effacer.addEventListener('click', () => ouvrir('LFOB'));
+    effacer.addEventListener('click', () => { champ.value = ''; champ.focus(); proposer(); });
+    retour?.addEventListener('click', () => ouvrir('LFOB'));
     forme.addEventListener('submit', (e) => {
       e.preventDefault();
       // Un code OACI complet passe tel quel (terrains étrangers compris), sinon la première proposition
