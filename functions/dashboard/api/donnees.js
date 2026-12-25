@@ -12,7 +12,7 @@ import { lireNotamSia, choisir, ranger } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
-const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v4'; // v4 : obstacles à part
+const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v5'; // v5 : numéro sans série en double
 
 export async function onRequestGet({ env, request, waitUntil }) {
   const debug = new URL(request.url).searchParams.get('debug');
@@ -199,7 +199,7 @@ export async function lireNotam(env, cache, waitUntil, debug, lieu = 'LFOB') {
   return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n.raison } : n;
 }
 
-export async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
+async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
   if (!env.FAA_CLIENT_ID || !env.FAA_CLIENT_SECRET) return { ok: false, raison: 'cle' };
   if (cache && !debug) {
     const deja = await cache.match(new Request(`${CACHE_NOTAM}/${lieu}`));
@@ -225,7 +225,8 @@ export async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') 
     // SNOWTAM (état de surface des pistes, format OACI propre) : affiché en tête, avec un badge dédié
     const snow = /^SW/i.test(n.series || '') || /SNOWTAM/i.test(`${n.text || ''} ${icao} ${n.type || ''} ${n.number || ''}`);
     return {
-      numero: n.number ? `${n.series || ''}${n.number}` : n.id || '',
+      // La FAA met souvent déjà la série dans le numéro (« A8019/26 »)
+      numero: n.number ? (/^[A-Z]/.test(n.number) ? n.number : `${n.series || ''}${n.number}`) : n.id || '',
       sujet: q[1] || null,
       etat: q[2] || null,
       debut: n.effectiveStart || null,
