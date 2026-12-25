@@ -52,7 +52,8 @@ export async function garde(cleSite: string, cadre: HTMLElement): Promise<Garde>
     'after-interactive-callback': () => { cadre.classList.remove('visible'); },
     callback: (t: string) => donner(t),
     'expired-callback': () => { valeur = ''; ts.reset(id); },
-    'error-callback': () => { valeur = ''; return false; },
+    // Échec (navigateur refusé par Cloudflare…) : on n'attend pas, le message d'erreur s'affiche tout de suite
+    'error-callback': () => { donner(''); return false; },
   });
   return {
     jeton: () => {
