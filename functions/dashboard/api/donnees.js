@@ -8,6 +8,7 @@ import { lireMessages } from '../../_messages.js';
 import { questionDuJour } from '../../_questions.js';
 import { lireCartes } from '../../_cartes.js';
 import { lireEcransTv } from '../../_ecrans-tv.js';
+import { lireNotamSia, ranger } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
@@ -165,6 +166,7 @@ async function jetonNms(env, cache, waitUntil, hote) {
     method: 'POST',
     headers: { Authorization: `Basic ${btoa(`${String(env.FAA_CLIENT_ID).trim()}:${String(env.FAA_CLIENT_SECRET).trim()}`)}`, 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': 'ACBT-tableau-de-bord/1.0' },
     body: 'grant_type=client_credentials',
+    signal: AbortSignal.timeout(10_000),
   });
   const brut = await r.text();
   let j = null;
@@ -175,20 +177,24 @@ async function jetonNms(env, cache, waitUntil, hote) {
   return j.access_token;
 }
 
-// Si la FAA ne répond pas (panne passagère, jeton refusé…), on renvoie la dernière liste reçue (gardée 24 h),
+// Si la FAA ne répond pas (panne passagère, jeton refusé…) ou renvoie une liste vide, on lit les NOTAM au SIA
+// (_notam_sia.js) ; si le SIA ne répond pas non plus, on renvoie la dernière liste reçue (gardée 24 h, « secours »),
 // pour que la TV et l'appli n'affichent pas « NOTAM indisponibles » à chaque raté.
 const CACHE_NOTAM_SECOURS = 'https://cache.acbt60.local/dashboard/api/notam-secours';
 export async function lireNotam(env, cache, waitUntil, debug, lieu = 'LFOB') {
   if (debug) return lireNotamFaa(env, cache, waitUntil, debug, lieu);
   let n;
   try { n = await lireNotamFaa(env, cache, waitUntil, debug, lieu); } catch (e) { n = { ok: false, raison: String(e?.message || e) }; }
+  if (!n?.ok || !n.total) {
+    const sia = await lireNotamSia('LFOB', cache, waitUntil).catch(() => null);
+    if (sia?.ok && (!n?.ok || sia.total)) n = { ...sia, raisonPanne: n?.raison };
+  }
   if (!cache) return n;
   const cle = new Request(CACHE_NOTAM_SECOURS);
   if (n?.ok) {
-    if (!n.secours) waitUntil?.(cache.put(cle, new Response(JSON.stringify({ ...n, recu: new Date().toISOString() }), { headers: { 'Cache-Control': 'public, max-age=86400' } })));
+    waitUntil?.(cache.put(cle, new Response(JSON.stringify(n), { headers: { 'Cache-Control': 'public, max-age=86400' } })));
     return n;
   }
-  if (n?.raison === 'cle') return n;
   const vieux = await cache.match(cle).then((r) => (r ? r.json() : null)).catch(() => null);
   return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n?.raison } : n;
 }
@@ -202,13 +208,12 @@ async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
   }
   const hote = String(env.FAA_NMS_HOST || NMS_HOTE).replace(/\/+$/, '');
   const u = `${hote}/nmsapi/v1/notams?location=${lieu}`;
-  const appel = async (t) => fetch(u, { headers: { Authorization: `Bearer ${t}`, nmsResponseFormat: 'GEOJSON', Accept: 'application/json', 'User-Agent': 'ACBT-tableau-de-bord/1.0' } });
+  const appel = async (t) => fetch(u, { headers: { Authorization: `Bearer ${t}`, nmsResponseFormat: 'GEOJSON', Accept: 'application/json', 'User-Agent': 'ACBT-tableau-de-bord/1.0' }, signal: AbortSignal.timeout(10_000) });
   let r = await appel(await jetonNms(env, cache, waitUntil, hote));
   if (r.status === 401 && cache) { await cache.delete(new Request(CACHE_NMS_JETON)); r = await appel(await jetonNms(env, cache, waitUntil, hote)); }
   if (!r.ok) return { ok: false, raison: `FAA ${r.status}`, detail: (await r.text()).replace(/\s+/g, ' ').slice(0, 200) };
   const j = await r.json();
   const items = j.data?.geojson || j.items || [];
-  const maintenant = Date.now();
   const liste = items.map((it) => {
     const core = it.properties?.coreNOTAMData || {};
     const n = core.notam || {};
@@ -230,13 +235,11 @@ async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
       horaires,
       brut: String(icao || n.text || '').trim().slice(0, 4000) || null,
       snow,
-      sup: /\bSUP\s*(?:AIP\s*)?\d+\/\d+/i.test(texteNet),
-      obstacle: !snow && q[1] === 'OB' || q[1] === 'OL' || /\b(OBST|CRANE|GRUE)/i.test(texteNet),
     };
-  }).filter((n, i, l) => !n.obstacle && !(n.fin && /^\d{4}-/.test(n.fin) && Date.parse(n.fin) < maintenant) && l.findIndex((x) => x.numero === n.numero) === i)
-    .sort((a, b) => Number(b.snow) - Number(a.snow) || String(b.debut).localeCompare(String(a.debut)));
-  if (debug && lieu !== 'LFOB') return { ok: true, lieu, total: items.length, snowtam: liste.filter((n) => n.snow), exemples: items.filter((it) => /SNOW/i.test(JSON.stringify(it))).slice(0, 2) };
-  const corps = { ok: true, source: hote.includes('staging') ? 'test' : 'prod', total: items.length, notam: liste.filter((n) => !n.sup), sup: liste.filter((n) => n.sup) };
+  });
+  const range = ranger(liste);
+  if (debug && lieu !== 'LFOB') return { ok: true, lieu, total: items.length, snowtam: range.notam.filter((n) => n.snow), exemples: items.filter((it) => /SNOW/i.test(JSON.stringify(it))).slice(0, 2) };
+  const corps = { ok: true, source: 'FAA', serveur: hote.includes('staging') ? 'test' : 'prod', lu: new Date().toISOString(), total: items.length, ...range };
   if (cache) waitUntil?.(cache.put(new Request(CACHE_NOTAM), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
   return corps;
 }

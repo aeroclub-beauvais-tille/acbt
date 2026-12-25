@@ -211,7 +211,13 @@ const outilsAdmin = [
 
     <!-- NOTAM -->
     <section class="panneau" id="notam" hidden>
-      <h1 class="titre">NOTAM LFOB <span class="bt-nb" id="notam-nb"></span></h1>
+      <h1 class="titre"><span>NOTAM <span id="notam-lieu">LFOB</span> <small id="notam-nom"></small></span> <span class="bt-nb" id="notam-nb"></span></h1>
+      <form class="searchwrap nq" id="notam-recherche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+        <input type="search" id="notam-q" placeholder="Autre terrain : code ou nom" maxlength="40" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="NOTAM d'un autre terrain" />
+        <button type="button" id="notam-effacer" aria-label="Revenir à LFOB" hidden>✕</button>
+        <div class="nq-choix" id="notam-choix" hidden></div>
+      </form>
       <div class="carte-notam nl" id="notam-liste" data-api={url('/membre/api/notam')}><p class="vide">Chargement des NOTAM…</p></div>
       <p class="fl-info" id="notam-info"></p>
     </section>
@@ -1079,7 +1085,20 @@ const outilsAdmin = [
 
   /* NOTAM : même liste que le tableau de bord TV (badges par catégorie, mots d'indisponibilité en rouge), sans défilement */
   #notam .titre { display: flex; align-items: baseline; gap: 10px; }
-  #notam .titre .bt-nb { color: var(--muted); }
+  #notam .titre .bt-nb { color: var(--muted); white-space: nowrap; }
+  #notam .titre small { font-size: .82rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+  #notam .fl-info :global(a) { color: var(--accent-text, var(--accent)); }
+  /* Recherche d'un autre terrain : propositions sous le champ */
+  .nq { z-index: 5; }
+  .nq input { min-height: 24px; }
+  .nq [hidden] { display: none; }
+  .nq-choix { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.22); overflow: hidden; }
+  .nq-choix :global(button) { display: flex; align-items: baseline; gap: 12px; width: 100%; height: auto; min-height: 46px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+  .nq-choix :global(button:last-child) { border-bottom: 0; }
+  .nq-choix :global(button:hover) { background: var(--surface-2); }
+  .nq-choix :global(.vide) { margin: 0; padding: 14px; color: var(--muted); font-size: .9rem; }
+  .nq-choix :global(b) { font-family: var(--mono); }
+  .nq-choix :global(span) { color: var(--muted); min-width: 0; }
   .bt-nb { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .74rem; }
   .carte-notam { padding: 2px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
   .nl :global(.n) { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: start; }

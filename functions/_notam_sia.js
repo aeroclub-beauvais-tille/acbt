@@ -35,7 +35,7 @@ export async function lireNotamSia(lieu, cache, waitUntil) {
     signal: AbortSignal.timeout(DELAI),
   });
   const j = await r.json().catch(() => null);
-  if (r.status === 400) return { ok: false, raison: 'inconnu' }; // « Aucun aérodrome trouvé. »
+  if (r.status === 400 || lieu === 'ZZZZ') return { ok: false, raison: 'inconnu' }; // « Aucun aérodrome trouvé. »
   if (!r.ok || !j) return { ok: false, raison: `SIA ${r.status}` };
   const d = JSON.parse(j['status.message']);
   const ad = d.listnotams?.AD?.find((a) => a.code === lieu);
