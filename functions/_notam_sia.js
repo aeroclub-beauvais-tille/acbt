@@ -58,7 +58,16 @@ export function choisir(sia, faa) {
   if (!sia?.ok) return faa?.ok ? { ...faa, raisonPanne: sia?.raison } : sia;
   if (!faa?.ok) return sia;
   const compte = { sia: compter(sia), faa: compter(faa) };
-  return { ...(compte.faa > compte.sia ? { ...faa, nom: sia.nom } : sia), compte };
+  if (compte.faa > compte.sia) return { ...faa, nom: sia.nom, compte };
+  // Le SIA s'arrête à 4 jours : les NOTAM qui commencent plus tard viennent de la FAA
+  const limite = Date.now() + PERIODE_H * 3600_000;
+  const connus = new Set([...sia.notam, ...sia.sup, ...sia.obstacles].map((x) => x.numero));
+  const plusTard = (l) => (l || []).filter((x) => !x.snow && Date.parse(x.debut) > limite && !connus.has(x.numero));
+  const [notam, sup, obstacles] = [faa.notam, faa.sup, faa.obstacles].map(plusTard);
+  return {
+    ...sia, compte, complement: notam.length + sup.length + obstacles.length,
+    notam: [...sia.notam, ...notam], sup: [...sia.sup, ...sup], obstacles: [...sia.obstacles, ...obstacles],
+  };
 }
 
 /** NOTAM en vigueur dans la période du SIA, sans doublon, ni annulé ou remplacé par un autre de la liste. Des SNOWTAM comptent pour un. */

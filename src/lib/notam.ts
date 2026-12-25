@@ -52,9 +52,9 @@ export function ligneNotam(x: Notam, sup = false) {
 
 export const NOTAM_INFO = 'hors obstacles et procédures IFR';
 /** Provenance d'une liste : « Source SIA · lue à 09:49 LT » ; date ajoutée et mention de la panne si c'est une ancienne liste. */
-export interface Provenance { source?: string; lu?: string; secours?: boolean }
-export function sourceNotam({ source, lu, secours }: Provenance) {
-  const nom = source === 'SIA' ? 'SIA (SOFIA-Briefing)' : 'FAA';
+export interface Provenance { source?: string; lu?: string; secours?: boolean; complement?: number }
+export function sourceNotam({ source, lu, secours, complement }: Provenance) {
+  const nom = source === 'SIA' ? `SIA (SOFIA-Briefing)${complement ? ', FAA au-delà de 4 jours' : ''}` : 'FAA';
   if (!lu) return `Source ${nom}`;
   const h = new Date(lu).toLocaleString('fr-FR', { ...(secours ? { day: '2-digit', month: '2-digit' } : {}), hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
   return secours ? `Sources en panne : liste du ${h.replace(/,? /, ' à ')} LT` : `Source ${nom} · lue à ${h} LT`;
