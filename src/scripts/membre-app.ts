@@ -1028,6 +1028,7 @@ export function notam() {
   const plus = document.getElementById('notam-plus') as HTMLButtonElement | null;
   let dernier: ListeNotam | null = null; // liste à l'écran
   let deplie = false;
+  let affiche = ''; // contenu de la liste, pour ne la redessiner que si elle change
   // Toucher un NOTAM : le message brut
   const fiche = document.getElementById('notam-detail') as HTMLDialogElement | null;
   liste.addEventListener('click', (e) => {
@@ -1039,7 +1040,7 @@ export function notam() {
   });
   fiche?.addEventListener('click', (e) => { if (e.target === fiche || (e.target as HTMLElement).closest('.nd-fermer')) fiche.close(); });
 
-  const message = (t: string) => { affiches = []; dernier = null; if (plus) plus.hidden = true; liste.innerHTML = vide(t); if (nb) nb.textContent = ''; if (info) info.textContent = ''; };
+  const message = (t: string) => { affiches = []; dernier = null; affiche = ''; if (plus) plus.hidden = true; liste.innerHTML = vide(t); if (nb) nb.textContent = ''; if (info) info.textContent = ''; };
   const afficher = (d: ListeNotam) => {
     const l = trierNotam(d.notam);
     // Autre terrain : les SUP AIP sont listés à la suite
@@ -1050,7 +1051,8 @@ export function notam() {
     dernier = d;
     affiches = [...l, ...sup, ...(deplie ? [...proc, ...obst] : [])];
     const groupe = (titre: string, g: Notam[]) => (deplie && g.length ? `<h2 class="n-groupe">${titre}</h2>${g.map((x) => ligneNotam(x)).join('')}` : '');
-    liste.innerHTML = (n ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE)) + groupe('Procédures IFR', proc) + groupe('Obstacles', obst);
+    const html = (n ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE)) + groupe('Procédures IFR', proc) + groupe('Obstacles', obst);
+    if (html !== affiche) liste.innerHTML = affiche = html;
     if (plus) {
       const nom = proc.length && obst.length ? 'obstacles et procédures IFR' : proc.length ? 'procédures IFR' : 'obstacles';
       plus.hidden = !proc.length && !obst.length;
@@ -1152,7 +1154,8 @@ export function notam() {
 
   charger();
   setInterval(() => { if (!document.hidden) charger(); }, 10 * 60_000); // la source est relue toutes les 10 min
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
+  setInterval(() => { if (!document.hidden && dernier) afficher(dernier); }, 60_000); // badges ACTIF / HORS HORAIRES à l'heure, même hors ligne
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (dernier) afficher(dernier); charger(); });
 }
 
 /* Vent et pistes (onglet Météo) : même bloc que le tableau de bord TV.

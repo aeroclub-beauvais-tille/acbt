@@ -11,7 +11,7 @@ const rad = Math.PI / 180;
  * Calculateur solaire de la NOAA (algorithmes de Meeus) : donne les mêmes heures qu'Aerogest et Perfs
  * Heures arrondies à la minute la plus proche (choix du club, 06/12/2026 : ex. LFOB 06/12 lever 08:32, coucher 16:53).
  */
-function evenement(jour: Date, lat: number, lon: number, lever: boolean, zenith = 90.833): Date | null {
+export function evenement(jour: Date, lat: number, lon: number, lever: boolean, zenith = 90.833): Date | null {
   const j0 = Date.UTC(jour.getUTCFullYear(), jour.getUTCMonth(), jour.getUTCDate());
   let min = lever ? 360 : 1080; // minutes UTC, affinées par itération
   for (let i = 0; i < 3; i++) {

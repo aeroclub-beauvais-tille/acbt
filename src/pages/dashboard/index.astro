@@ -360,10 +360,14 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .nl .ic.gris { background: var(--panel2); color: var(--ink2); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl b em { font-style: normal; color: var(--bad); }
   /* Horaires des NOTAM : étiquette en deux parties (jours sur fond bleu, heures à côté) */
-  .nl .cren { display: inline-flex; align-items: stretch; box-sizing: border-box; height: 21px; border: 1.5px solid var(--cren); border-radius: 5px; overflow: hidden; max-width: 100%; margin-right: 8px; vertical-align: middle; font-size: 13px; font-weight: 800; line-height: 18px; }
+  .nl .cren { display: inline-flex; align-items: stretch; box-sizing: border-box; min-height: 21px; border: 1.5px solid var(--cren); border-radius: 5px; overflow: hidden; max-width: 100%; margin-right: 8px; vertical-align: middle; font-size: 13px; font-weight: 800; line-height: 18px; }
   .nl .cren .j { display: flex; align-items: center; background: var(--cren); color: #fff; padding: 0 7px; font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; }
   .nl .cren .h { padding: 0 8px; color: var(--ink); background: var(--panel); font-weight: 800; }
+  .nl .cren .h span { white-space: nowrap; }
+  .nl .cren-g { display: block; margin-top: 4px; }
+  .nl .sauf { display: block; color: var(--ink); font-weight: 700; }
   .nl .actif { display: inline-flex; align-items: center; box-sizing: border-box; height: 21px; font-size: 11.5px; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 7px; margin-right: 8px; vertical-align: middle; }
+  .nl .actif.hors { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl b .no { font-weight: 600; color: var(--muted); font-size: 14px; white-space: nowrap; }
   .nl .n:last-child { border-bottom: 0; }
   #vent .cone { transition: transform 2.5s cubic-bezier(.4, 0, .2, 1); }

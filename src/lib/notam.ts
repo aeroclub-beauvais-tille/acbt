@@ -1,6 +1,8 @@
 // Liste des NOTAM : même rendu sur le tableau de bord TV et dans l'espace membre.
 // Données : API /dashboard/api/donnees (TV) ou /membre/api/notam (appli), toutes deux via lireNotam() (SIA, ou FAA s'il ne répond pas ou en donne moins).
 
+import { dansHoraires, direHoraires, lireHoraires } from './horaires-notam';
+
 export interface Notam { numero: string; snow?: boolean; sujet: string | null; debut: string | null; fin: string | null; texte: string; horaires?: string | null; brut?: string | null }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -47,7 +49,7 @@ function trier(liste: Notam[], procedures: boolean) {
 
 export function ligneNotam(x: Notam, sup = false) {
   const [, l, nom, coul] = sup ? [null, 'SUP', 'SUP AIP', 'gris'] : x.snow ? [null, 'SNOW', 'SNOWTAM · état des pistes', 'neige'] : cat(x.sujet);
-  return `<div class="n"><span class="ic ${coul}${l.length > 2 && !l.startsWith('<') ? ' l' + l.length : ''}" title="${nom}">${l}</span><div><b>${texteNotam(x.texte)} <span class="no">${esc(x.numero || '')}</span></b><small>${actif(x.debut) ? '<span class="actif">ACTIF</span>' : ''}${creneauLigne(x)}${esc(validite(x.debut, x.fin))}</small></div></div>`;
+  return `<div class="n"><span class="ic ${coul}${l.length > 2 && !l.startsWith('<') ? ' l' + l.length : ''}" title="${nom}">${l}</span><div><b>${texteNotam(x.texte)} <span class="no">${esc(x.numero || '')}</span></b><small>${etatNotam(x)}</small></div></div>`;
 }
 
 export const NOTAM_INFO = 'hors obstacles et procédures IFR';
@@ -62,23 +64,25 @@ export function sourceNotam({ source, lu, secours, complement }: Provenance) {
 export const NOTAM_VIDE = 'Aucun NOTAM en vigueur (hors obstacles et procédures IFR).';
 export const notamIndispo = (raison?: string) => raison === 'cle' ? 'En attente de la clé de l’API NOTAM (FAA) dans Cloudflare.' : raison === 'inconnu' ? 'Terrain inconnu du SIA.' : 'NOTAM indisponibles pour le moment.';
 
-// Créneaux du champ D) (UTC) traduits en LT : « 1500-1545 » → « Chaque jour · 16:00 → 16:45 LT »
-const MOTS: Record<string, string> = { DAILY: 'chaque jour', MON: 'lun', TUE: 'mar', WED: 'mer', THU: 'jeu', FRI: 'ven', SAT: 'sam', SUN: 'dim', EXC: 'sauf', HOL: 'jours fériés', AND: 'et' };
-function creneaux(h: string, ref: Date | null) {
-  const decalage = (jour: Date) => { const p = new Date(jour.toLocaleString('en-US', { timeZone: 'Europe/Paris' })); const u = new Date(jour.toLocaleString('en-US', { timeZone: 'UTC' })); return Math.round((p.getTime() - u.getTime()) / 60000); };
-  const dec = decalage(new Date(Math.max(Date.now(), ref?.getTime() ?? 0)));
-  const loc = (hhmm: string) => { const m = (+hhmm.slice(0, 2) * 60 + +hhmm.slice(2) + dec + 1440) % 1440; return `${p2(Math.floor(m / 60))}:${p2(m % 60)}`; };
-  const fmt = (hhmm: string) => `${hhmm.slice(0, 2)}:${hhmm.slice(2)}`;
-  const c = [...h.matchAll(/\b([0-2]\d[0-5]\d)-([0-2]\d[0-5]\d)\b/g)];
-  if (!c.length) return null;
-  const reste = h.replace(/\b[0-2]\d[0-5]\d-[0-2]\d[0-5]\d\b/g, '').replace(/[\s,]+/g, ' ').trim().replace(/\b[A-Z]{3,5}\b/g, (m) => MOTS[m] ?? m).replace(/^./, (x) => x.toUpperCase());
-  return { jours: reste || 'Chaque jour', lt: c.map(([, a, b]) => `${loc(a)} → ${loc(b)}`).join(', '), utc: c.map(([, a, b]) => `${fmt(a)} → ${fmt(b)}`).join(', ') };
+// Position du terrain, lue dans la ligne Q (« 4927N00207E005 ») : pour les horaires liés au lever et au coucher du soleil
+function position(brut?: string | null) {
+  const m = String(brut || '').match(/\b(\d\d)(\d\d)([NS])(\d{3})(\d\d)([EW])/);
+  return m ? { lat: (+m[1] + +m[2] / 60) * (m[3] === 'S' ? -1 : 1), lon: (+m[4] + +m[5] / 60) * (m[6] === 'W' ? -1 : 1) } : null;
 }
-/** Créneau horaire à afficher directement sur la ligne du NOTAM (sinon on croirait le NOTAM valable toute la journée). */
-function creneauLigne(x: Notam) {
-  if (!x.horaires) return '';
-  const c = creneaux(x.horaires, utc(x.debut));
-  return `<span class="cren">${c ? `<span class="j">${esc(c.jours)}</span><span class="h">${c.lt} LT</span>` : `<span class="h">${esc(x.horaires)}</span>`}</span>`;
+const decalageParis = (t: number) => { const h = (tz: string) => new Date(new Date(t).toLocaleString('en-US', { timeZone: tz })).getTime(); return Math.round((h('Europe/Paris') - h('UTC')) / 60000); };
+/** Badge, horaires (champ D) et validité. Plusieurs groupes ou une exception : une ligne par groupe, « Sauf… » en dessous. */
+function etatNotam(x: Notam) {
+  const valide = esc(validite(x.debut, x.fin));
+  const badge = (hors: boolean) => (!actif(x.debut) ? '' : hors ? '<span class="actif hors">HORS HORAIRES</span>' : '<span class="actif">ACTIF</span>');
+  if (!x.horaires) return badge(false) + valide;
+  const g = lireHoraires(x.horaires);
+  if (!g) return `${badge(false)}<span class="cren"><span class="h">${esc(x.horaires)} UTC</span></span>${valide}`;
+  const debut = utc(x.debut), fin = x.fin && /^\d{4}-/.test(x.fin) ? new Date(x.fin) : null;
+  const l = direHoraires(g, decalageParis(Math.max(Date.now(), debut?.getTime() ?? 0)), debut, fin);
+  const pastille = (c: (typeof l)[number]) => `<span class="cren"><span class="j">${esc(c.jours)}</span><span class="h">${c.heures.map((h, i) => `<span>${esc(h)}${i < c.heures.length - 1 ? ',' : h === '24 h/24' ? '' : ' LT'}</span>`).join(' ')}</span></span>`;
+  const b = badge(dansHoraires(g, Date.now(), position(x.brut)) === false);
+  if (l.length === 1 && !l[0].sauf) return b + pastille(l[0]) + valide;
+  return b + valide + l.map((c) => `<span class="cren-g">${pastille(c)}${c.sauf ? `<span class="sauf">Sauf ${esc(c.sauf)}</span>` : ''}</span>`).join('');
 }
 export function detailNotam(x: Notam) {
   // Uniquement le NOTAM brut (les autres infos sont déjà sur la ligne : choix du club, 25/11)
