@@ -259,7 +259,7 @@ function defiler(boite: HTMLElement, repere = true) {
   const liste = boite.firstElementChild as HTMLElement;
   const h = liste.offsetHeight;
   // NOTAM : hauteur occupée par les NOTAM actifs (en tête de liste), pour les relire une 2e fois avant de changer d'écran
-  const actifs = [...liste.querySelectorAll<HTMLElement>('.n')].filter((e) => e.querySelector('.actif'));
+  const actifs = [...liste.querySelectorAll<HTMLElement>('.n')].filter((e) => e.querySelector('.actif:not(.hors)'));
   const hActifs = actifs.length ? actifs[actifs.length - 1].offsetTop + actifs[actifs.length - 1].offsetHeight - liste.offsetTop : 0;
   // Liste en boucle : un repère « retour au début » marque la jonction entre la fin et le début (NOTAM : le trait sous le dernier NOTAM suffit)
   const fin = repere ? '<div class="boucle"><span>retour au début</span></div>' : '';
