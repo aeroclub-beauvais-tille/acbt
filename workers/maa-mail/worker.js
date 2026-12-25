@@ -11,14 +11,16 @@
 // Réglages : déclencheur Cron « 0 * * * * » (toutes les heures pile, le programme ne garde
 // que les bonnes heures de Paris, été comme hiver) et variable secrète GITHUB_CLE (clé GitHub sans
 // expiration, droit Actions : lecture et écriture sur le dépôt acbt).
+// Il lance enfin la sauvegarde de nuit (tâche GitHub sauvegarde.yml) à 2h, heure de Paris.
 
 const SITE = 'https://acbt60.fr/api/maa';
 const COPIE = 'acbt60@gmail.com';
 const DEPOT = 'aeroclub-beauvais-tille/acbt';
 const HEURES_FACEBOOK = [9, 13, 16, 19, 23];
+const HEURE_SAUVEGARDE = 2;
 
-async function lancerFacebook(env) {
-  const rep = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/facebook.yml/dispatches`, {
+async function lancer(env, tache, nom) {
+  const rep = await fetch(`https://api.github.com/repos/${DEPOT}/actions/workflows/${tache}/dispatches`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${env.GITHUB_CLE}`,
@@ -28,8 +30,8 @@ async function lancerFacebook(env) {
     },
     body: JSON.stringify({ ref: 'main' }),
   });
-  // 204 = copie lancée ; 401/403 = clé GitHub refusée (à refaire)
-  console.log(`Copie Facebook : ${rep.status} ${rep.status === 204 ? 'lancée' : await rep.text()}`);
+  // 204 = tâche lancée ; 401/403 = clé GitHub refusée (à refaire)
+  console.log(`${nom} : ${rep.status} ${rep.status === 204 ? 'lancée' : await rep.text()}`);
 }
 
 export default {
@@ -46,8 +48,11 @@ export default {
 
   async scheduled(event, env, ctx) {
     const heure = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: 'numeric', hourCycle: 'h23' }).format(new Date(event.scheduledTime)));
-    if (!HEURES_FACEBOOK.includes(heure)) return;
-    if (!env.GITHUB_CLE) { console.log('GITHUB_CLE absente : copie Facebook non lancée.'); return; }
-    ctx.waitUntil(lancerFacebook(env));
+    const facebook = HEURES_FACEBOOK.includes(heure);
+    const sauvegarde = heure === HEURE_SAUVEGARDE;
+    if (!facebook && !sauvegarde) return;
+    if (!env.GITHUB_CLE) { console.log('GITHUB_CLE absente : tâche GitHub non lancée.'); return; }
+    if (facebook) ctx.waitUntil(lancer(env, 'facebook.yml', 'Copie Facebook'));
+    if (sauvegarde) ctx.waitUntil(lancer(env, 'sauvegarde.yml', 'Sauvegarde de nuit'));
   },
 };

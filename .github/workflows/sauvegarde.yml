@@ -23,9 +23,12 @@ name: Sauvegarde de nuit (code + base) vers Cloudflare R2
 #  - SAUVEGARDE_R2_ID et SAUVEGARDE_R2_SECRET : jeton R2 « Object Read & Write » limité au
 #    seul stockage acbt-sauvegardes, sans date d'expiration.
 # Sans ces secrets, rien n'est envoyé et le passage l'indique.
+# Quand : à 2h (heure de Paris), lancée par le Worker Cloudflare acbt-maa-mail (GitHub saute
+# souvent ses horaires). Le passage planifié de GitHub ci-dessous ne sert que de secours : il ne fait
+# rien si la sauvegarde du jour existe déjà.
 on:
   schedule:
-    - cron: '41 1 * * *'
+    - cron: '41 5 * * *'
   workflow_dispatch:
 
 permissions:
@@ -66,6 +69,7 @@ jobs:
           fi
 
       - name: Préparer l'envoi vers R2
+        id: prep
         if: steps.reglages.outputs.pret == 'oui'
         run: |
           if ! command -v aws >/dev/null; then
@@ -73,10 +77,16 @@ jobs:
             unzip -q /tmp/aws.zip -d /tmp && sudo /tmp/aws/install >/dev/null
           fi
           echo "R2=https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
-          echo "JOUR=$(TZ=Europe/Paris date +%Y-%m-%d)" >> "$GITHUB_ENV"
+          JOUR=$(TZ=Europe/Paris date +%Y-%m-%d)
+          echo "JOUR=$JOUR" >> "$GITHUB_ENV"
+          # Passage de secours de GitHub : rien à faire si la sauvegarde du jour est déjà là.
+          if [ "${{ github.event_name }}" = "schedule" ] && aws s3 ls "s3://$SEAU/base/" --endpoint-url "https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com" | grep -q "$BASE-${JOUR}_"; then
+            echo "Sauvegarde du $JOUR déjà faite : rien à faire."
+            echo "deja=oui" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Sauvegarder le code
-        if: steps.reglages.outputs.pret == 'oui'
+        if: steps.reglages.outputs.pret == 'oui' && steps.prep.outputs.deja != 'oui'
         run: |
           set -euo pipefail
           mkdir -p /tmp/sauve && cd /tmp/sauve
@@ -99,12 +109,12 @@ jobs:
           done
 
       - uses: actions/setup-node@v4
-        if: steps.reglages.outputs.pret == 'oui'
+        if: steps.reglages.outputs.pret == 'oui' && steps.prep.outputs.deja != 'oui'
         with:
           node-version: 22
 
       - name: Sauvegarder la base
-        if: steps.reglages.outputs.pret == 'oui'
+        if: steps.reglages.outputs.pret == 'oui' && steps.prep.outputs.deja != 'oui'
         run: |
           set -euo pipefail
           cd /tmp/sauve
