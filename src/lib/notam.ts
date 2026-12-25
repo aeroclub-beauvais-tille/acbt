@@ -15,6 +15,7 @@ const CATS: [RegExp, string, string, string][] = [
   [/^M[XY]/, 'TWY', 'Taxiway', 'jaune'], [/^M[KNP]/, 'APN', 'Aire de trafic', 'jaune'], [/^M/, 'RWY', 'Piste', 'rouge'],
   [/^L/, 'LGT', 'Balisage', 'jaune'], [/^[NI]/, ANTENNE, 'Radionav', 'gris'], [/^G/, 'GNSS', 'GNSS', 'bleu'],
   [/^C/, 'COM', 'Comm', 'bleu'], [/^[AR]/, 'AIR', 'Espace', 'violet'], [/^P/, 'PROC', 'Procédure', 'violet'],
+  [/^O[BL]/, 'OBST', 'Obstacle', 'gris'],
   [/^W/, 'ACT', 'Activité', 'violet'], [/^S/, 'SVC', 'Service', 'gris'], [/^F/, 'AD', 'Aérodrome', 'gris'],
 ];
 // Ordre d'affichage des NOTAM par badge (après « en cours / à venir ») : pistes d'abord
@@ -32,13 +33,15 @@ function validite(debut: string | null, fin: string | null) {
   return d.getTime() <= Date.now() ? (f ? `Jusqu’au ${t(f)} UTC` : '') : `${t(d)} → ${f ? t(f) : '…'} UTC`;
 }
 
-// Procédures (SID, STAR, approches) masquées pour l'instant : elles concernent surtout les vols IFR.
+// Procédures (SID, STAR, approches) à part : elles concernent surtout les vols IFR.
 // La source renvoie parfois le même NOTAM deux fois : un seul par numéro.
 // Tri : SNOWTAM, puis actifs, puis par catégorie (pistes d'abord), puis les plus récents.
-export function trierNotam(liste: Notam[] = []) {
+export const trierNotam = (liste: Notam[] = []) => trier(liste, false);
+export const proceduresNotam = (liste: Notam[] = []) => trier(liste, true);
+function trier(liste: Notam[], procedures: boolean) {
   const vus = new Set<string>();
   return [...liste].filter((x) => { const k = x.numero || x.texte; if (vus.has(k)) return false; vus.add(k); return true; })
-    .filter((x) => x.snow || cat(x.sujet)[1] !== 'PROC')
+    .filter((x) => (!x.snow && cat(x.sujet)[1] === 'PROC') === procedures)
     .sort((a, b) => Number(b.snow) - Number(a.snow) || Number(actif(b.debut)) - Number(actif(a.debut)) || ORDRE.indexOf(cat(a.sujet)[1]) - ORDRE.indexOf(cat(b.sujet)[1]) || String(b.debut).localeCompare(String(a.debut)));
 }
 
