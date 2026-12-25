@@ -1,5 +1,5 @@
 // Liste des NOTAM : même rendu sur le tableau de bord TV et dans l'espace membre.
-// Données : API /dashboard/api/donnees (TV) ou /membre/api/notam (appli), toutes deux via lireNotam() (FAA, SIA en secours).
+// Données : API /dashboard/api/donnees (TV) ou /membre/api/notam (appli), toutes deux via lireNotam() (SIA, ou FAA s'il ne répond pas ou en donne moins).
 
 export interface Notam { numero: string; snow?: boolean; sujet: string | null; debut: string | null; fin: string | null; texte: string; horaires?: string | null; brut?: string | null }
 

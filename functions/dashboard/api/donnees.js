@@ -8,7 +8,7 @@ import { lireMessages } from '../../_messages.js';
 import { questionDuJour } from '../../_questions.js';
 import { lireCartes } from '../../_cartes.js';
 import { lireEcransTv } from '../../_ecrans-tv.js';
-import { lireNotamSia, ranger } from '../../_notam_sia.js';
+import { lireNotamSia, choisir, ranger } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
@@ -151,7 +151,7 @@ export async function lireAltitude() {
   };
 }
 
-// NOTAM de LFOB par l'API NMS de la FAA (NOTAM Management System, relais de l'échange international OACI).
+// NOTAM d'un terrain par l'API NMS de la FAA (NOTAM Management System, relais de l'échange international OACI).
 // Secrets Cloudflare : FAA_CLIENT_ID (« key ») et FAA_CLIENT_SECRET (« secret »), FAA_NMS_HOST facultatif
 // (environnement de test par défaut, tant que la FAA n'a pas ouvert la production). Jeton OAuth valable 30 min.
 // Gardé 10 min en cache. Les NOTAM d'obstacles (codes Q OB / OL, grues) sont rangés à part : l'appli ne les montre que sur demande.
@@ -177,33 +177,32 @@ async function jetonNms(env, cache, waitUntil, hote) {
   return j.access_token;
 }
 
-// Si la FAA ne répond pas (panne passagère, jeton refusé…) ou renvoie une liste vide, on lit les NOTAM au SIA
-// (_notam_sia.js) ; si le SIA ne répond pas non plus, on renvoie la dernière liste reçue (gardée 24 h, « secours »),
-// pour que la TV et l'appli n'affichent pas « NOTAM indisponibles » à chaque raté.
+// NOTAM affichés (TV et appli) : ceux du SIA, sauf s'il ne répond pas ou s'il en donne moins que la FAA (voir choisir()).
+// Si aucune source ne répond, la dernière liste reçue pour ce terrain (gardée 24 h, « secours »).
 const CACHE_NOTAM_SECOURS = 'https://cache.acbt60.local/dashboard/api/notam-secours';
 export async function lireNotam(env, cache, waitUntil, debug, lieu = 'LFOB') {
   if (debug) return lireNotamFaa(env, cache, waitUntil, debug, lieu);
-  let n;
-  try { n = await lireNotamFaa(env, cache, waitUntil, debug, lieu); } catch (e) { n = { ok: false, raison: String(e?.message || e) }; }
-  if (!n?.ok || !n.total) {
-    const sia = await lireNotamSia('LFOB', cache, waitUntil).catch(() => null);
-    if (sia?.ok && (!n?.ok || sia.total)) n = { ...sia, raisonPanne: n?.raison };
-  }
+  const panne = (e) => ({ ok: false, raison: String(e?.message || e) });
+  const [sia, faa] = await Promise.all([
+    lireNotamSia(lieu, cache, waitUntil).catch(panne),
+    lireNotamFaa(env, cache, waitUntil, false, lieu).catch(panne),
+  ]);
+  if (sia.raison === 'inconnu' && !faa.total) return sia;
+  const n = choisir(sia, faa);
   if (!cache) return n;
-  const cle = new Request(CACHE_NOTAM_SECOURS);
-  if (n?.ok) {
+  const cle = new Request(`${CACHE_NOTAM_SECOURS}/${lieu}`);
+  if (n.ok) {
     waitUntil?.(cache.put(cle, new Response(JSON.stringify(n), { headers: { 'Cache-Control': 'public, max-age=86400' } })));
     return n;
   }
   const vieux = await cache.match(cle).then((r) => (r ? r.json() : null)).catch(() => null);
-  return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n?.raison } : n;
+  return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n.raison } : n;
 }
 
-async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
-  if (!debug) lieu = 'LFOB';
+export async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
   if (!env.FAA_CLIENT_ID || !env.FAA_CLIENT_SECRET) return { ok: false, raison: 'cle' };
   if (cache && !debug) {
-    const deja = await cache.match(new Request(CACHE_NOTAM));
+    const deja = await cache.match(new Request(`${CACHE_NOTAM}/${lieu}`));
     if (deja) return deja.json();
   }
   const hote = String(env.FAA_NMS_HOST || NMS_HOTE).replace(/\/+$/, '');
@@ -240,7 +239,7 @@ async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
   const range = ranger(liste);
   if (debug && lieu !== 'LFOB') return { ok: true, lieu, total: items.length, snowtam: range.notam.filter((n) => n.snow), exemples: items.filter((it) => /SNOW/i.test(JSON.stringify(it))).slice(0, 2) };
   const corps = { ok: true, source: 'FAA', serveur: hote.includes('staging') ? 'test' : 'prod', lu: new Date().toISOString(), total: items.length, ...range };
-  if (cache) waitUntil?.(cache.put(new Request(CACHE_NOTAM), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
+  if (cache) waitUntil?.(cache.put(new Request(`${CACHE_NOTAM}/${lieu}`), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
   return corps;
 }
 

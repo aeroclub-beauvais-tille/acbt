@@ -1127,7 +1127,7 @@ function majPied() {
   const jours = Math.floor((exp - Date.now()) / 86400000);
   const alerte = Number.isFinite(jours) && jours <= 30 ? (jours < 0 ? ' · CLÉ MÉTÉO-FRANCE EXPIRÉE : à renouveler' : ` · Clé Météo-France à renouveler dans ${jours} j`) : '';
   $('maj').classList.toggle('alerte', !!alerte);
-  $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, ${D?.notam?.source === 'SIA' ? 'SIA' : 'FAA'} (NOTAM), Open-Meteo`) + alerte;
+  $('maj').textContent = (s > 180 ? `Hors ligne · dernières données de ${t}` : `Actualisé il y a ${s < 60 ? `${s} s` : `${Math.floor(s / 60)} min`} · Aerogest, AVWX, Météo-France, ${D?.notam?.source === 'FAA' ? 'FAA' : 'SIA'} (NOTAM), Open-Meteo`) + alerte;
 }
 
 // Durées d'origine, en secondes (accueil plus long pour lire les NOTAM ; cartes : 3 niveaux × 10 images de WINTEM).
