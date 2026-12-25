@@ -1,9 +1,10 @@
 // Mot de passe oublié et choix du mot de passe (lien reçu par mail), sans être connecté.
-//   POST { action: 'oublie', identifiant }        → (identifiant ou e-mail) envoie un lien de réinitialisation (réponse identique que l'adresse existe ou non)
+//   POST { action: 'oublie', identifiant, robot? }      → (identifiant ou e-mail) envoie un lien de réinitialisation (réponse identique que l'adresse existe ou non)
 //   POST { action: 'verifier', jeton }            → { ok, prenom, email, type } si le lien est encore valable
 //   POST { action: 'choisir', jeton, motDePasse } → enregistre le mot de passe, déconnecte les autres appareils, ouvre la session ici
 import { poserCookie } from '../_session.js';
 import { json } from '../_alertes.js';
+import { passeTurnstile, attente, noterEssai, cleIp } from '../_robots.js';
 import { tablesComptes, chercherMembre, envoyerLien, lireLien, nouveauHash, mdpAcceptable, ouvrirSession, maintenant, mailPret, creerCleAdmin, MDP_REGLE, noterPassage } from '../_comptes.js';
 
 export async function onRequestPost({ request, env }) {
@@ -16,6 +17,12 @@ export async function onRequestPost({ request, env }) {
   if (d.action === 'oublie') {
     if (!String(d.identifiant || '').trim()) return json({ ok: false, erreur: 'Indiquez votre identifiant ou votre adresse e-mail.' }, 400);
     if (!mailPret(env)) return json({ ok: false, erreur: 'L\'envoi des mails n\'est pas encore en service. Demandez un nouveau mot de passe à un responsable du club.' }, 503);
+    // Pas plus de 6 demandes par heure depuis une même adresse, et anti-robot Cloudflare (s'il est en service)
+    const ip = cleIp('oubli', request);
+    const minutes = await attente(env.DB, [{ cle: ip, max: 6 }], 60);
+    if (minutes) return json({ ok: false, trop: true, minutes, erreur: `Trop de demandes. Réessayez dans ${minutes} min.` }, 429);
+    if (!(await passeTurnstile(request, env, d.robot))) return json({ ok: false, robot: true, erreur: 'La vérification anti-robot n\'a pas abouti. Réessayez.' }, 403);
+    await noterEssai(env.DB, [ip]);
     const m = await chercherMembre(env.DB, d.identifiant, 'id, prenom, email, identifiant, actif');
     if (m && m.actif === 1) {
       // Pas plus d'un mail toutes les 2 minutes pour la même adresse
