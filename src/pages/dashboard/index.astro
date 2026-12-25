@@ -364,8 +364,11 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .nl .cren .j { display: flex; align-items: center; background: var(--cren); color: #fff; padding: 0 7px; font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; }
   .nl .cren .h { padding: 0 8px; color: var(--ink); background: var(--panel); font-weight: 800; }
   .nl .cren .h span { white-space: nowrap; }
-  .nl .cren-g { display: block; margin-top: 4px; }
-  .nl .sauf { display: block; color: var(--ink); font-weight: 700; }
+  .nl .cren.tab { display: inline-grid; grid-template-columns: max-content minmax(0, auto); margin: 5px 0 1px; }
+  .nl .cren.tab .j, .nl .cren.tab .h { padding-top: 2px; padding-bottom: 2px; }
+  .nl .cren.tab .h ~ .j { border-top: 1px solid rgba(255,255,255,.35); }
+  .nl .cren.tab .h ~ .h { border-top: 1px solid var(--line); }
+  .nl .cren .h .sauf { display: block; white-space: normal; color: var(--muted); font-weight: 700; }
   .nl .actif { display: inline-flex; align-items: center; box-sizing: border-box; height: 21px; font-size: 11.5px; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 7px; margin-right: 8px; vertical-align: middle; }
   .nl .actif.hors { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl b .no { font-weight: 600; color: var(--muted); font-size: 14px; white-space: nowrap; }
