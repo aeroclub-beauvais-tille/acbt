@@ -1128,10 +1128,16 @@ const outilsAdmin = [
   .nl :global(b .no) { font-weight: 600; color: var(--muted); font-size: .74rem; white-space: nowrap; }
   .nl :global(small) { display: block; color: var(--muted); font-size: .76rem; font-weight: 600; margin-top: 4px; }
   /* Horaires des NOTAM : étiquette en deux parties (jours sur fond bleu, heures à côté), comme la TV */
-  .nl :global(.cren) { display: inline-flex; align-items: stretch; box-sizing: border-box; height: 18px; border: 1.5px solid var(--cren); border-radius: 5px; overflow: hidden; max-width: 100%; margin: 1px 7px 1px 0; vertical-align: middle; font-size: .72rem; font-weight: 800; line-height: 15px; }
+  .nl :global(.cren) { display: inline-flex; align-items: stretch; box-sizing: border-box; min-height: 18px; border: 1.5px solid var(--cren); border-radius: 5px; overflow: hidden; max-width: 100%; margin: 1px 7px 1px 0; vertical-align: middle; font-size: .72rem; font-weight: 800; line-height: 15px; }
   .nl :global(.cren .j) { display: flex; align-items: center; background: var(--cren); color: #fff; padding: 0 6px; font-size: .62rem; letter-spacing: .4px; text-transform: uppercase; }
   .nl :global(.cren .h) { padding: 0 6px; color: var(--ink); background: var(--surface); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .nl :global(.cren .h span), .nl :global(.cren .j) { overflow-wrap: normal; }
+  .nl :global(.cren .h span) { white-space: nowrap; }
+  .nl :global(.cren-g) { display: block; margin-top: 4px; }
+  .nl :global(.cren-g .cren) { margin-right: 0; }
+  .nl :global(.sauf) { display: block; color: var(--ink); font-weight: 700; }
   .nl :global(.actif) { display: inline-flex; align-items: center; box-sizing: border-box; height: 18px; font-size: .62rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 6px; margin-right: 7px; vertical-align: middle; }
+  .nl :global(.actif.hors) { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl :global(.vide) { color: var(--muted); font-size: .86rem; font-weight: 600; padding: 14px 0; margin: 0; }
 
   /* Soleil (onglet Météo, sous le MAA) : frise des 24 h comme le tableau de bord (graduations toutes les 2 h,
@@ -1356,7 +1362,7 @@ const outilsAdmin = [
     .nl :global(b .no) { font-size: 14px; }
     .nl :global(small) { font-size: 14px; margin-top: 3px; }
     .nl :global(.actif) { font-size: 11.5px; padding: 0 7px; height: 21px; }
-    .nl :global(.cren) { font-size: 13px; height: 21px; line-height: 18px; }
+    .nl :global(.cren) { font-size: 13px; min-height: 21px; line-height: 18px; }
     .nl :global(.cren .j) { font-size: 11.5px; padding: 0 7px; }
   }
   /* PC (souris) : tous les blocs de la Météo à la même échelle que Vent et pistes et les NOTAM (demande du club, 25/11) */
