@@ -1098,7 +1098,6 @@ const outilsAdmin = [
   .notam-plus { display: flex; align-items: center; gap: 7px; margin: 12px auto 0; min-height: 44px; padding: 7px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; overflow-anchor: none; }
   .notam-plus[hidden] { display: none; }
   .notam-plus :global(i) { font-style: normal; color: var(--muted); }
-  .nl :global(.n-groupe) { margin: 0; padding: 14px 0 6px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; break-after: avoid; }
   /* Recherche d'un autre terrain : propositions sous le champ */
   .nq { z-index: 5; }
   .nq input { min-height: 24px; }
@@ -1133,9 +1132,11 @@ const outilsAdmin = [
   .nl :global(.cren .h) { padding: 0 6px; color: var(--ink); background: var(--surface); font-weight: 800; font-variant-numeric: tabular-nums; }
   .nl :global(.cren .h span), .nl :global(.cren .j) { overflow-wrap: normal; }
   .nl :global(.cren .h span) { white-space: nowrap; }
-  .nl :global(.cren-g) { display: block; margin-top: 4px; }
-  .nl :global(.cren-g .cren) { margin-right: 0; }
-  .nl :global(.sauf) { display: block; color: var(--ink); font-weight: 700; }
+  .nl :global(.cren.tab) { display: inline-grid; grid-template-columns: max-content minmax(0, auto); margin: 5px 0 1px; }
+  .nl :global(.cren.tab .j), .nl :global(.cren.tab .h) { padding-top: 2px; padding-bottom: 2px; }
+  .nl :global(.cren.tab .h ~ .j) { border-top: 1px solid rgba(255,255,255,.35); }
+  .nl :global(.cren.tab .h ~ .h) { border-top: 1px solid var(--line); }
+  .nl :global(.cren .h .sauf) { display: block; white-space: normal; color: var(--muted); font-weight: 700; }
   .nl :global(.actif) { display: inline-flex; align-items: center; box-sizing: border-box; height: 18px; font-size: .62rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 6px; margin-right: 7px; vertical-align: middle; }
   .nl :global(.actif.hors) { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl :global(.vide) { color: var(--muted); font-size: .86rem; font-weight: 600; padding: 14px 0; margin: 0; }

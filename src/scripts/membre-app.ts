@@ -1050,8 +1050,7 @@ export function notam() {
     const obst = d.obstacles ?? [];
     dernier = d;
     affiches = [...l, ...sup, ...(deplie ? [...proc, ...obst] : [])];
-    const groupe = (titre: string, g: Notam[]) => (deplie && g.length ? `<h2 class="n-groupe">${titre}</h2>${g.map((x) => ligneNotam(x)).join('')}` : '');
-    const html = (n ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE)) + groupe('Procédures IFR', proc) + groupe('Obstacles', obst);
+    const html = (n ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE)) + (deplie ? [...proc, ...obst].map((x) => ligneNotam(x)).join('') : '');
     if (html !== affiche) liste.innerHTML = affiche = html;
     if (plus) {
       const nom = proc.length && obst.length ? 'obstacles et procédures IFR' : proc.length ? 'procédures IFR' : 'obstacles';

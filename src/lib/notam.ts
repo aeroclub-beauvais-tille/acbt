@@ -79,10 +79,11 @@ function etatNotam(x: Notam) {
   if (!g) return `${badge(false)}<span class="cren"><span class="h">${esc(x.horaires)} UTC</span></span>${valide}`;
   const debut = utc(x.debut), fin = x.fin && /^\d{4}-/.test(x.fin) ? new Date(x.fin) : null;
   const l = direHoraires(g, decalageParis(Math.max(Date.now(), debut?.getTime() ?? 0)), debut, fin);
-  const pastille = (c: (typeof l)[number]) => `<span class="cren"><span class="j">${esc(c.jours)}</span><span class="h">${c.heures.map((h, i) => `<span>${esc(h)}${i < c.heures.length - 1 ? ',' : h === '24 h/24' ? '' : ' LT'}</span>`).join(' ')}</span></span>`;
+  const ligne = (c: (typeof l)[number]) => `<span class="j">${esc(c.jours)}</span><span class="h">${c.heures.map((h, i) => `<span>${esc(h)}${i < c.heures.length - 1 ? ',' : h === '24 h/24' ? '' : ' LT'}</span>`).join(' ')}${c.sauf ? `<span class="sauf">Sauf ${esc(c.sauf)}</span>` : ''}</span>`;
   const b = badge(dansHoraires(g, Date.now(), position(x.brut)) === false);
-  if (l.length === 1 && !l[0].sauf) return b + pastille(l[0]) + valide;
-  return b + valide + l.map((c) => `<span class="cren-g">${pastille(c)}${c.sauf ? `<span class="sauf">Sauf ${esc(c.sauf)}</span>` : ''}</span>`).join('');
+  if (l.length === 1 && !l[0].sauf) return `${b}<span class="cren">${ligne(l[0])}</span>${valide}`;
+  // Plusieurs groupes ou une exception : un seul bloc, une ligne par groupe, l'exception sous ses heures
+  return `${b}${valide}<br><span class="cren tab">${l.map(ligne).join('')}</span>`;
 }
 export function detailNotam(x: Notam) {
   // Uniquement le NOTAM brut (les autres infos sont déjà sur la ligne : choix du club, 25/11)
