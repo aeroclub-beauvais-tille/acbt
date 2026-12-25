@@ -91,7 +91,8 @@ const essai = !process.env.CF_PAGES;
     const r = new URLSearchParams(location.search).get('retour') || '';
     return r.startsWith(url('/membre/')) ? r : url('/membre/');
   };
-  enregistrer();
+  // Pas de rechargement automatique ici : il effaçait la saisie (ou la connexion en cours) après une mise en ligne
+  enregistrer(false);
 
   // Invite d'installation du navigateur (Android / ordinateur), captée dès le chargement
   let invite: (Event & { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> }) | null = null;

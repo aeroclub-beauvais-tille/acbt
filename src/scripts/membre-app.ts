@@ -83,8 +83,10 @@ export async function seDeconnecter() {
  * Installe le service worker et garde l'appli à jour toute seule :
  * à chaque retour sur l'appli (et toutes les 30 min), on regarde si le site a changé ;
  * si oui, la nouvelle version s'installe et la page se recharge, sans rien désinstaller.
+ * recharger = false (écran de connexion) : la nouvelle version s'installe sans recharger la page,
+ * sinon la page se rechargeait au moment où l'on cliquait sur « Se connecter » et il fallait recommencer.
  */
-export function enregistrer() {
+export function enregistrer(recharger_ = true) {
   if (!('serviceWorker' in navigator)) return;
   const dejaActif = !!navigator.serviceWorker.controller;
   // Filet de sécurité : si la page affichée n'est pas la version en ligne (appli restée ouverte, ancien service worker…),
@@ -101,14 +103,14 @@ export function enregistrer() {
       location.reload();
     } catch { /* hors ligne */ }
   };
-  aJour();
+  if (recharger_) aJour();
   // Deux portées pour le même service worker :
   // - /membre/ = l'appli installée : pages, mises à jour et notifications (Android les affiche alors avec le nom
   //   et le logo de l'appli, et non « Chrome », car la portée correspond à celle du manifeste) ;
   // - la racine : documents des pilotes (/uploads/membre/) ouverts hors ligne.
   const racine = navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/'), updateViaCache: 'none' }).catch(() => null);
   navigator.serviceWorker.register(url('/sw-membre.js'), { scope: url('/membre/'), updateViaCache: 'none' }).then((reg) => {
-    const verifier = () => { reg.update().catch(() => {}); racine.then((r) => r?.update().catch(() => {})); aJour(); };
+    const verifier = () => { reg.update().catch(() => {}); racine.then((r) => r?.update().catch(() => {})); if (recharger_) aJour(); };
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });
     window.addEventListener('online', verifier);
     setInterval(verifier, 30 * 60 * 1000);
@@ -116,7 +118,7 @@ export function enregistrer() {
 
   let recharge = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!dejaActif || recharge) return; // première installation : la page est déjà à jour
+    if (!recharger_ || !dejaActif || recharge) return; // première installation : la page est déjà à jour
     const occupe = () => document.body.dataset.telechargement === 'oui' || document.activeElement?.matches('input, textarea');
     const recharger = () => { if (recharge) return; recharge = true; location.reload(); };
     if (document.visibilityState === 'hidden' || !occupe()) return recharger();
