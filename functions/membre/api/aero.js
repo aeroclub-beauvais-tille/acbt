@@ -1,5 +1,5 @@
 // METAR des terrains voisins pour l'onglet Météo de l'appli membres (les vents en altitude restent sur la TV seulement).
-// Mêmes sources que le tableau de bord TV ; gardé 10 min en cache chez Cloudflare.
+// Mêmes sources que le tableau de bord TV ; gardé 5 min en cache chez Cloudflare.
 import { lireVoisins } from '../../dashboard/api/donnees.js';
 import { json } from '../../_maa.js';
 
@@ -15,6 +15,6 @@ export async function onRequestGet({ waitUntil }) {
   }
   const voisins = await lireVoisins().catch(() => null);
   const corps = { ok: Boolean(voisins), voisins: voisins ? voisins.filter((v) => VOISINS_APPLI.includes(v.id)) : null };
-  if (cache && corps.ok) waitUntil?.(cache.put(new Request(CACHE_CLE), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=600' } })));
+  if (cache && corps.ok) waitUntil?.(cache.put(new Request(CACHE_CLE), new Response(JSON.stringify(corps), { headers: { 'Cache-Control': 'public, max-age=300' } })));
   return json(corps, corps.ok ? 200 : 503);
 }

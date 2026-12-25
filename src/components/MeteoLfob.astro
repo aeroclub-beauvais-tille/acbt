@@ -1,7 +1,7 @@
 ---
 // METAR et TAF de LFOB dans une seule carte (appli membres, onglet Météo) : messages bruts, un liseré par bloc
 // à la couleur de sa catégorie, pastille « VFR spécial » / « VFR spécial possible ». Rendu : src/lib/brut.ts.
-// Lus sur AVWX à chaque publication du site, puis rafraîchis par le navigateur (METAR 5 min, TAF 10 min).
+// Lus sur AVWX à chaque publication du site, puis rafraîchis par le navigateur (METAR 5 min, TAF 10 min, et dès le retour dans l'appli).
 import { metar, taf, AVWX_CLE } from '../lib/metar';
 import { rendreLfob } from '../lib/brut';
 const m = await metar();
@@ -66,4 +66,6 @@ const t = await taf();
   tafNeuf();
   setInterval(metarNeuf, 5 * 60000);
   setInterval(tafNeuf, 10 * 60000);
+  // Au retour dans l'appli (veille, autre appli) : METAR et TAF relus tout de suite
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { metarNeuf(); tafNeuf(); } });
 </script>

@@ -1105,7 +1105,8 @@ export function aero() {
     charge = true;
   };
   charger();
-  setInterval(() => { if (!document.hidden) charger(); }, 10 * 60_000);
+  setInterval(() => { if (!document.hidden) charger(); }, 5 * 60_000); // toutes les 5 min (copie serveur de 5 min)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); }); // au retour dans l'appli
 }
 
 
