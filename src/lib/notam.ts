@@ -20,7 +20,7 @@ const CATS: [RegExp, string, string, string][] = [
   [/^O[BL]/, 'OBST', 'Obstacle', 'gris'],
   [/^W/, 'ACT', 'Activité', 'violet'], [/^S/, 'SVC', 'Service', 'gris'], [/^F/, 'AD', 'Aérodrome', 'gris'],
 ];
-// Ordre d'affichage des NOTAM par badge (après « en cours / à venir ») : pistes d'abord
+// Ordre d'affichage des NOTAM par badge (après « actif / hors horaires / à venir ») : pistes d'abord
 const ORDRE = ['RWY', 'TWY', 'APN', 'LGT', ANTENNE, 'GNSS', 'COM', 'AIR', 'PROC', 'ACT', 'SVC', 'AD', 'INFO'];
 const cat = (q: string | null) => CATS.find(([re]) => re.test(q || '')) ?? [null, 'INFO', 'Divers', 'gris'] as const;
 // Mots d'indisponibilité en rouge (abréviations développées comme ForeFlight)
@@ -37,14 +37,15 @@ function validite(debut: string | null, fin: string | null) {
 
 // Procédures (SID, STAR, approches) à part : elles concernent surtout les vols IFR.
 // La source renvoie parfois le même NOTAM deux fois : un seul par numéro.
-// Tri : SNOWTAM, puis actifs, puis par catégorie (pistes d'abord), puis les plus récents.
+// Tri : SNOWTAM, puis actifs, hors horaires et à venir, puis par catégorie (pistes d'abord), puis les plus récents.
 export const trierNotam = (liste: Notam[] = []) => trier(liste, false);
 export const proceduresNotam = (liste: Notam[] = []) => trier(liste, true);
 function trier(liste: Notam[], procedures: boolean) {
   const vus = new Set<string>();
+  const rang = new Map(liste.map((x) => [x, !actif(x.debut) ? 2 : horsHoraires(x) ? 1 : 0]));
   return [...liste].filter((x) => { const k = x.numero || x.texte; if (vus.has(k)) return false; vus.add(k); return true; })
     .filter((x) => (!x.snow && cat(x.sujet)[1] === 'PROC') === procedures)
-    .sort((a, b) => Number(b.snow) - Number(a.snow) || Number(actif(b.debut)) - Number(actif(a.debut)) || ORDRE.indexOf(cat(a.sujet)[1]) - ORDRE.indexOf(cat(b.sujet)[1]) || String(b.debut).localeCompare(String(a.debut)));
+    .sort((a, b) => Number(b.snow) - Number(a.snow) || rang.get(a)! - rang.get(b)! || ORDRE.indexOf(cat(a.sujet)[1]) - ORDRE.indexOf(cat(b.sujet)[1]) || String(b.debut).localeCompare(String(a.debut)));
 }
 
 export function ligneNotam(x: Notam, sup = false) {
@@ -70,6 +71,11 @@ function position(brut?: string | null) {
   return m ? { lat: (+m[1] + +m[2] / 60) * (m[3] === 'S' ? -1 : 1), lon: (+m[4] + +m[5] / 60) * (m[6] === 'W' ? -1 : 1) } : null;
 }
 const decalageParis = (t: number) => { const h = (tz: string) => new Date(new Date(t).toLocaleString('en-US', { timeZone: tz })).getTime(); return Math.round((h('Europe/Paris') - h('UTC')) / 60000); };
+/** NOTAM en vigueur, mais en dehors de ses jours ou de ses heures. Horaire non reconnu : false. */
+function horsHoraires(x: Notam) {
+  const g = x.horaires ? lireHoraires(x.horaires) : null;
+  return !!g && dansHoraires(g, Date.now(), position(x.brut)) === false;
+}
 /** Badge, horaires (champ D) et validité. Plusieurs groupes ou une exception : une ligne par groupe, « Sauf… » en dessous. */
 function etatNotam(x: Notam) {
   const valide = esc(validite(x.debut, x.fin));
@@ -80,7 +86,7 @@ function etatNotam(x: Notam) {
   const debut = utc(x.debut), fin = x.fin && /^\d{4}-/.test(x.fin) ? new Date(x.fin) : null;
   const l = direHoraires(g, decalageParis(Math.max(Date.now(), debut?.getTime() ?? 0)), debut, fin);
   const ligne = (c: (typeof l)[number]) => `<span class="j">${esc(c.jours)}</span><span class="h">${c.heures.map((h, i) => `<span>${esc(h)}${i < c.heures.length - 1 ? ',' : h === '24 h/24' ? '' : ' LT'}</span>`).join(' ')}${c.sauf ? `<span class="sauf">Sauf ${esc(c.sauf)}</span>` : ''}</span>`;
-  const b = badge(dansHoraires(g, Date.now(), position(x.brut)) === false);
+  const b = badge(horsHoraires(x));
   if (l.length === 1 && !l[0].sauf) return `${b}<span class="cren">${ligne(l[0])}</span>${valide}`;
   // Plusieurs groupes ou une exception : un seul bloc, une ligne par groupe, l'exception sous ses heures
   return `${b}${valide}<br><span class="cren tab">${l.map(ligne).join('')}</span>`;
