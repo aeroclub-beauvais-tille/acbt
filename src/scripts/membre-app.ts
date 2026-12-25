@@ -1153,7 +1153,7 @@ export function notam() {
 
   charger();
   setInterval(() => { if (!document.hidden) charger(); }, 10 * 60_000); // la source est relue toutes les 10 min
-  setInterval(() => { if (!document.hidden && dernier) afficher(dernier); }, 60_000); // badge ACTIF à l'heure, même hors ligne
+  setInterval(() => { if (!document.hidden && dernier) afficher(dernier); }, 60_000); // badges ACTIF / HORS HORAIRES à l'heure, même hors ligne
   document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (dernier) afficher(dernier); charger(); });
 }
 
