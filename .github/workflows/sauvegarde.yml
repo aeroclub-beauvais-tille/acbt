@@ -7,9 +7,10 @@ name: Sauvegarde de nuit (code + base) vers Cloudflare R2
 #  - base/…sql.gz : la base D1 « acbt-fiches » (comptes, messages, fiches Perfs, notes…).
 # Une copie de code n'est envoyée que si quelque chose a changé depuis la précédente.
 #
-# Protection contre le piratage : le stockage a une règle de verrou (« bucket lock ») de 35 jours.
+# Protection contre le piratage : le stockage a une règle de verrou (« bucket lock ») de 14 jours.
 # Personne, même avec les clés ci-dessous ou l'accès à GitHub, ne peut effacer ni remplacer une
-# copie avant 35 jours. Une règle de cycle de vie efface ensuite les copies de plus de 40 jours.
+# copie avant 14 jours. Une règle de cycle de vie efface ensuite les copies de plus de 15 jours
+# (au pire environ 6 Go, sous les 10 Go gratuits de R2 : 0 €).
 #
 # Restaurer le code : télécharger le fichier .bundle dans Cloudflare (R2 > acbt-sauvegardes),
 # puis « git clone acbt-AAAA-MM-JJ_xxxxxxxx.bundle acbt ».
