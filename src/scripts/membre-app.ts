@@ -22,16 +22,19 @@ export const estConnecte = () => !!lire();
  *   ou, sans identifiant, le mot de passe admin ou le mot de passe commun du club (tant qu'il est accepté).
  * - Tant qu'elle n'existe pas (maquette sur GitHub Pages), tout mot de passe est accepté.
  */
-export async function seConnecter(identifiant: string, motDePasse: string): Promise<'ok' | 'refuse' | 'desactive' | 'identifiant' | 'maquette' | 'erreur'> {
+export type Refus = { minutes?: number };
+export async function seConnecter(identifiant: string, motDePasse: string, robot = '', refus: Refus = {}): Promise<'ok' | 'refuse' | 'desactive' | 'identifiant' | 'robot' | 'trop' | 'maquette' | 'erreur'> {
   // Le mot de passe admin ouvre aussi l'appli : l'onglet Admin apparaît alors sur cet appareil
   try {
     const rep = await fetch(url('/api/connexion'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifiant: identifiant.trim(), motDePasse }),
+      body: JSON.stringify({ identifiant: identifiant.trim(), motDePasse, robot }),
       credentials: 'same-origin',
     });
     const corps = (rep.headers.get('content-type') || '').includes('json') ? await rep.json().catch(() => ({})) : null;
+    if (rep.status === 429 && corps?.trop) { refus.minutes = corps.minutes; return 'trop'; }
+    if (rep.status === 403 && corps?.robot) return 'robot';
     if (rep.status === 403 && corps?.desactive) return 'desactive';
     if (rep.status === 401) return corps?.identifiantRequis && !identifiant.trim() ? 'identifiant' : 'refuse';
     if (rep.ok && corps) {
