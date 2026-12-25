@@ -12,7 +12,7 @@ import { lireNotamSia, ranger } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
-const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v3'; // v3 : créneaux horaires (champ D) et message brut;
+const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v4'; // v4 : obstacles à part
 
 export async function onRequestGet({ env, request, waitUntil }) {
   const debug = new URL(request.url).searchParams.get('debug');
@@ -154,7 +154,7 @@ export async function lireAltitude() {
 // NOTAM de LFOB par l'API NMS de la FAA (NOTAM Management System, relais de l'échange international OACI).
 // Secrets Cloudflare : FAA_CLIENT_ID (« key ») et FAA_CLIENT_SECRET (« secret »), FAA_NMS_HOST facultatif
 // (environnement de test par défaut, tant que la FAA n'a pas ouvert la production). Jeton OAuth valable 30 min.
-// Gardé 10 min en cache. Les NOTAM d'obstacles (codes Q OB / OL, grues) ne sont pas affichés, à la demande du club.
+// Gardé 10 min en cache. Les NOTAM d'obstacles (codes Q OB / OL, grues) sont rangés à part : l'appli ne les montre que sur demande.
 const NMS_HOTE = 'https://api-staging.cgifederal-aim.com';
 const CACHE_NMS_JETON = 'https://cache.acbt60.local/dashboard/api/nms-jeton';
 async function jetonNms(env, cache, waitUntil, hote) {

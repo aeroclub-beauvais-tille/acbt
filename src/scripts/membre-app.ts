@@ -3,7 +3,7 @@ import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/s
 import { url } from '../lib/utils';
 import { ephemeride, heureLocale } from '../lib/soleil';
 import { rendreVent, lireMesure, ventStation, ligneTemperature, type Vent } from '../lib/vent';
-import { trierNotam, ligneNotam, detailNotam, notamIndispo, sourceNotam, NOTAM_INFO, NOTAM_VIDE, type Notam, type Provenance } from '../lib/notam';
+import { trierNotam, proceduresNotam, ligneNotam, detailNotam, notamIndispo, sourceNotam, NOTAM_INFO, NOTAM_VIDE, type Notam, type Provenance } from '../lib/notam';
 import { quiResa } from '../lib/noms-resa';
 import { type Voisin } from '../lib/aero';
 import { rendreVoisinsBruts } from '../lib/brut';
@@ -1011,7 +1011,7 @@ export function flotte() {
 }
 
 /* Onglet NOTAM : LFOB (même liste que le tableau de bord TV, sans défilement), ou un autre terrain cherché par code ou nom */
-type ListeNotam = { ok: boolean; raison?: string; nom?: string; notam?: Notam[]; sup?: Notam[] } & Provenance;
+type ListeNotam = { ok: boolean; raison?: string; nom?: string; notam?: Notam[]; sup?: Notam[]; obstacles?: Notam[] } & Provenance;
 export function notam() {
   const liste = document.getElementById('notam-liste');
   const nb = document.getElementById('notam-nb');
@@ -1024,30 +1024,52 @@ export function notam() {
   let lfob: ListeNotam | null = null; // dernière bonne liste de Beauvais : gardée hors ligne et au retour d'un autre terrain
   let autre: string | null = null; // autre terrain affiché
   let affiches: Notam[] = [];
+  // Obstacles et procédures IFR : dépliés en fin de liste par le bouton du bas
+  const plus = document.getElementById('notam-plus') as HTMLButtonElement | null;
+  let dernier: ListeNotam | null = null; // liste à l'écran
+  let deplie = false;
   // Toucher un NOTAM : le message brut
   const fiche = document.getElementById('notam-detail') as HTMLDialogElement | null;
   liste.addEventListener('click', (e) => {
     const n = (e.target as HTMLElement).closest('.n');
-    const x = n && affiches[[...liste.children].indexOf(n)];
+    const x = n && affiches[[...liste.querySelectorAll('.n')].indexOf(n)];
     if (!x || !fiche) return;
     fiche.querySelector('.nd-corps')!.innerHTML = detailNotam(x);
     fiche.showModal();
   });
   fiche?.addEventListener('click', (e) => { if (e.target === fiche || (e.target as HTMLElement).closest('.nd-fermer')) fiche.close(); });
 
-  const message = (t: string) => { affiches = []; liste.innerHTML = vide(t); if (nb) nb.textContent = ''; if (info) info.textContent = ''; };
+  const message = (t: string) => { affiches = []; dernier = null; if (plus) plus.hidden = true; liste.innerHTML = vide(t); if (nb) nb.textContent = ''; if (info) info.textContent = ''; };
   const afficher = (d: ListeNotam) => {
     const l = trierNotam(d.notam);
     // Autre terrain : les SUP AIP sont listés à la suite
     const sup = autre ? trierNotam(d.sup) : [];
-    affiches = [...l, ...sup];
-    liste.innerHTML = affiches.length ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE);
-    if (nb) nb.textContent = `${affiches.length} en vigueur`;
+    const n = l.length + sup.length;
+    const proc = proceduresNotam([...(d.notam ?? []), ...(d.sup ?? [])]);
+    const obst = d.obstacles ?? [];
+    dernier = d;
+    affiches = [...l, ...sup, ...(deplie ? [...proc, ...obst] : [])];
+    const groupe = (titre: string, g: Notam[]) => (deplie && g.length ? `<h2 class="n-groupe">${titre}</h2>${g.map((x) => ligneNotam(x)).join('')}` : '');
+    liste.innerHTML = (n ? l.map((x) => ligneNotam(x)).join('') + sup.map((x) => ligneNotam(x, true)).join('') : vide(NOTAM_VIDE)) + groupe('Procédures IFR', proc) + groupe('Obstacles', obst);
+    if (plus) {
+      const nom = proc.length && obst.length ? 'obstacles et procédures IFR' : proc.length ? 'procédures IFR' : 'obstacles';
+      plus.hidden = !proc.length && !obst.length;
+      plus.setAttribute('aria-expanded', String(deplie));
+      plus.innerHTML = deplie ? `Masquer ${nom} <i>▴</i>` : `${nom[0].toUpperCase()}${nom.slice(1)} <i>${proc.length + obst.length}</i> <i>▾</i>`;
+    }
+    if (nb) nb.textContent = `${n} en vigueur`;
     if (info) {
-      info.textContent = `${sourceNotam(d)} · ${NOTAM_INFO} · heures UTC`;
+      info.textContent = `${sourceNotam(d)}${deplie ? '' : ` · ${NOTAM_INFO}`} · heures UTC`;
       if (autre) info.insertAdjacentHTML('beforeend', '<br>Espace aérien non compris : <a href="https://sofia-briefing.aviation-civile.gouv.fr/sofia/pages/prepavol.html" target="_blank" rel="noopener">vol complet sur SOFIA-Briefing ↗</a>');
     }
   };
+  plus?.addEventListener('click', () => {
+    if (!dernier) return;
+    deplie = !deplie;
+    const y = scrollY;
+    afficher(dernier);
+    scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }); // les NOTAM dépliés apparaissent là où était le bouton
+  });
   const lire = async (adresse: string): Promise<ListeNotam | null> => {
     try { return await fetch(adresse, { cache: 'no-store' }).then((r) => r.json()); } catch { return null; /* hors ligne */ }
   };
@@ -1098,6 +1120,7 @@ export function notam() {
     };
     const ouvrir = (lieu: string) => {
       autre = lieu === 'LFOB' ? null : lieu;
+      deplie = false;
       champ.value = '';
       champ.blur();
       choix.hidden = true;

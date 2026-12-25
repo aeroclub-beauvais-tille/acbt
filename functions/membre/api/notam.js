@@ -1,7 +1,7 @@
 // NOTAM pour l'onglet NOTAM de l'appli membres (protégée comme tout /membre/).
 //   GET /membre/api/notam            → LFOB : mêmes données que la TV (FAA, SIA en secours ; voir lireNotam)
 //   GET /membre/api/notam?lieu=LFAQ  → un autre terrain, lu au SIA (SOFIA-Briefing)
-// Sans obstacles, 10 min en cache.
+// Obstacles à part (champ « obstacles »), 10 min en cache.
 import { lireNotam } from '../../dashboard/api/donnees.js';
 import { lireNotamSia } from '../../_notam_sia.js';
 import { json } from '../../_maa.js';

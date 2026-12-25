@@ -6,7 +6,7 @@ const SOFIA = 'https://sofia-briefing.aviation-civile.gouv.fr';
 const FORMULAIRE = `${SOFIA}/sofia/pages/notamsearchaero.html`;
 const AGENT = 'ACBT-espace-membre/1.0';
 const DELAI = 12_000;
-const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v1/${lieu}`);
+const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v2/${lieu}`);
 
 /** NOTAM et SNOWTAM d'un terrain (code OACI) : même forme que lireNotam() (functions/dashboard/api/donnees.js). */
 export async function lireNotamSia(lieu, cache, waitUntil) {
@@ -49,16 +49,16 @@ export async function lireNotamSia(lieu, cache, waitUntil) {
   return corps;
 }
 
-/** Règles d'affichage du club, communes à la FAA et au SIA : ni obstacles, ni NOTAM périmés, ni doublons ; SUP AIP à part. */
+/** Règles d'affichage du club, communes à la FAA et au SIA : ni NOTAM périmés, ni doublons ; obstacles et SUP AIP à part. */
 export function ranger(liste) {
   const maintenant = Date.now();
   const l = liste.map((n) => ({
     ...n,
     sup: /\bSUP\s*(?:AIP\s*)?\d+\/\d+/i.test(n.texte),
     obstacle: !n.snow && n.sujet === 'OB' || n.sujet === 'OL' || /\b(OBST|CRANE|GRUE)/i.test(n.texte),
-  })).filter((n, i, t) => !n.obstacle && !(n.fin && /^\d{4}-/.test(n.fin) && Date.parse(n.fin) < maintenant) && t.findIndex((x) => x.numero === n.numero) === i)
+  })).filter((n, i, t) => !(n.fin && /^\d{4}-/.test(n.fin) && Date.parse(n.fin) < maintenant) && t.findIndex((x) => x.numero === n.numero) === i)
     .sort((a, b) => Number(b.snow) - Number(a.snow) || String(b.debut).localeCompare(String(a.debut)));
-  return { notam: l.filter((n) => !n.sup), sup: l.filter((n) => n.sup) };
+  return { notam: l.filter((n) => !n.obstacle && !n.sup), sup: l.filter((n) => !n.obstacle && n.sup), obstacles: l.filter((n) => n.obstacle) };
 }
 
 const p = (n, l = 2) => String(n).padStart(l, '0');
