@@ -70,10 +70,10 @@ function position(brut?: string | null) {
   return m ? { lat: (+m[1] + +m[2] / 60) * (m[3] === 'S' ? -1 : 1), lon: (+m[4] + +m[5] / 60) * (m[6] === 'W' ? -1 : 1) } : null;
 }
 const decalageParis = (t: number) => { const h = (tz: string) => new Date(new Date(t).toLocaleString('en-US', { timeZone: tz })).getTime(); return Math.round((h('Europe/Paris') - h('UTC')) / 60000); };
-/** Badge, horaires (champ D) et validité. Plusieurs groupes ou une exception : une ligne par groupe, « Sauf… » en dessous. */
+/** Badge ACTIF (rien en dehors des horaires, choix du club), horaires (champ D) et validité. Plusieurs groupes ou une exception : une ligne par groupe, « Sauf… » en dessous. */
 function etatNotam(x: Notam) {
   const valide = esc(validite(x.debut, x.fin));
-  const badge = (hors: boolean) => (!actif(x.debut) ? '' : hors ? '<span class="actif hors">HORS HORAIRES</span>' : '<span class="actif">ACTIF</span>');
+  const badge = (hors: boolean) => (hors || !actif(x.debut) ? '' : '<span class="actif">ACTIF</span>');
   if (!x.horaires) return badge(false) + valide;
   const g = lireHoraires(x.horaires);
   if (!g) return `${badge(false)}<span class="cren"><span class="h">${esc(x.horaires)} UTC</span></span>${valide}`;

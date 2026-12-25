@@ -1,7 +1,7 @@
 // Horaires d'un NOTAM (champ D, en UTC) : lus groupe par groupe, traduits en heure locale, et comparés à l'heure qu'il est.
 // Ex. « MON 1200-1700, TUE-THU 0630-1100 1200-1700 EXC NOV 11, FRI 0630-1100 EXC DEC 25 JAN 01 »
 //   → LUN 13:00 → 18:00 | MAR-JEU 07:30 → 12:00, 13:00 → 18:00 (sauf 11/11) | VEN 07:30 → 12:00 (sauf 25/12, 01/01)
-// Une forme non reconnue donne null : l'appli montre alors le texte d'origine et ne dit jamais « hors horaires ».
+// Une forme non reconnue donne null : l'appli montre alors le texte d'origine et garde le badge ACTIF.
 import { evenement } from './soleil';
 
 type Lieu = { lat: number; lon: number };
