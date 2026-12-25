@@ -1,0 +1,126 @@
+name: Sauvegarde de nuit (code + base) vers Cloudflare R2
+
+# Chaque nuit, une copie complète est rangée HORS de GitHub, dans le stockage Cloudflare R2
+# « acbt-sauvegardes » du club :
+#  - code/acbt/…bundle et code/calculateurperformances/…bundle : tout le code, toutes les
+#    branches et tout l'historique (fichier « git bundle ») ;
+#  - base/…sql.gz : la base D1 « acbt-fiches » (comptes, messages, fiches Perfs, notes…).
+# Une copie de code n'est envoyée que si quelque chose a changé depuis la précédente.
+#
+# Protection contre le piratage : le stockage a une règle de verrou (« bucket lock ») de 35 jours.
+# Personne, même avec les clés ci-dessous ou l'accès à GitHub, ne peut effacer ni remplacer une
+# copie avant 35 jours. Une règle de cycle de vie efface ensuite les copies de plus de 40 jours.
+#
+# Restaurer le code : télécharger le fichier .bundle dans Cloudflare (R2 > acbt-sauvegardes),
+# puis « git clone acbt-AAAA-MM-JJ_xxxxxxxx.bundle acbt ».
+# Restaurer la base : décompresser le .sql.gz, puis
+# « npx wrangler d1 execute acbt-fiches --remote --file=base.sql » (dans une base vide).
+#
+# Secrets nécessaires (au niveau de l'organisation GitHub) :
+#  - CLOUDFLARE_ACCOUNT_ID : déjà en place ;
+#  - CLOUDFLARE_API_TOKEN : déjà en place, avec en plus le droit « D1 : Edit » (pour l'export) ;
+#  - SAUVEGARDE_R2_ID et SAUVEGARDE_R2_SECRET : jeton R2 « Object Read & Write » limité au
+#    seul stockage acbt-sauvegardes, sans date d'expiration.
+# Sans ces secrets, rien n'est envoyé et le passage l'indique.
+on:
+  schedule:
+    - cron: '41 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sauvegarde
+  cancel-in-progress: false
+
+jobs:
+  sauvegarder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.SAUVEGARDE_R2_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.SAUVEGARDE_R2_SECRET }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      SEAU: acbt-sauvegardes
+      BASE: acbt-fiches
+      DEPOTS: aeroclub-beauvais-tille/acbt aeroclub-beauvais-tille/calculateurperformances
+    steps:
+      - name: Vérifier les réglages
+        id: reglages
+        run: |
+          manque=""
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || manque="$manque CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$AWS_ACCESS_KEY_ID" ] || manque="$manque SAUVEGARDE_R2_ID"
+          [ -n "$AWS_SECRET_ACCESS_KEY" ] || manque="$manque SAUVEGARDE_R2_SECRET"
+          if [ -n "$manque" ]; then
+            echo "::warning::Sauvegarde non faite : secret(s) manquant(s) :$manque"
+            echo "pret=non" >> "$GITHUB_OUTPUT"
+          else
+            echo "pret=oui" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Préparer l'envoi vers R2
+        if: steps.reglages.outputs.pret == 'oui'
+        run: |
+          if ! command -v aws >/dev/null; then
+            curl -sSfL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/aws.zip
+            unzip -q /tmp/aws.zip -d /tmp && sudo /tmp/aws/install >/dev/null
+          fi
+          echo "R2=https://${CLOUDFLARE_ACCOUNT_ID}.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
+          echo "JOUR=$(TZ=Europe/Paris date +%Y-%m-%d)" >> "$GITHUB_ENV"
+
+      - name: Sauvegarder le code
+        if: steps.reglages.outputs.pret == 'oui'
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sauve && cd /tmp/sauve
+          for depot in $DEPOTS; do
+            nom=$(basename "$depot")
+            rm -rf "$nom.git"
+            git clone --quiet --mirror "https://github.com/$depot.git" "$nom.git"
+            # Empreinte de l'état (toutes les branches) : pas de nouvel envoi si rien n'a changé.
+            empreinte=$(git -C "$nom.git" for-each-ref --format='%(objectname) %(refname)' | sha256sum | cut -c1-12)
+            if aws s3 ls "s3://$SEAU/code/$nom/" --endpoint-url "$R2" | grep -q "_${empreinte}.bundle"; then
+              echo "$nom : rien n'a changé depuis la dernière copie."
+              continue
+            fi
+            fichier="$nom-${JOUR}_${empreinte}.bundle"
+            git -C "$nom.git" bundle create "/tmp/sauve/$fichier" --all
+            # Vérification : la copie doit se réinstaller.
+            git clone --quiet "/tmp/sauve/$fichier" "/tmp/sauve/essai-$nom"
+            rm -rf "/tmp/sauve/essai-$nom"
+            aws s3 cp "/tmp/sauve/$fichier" "s3://$SEAU/code/$nom/$fichier" --endpoint-url "$R2" --only-show-errors
+            echo "$nom : copie envoyée ($(du -h "/tmp/sauve/$fichier" | cut -f1))."
+            rm -f "/tmp/sauve/$fichier"
+          done
+
+      - uses: actions/setup-node@v4
+        if: steps.reglages.outputs.pret == 'oui'
+        with:
+          node-version: 22
+
+      - name: Sauvegarder la base
+        if: steps.reglages.outputs.pret == 'oui'
+        run: |
+          set -euo pipefail
+          cd /tmp/sauve
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Base non sauvegardée : CLOUDFLARE_API_TOKEN manquant."
+            exit 0
+          fi
+          if ! npx --yes wrangler@4 d1 export "$BASE" --remote --output=base.sql >/tmp/sauve/export.log 2>&1; then
+            echo "::warning::Base non sauvegardée : l'export a échoué (le jeton CLOUDFLARE_API_TOKEN a-t-il le droit « D1 : Edit » ?)."
+            tail -5 /tmp/sauve/export.log | grep -iv 'token' || true
+            exit 1
+          fi
+          test -s base.sql
+          heure=$(TZ=Europe/Paris date +%Y-%m-%d_%H%M)
+          gzip -9 base.sql
+          aws s3 cp base.sql.gz "s3://$SEAU/base/$BASE-$heure.sql.gz" --endpoint-url "$R2" --only-show-errors
+          echo "Base : copie envoyée ($(du -h base.sql.gz | cut -f1))."
+          rm -f base.sql.gz
