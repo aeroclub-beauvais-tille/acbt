@@ -19,11 +19,13 @@
   "aides": [
     {
       "titre": "Pass'Sports Citoyen",
-      "texte": "15 € de réduction sur la licence pour les moins de 18 ans, avec le conseil départemental de l'Oise."
+      "texte": "15 € de réduction sur la licence pour les moins de 18 ans, avec le conseil départemental de l'Oise.",
+      "lien": "https://www.oise.fr/les-pass-citoyens-du-conseil-departemental-de-loise"
     },
     {
       "titre": "Objectif Pilote FFA",
-      "texte": "Subventions de la Fédération française aéronautique pour les moins de 21 ans."
+      "texte": "Primes de la Fédération française aéronautique pour les jeunes pilotes de moins de 21 ans.",
+      "lien": "https://www.ffa-aero.fr/"
     },
     {
       "titre": "Bourses BIA",
@@ -46,6 +48,14 @@
     {
       "nom": "Aéroport de Beauvais",
       "lien": "https://www.aeroportparisbeauvais.com/"
+    },
+    {
+      "nom": "Agence nationale du Sport",
+      "lien": "https://www.agencedusport.fr/"
+    },
+    {
+      "nom": "Armée de l'Air et de l'Espace",
+      "lien": "https://www.defense.gouv.fr/air"
     }
   ],
   "legal": {

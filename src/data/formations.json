@@ -23,7 +23,7 @@
     {
       "nom": "PPL",
       "titre": "Licence de pilote privé",
-      "age": "Examen à 17 ans",
+      "age": "Examen à 17 ans, solo dès 16 ans",
       "points": [
         "45 h de vol minimum, dont 25 h en double commande et 10 h en solo supervisé",
         "Passagers sans limite de distance, dans le monde entier",
@@ -133,7 +133,7 @@
         "3 décollages et 3 atterrissages aux commandes, sur la même classe d'avion",
         "De nuit : au moins un des trois fait de nuit"
       ],
-      "lapl_note": "Sinon : un vol seul à bord ou avec un instructeur suffit à se remettre à jour.",
+      "lapl_note": "Sinon : refaites ces 3 décollages et 3 atterrissages sans passager avant d'en emmener un.",
       "ppl_chiffre": "",
       "ppl_legende": "",
       "ppl_points": [],
@@ -233,7 +233,7 @@
     },
     {
       "question": "L'ACBT propose-t-il des cours théoriques ?",
-      "reponse": "Votre instructeur vous prépare à l'examen théorique (9 matières pour le PPL) lors des briefings sol. Des supports pédagogiques approuvés par la DGAC sont mis à disposition. L'examen théorique se passe dans un centre agréé."
+      "reponse": "Votre instructeur vous prépare à l'examen théorique (9 matières pour le PPL) lors des briefings sol. Des supports pédagogiques approuvés par la DGAC sont mis à disposition, et vous pouvez suivre les cours en e-learning sur Aerogligli, avec 10 % de réduction pour les membres du club. L'examen théorique se passe dans un centre agréé."
     },
     {
       "question": "Combien coûte la formation pilote à l'ACBT ?",

@@ -6,7 +6,7 @@ import { getCollection } from 'astro:content';
 import club from '../../data/club.json';
 import { tarifs as t } from '../../lib/tarifs';
 import { url } from '../../lib/utils';
-const avions = (await getCollection('avions', (a) => a.data.actif)).sort((a, b) => a.data.ordre - b.data.ordre);
+const avions = (await getCollection('avions', (a) => a.data.actif && a.data.vitrine)).sort((a, b) => a.data.ordre - b.data.ordre);
 const ad = t.adhesion;
 const n = (x: number) => x.toLocaleString('fr-FR');
 const op = t.objectif_pilote;
@@ -62,7 +62,7 @@ import pages from '../../data/pages.json';
       </div>
       <p class="meta" style="margin-top:20px">{ad.note}</p>
       <div class="aides" data-stagger>
-        {club.aides.map((a) => <div><strong>{a.titre}</strong><span>{a.texte}</span></div>)}
+        {club.aides.map((a) => <div><strong>{a.titre}</strong><span>{a.texte}</span>{a.lien && <a class="aide-lien" href={a.lien} target="_blank" rel="noopener">En savoir plus ↗</a>}</div>)}
       </div>
       {op && (
         <div class="objectif" id="objectif-pilote" data-reveal>
@@ -124,6 +124,7 @@ import pages from '../../data/pages.json';
   .aides { margin-top: 32px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .aides div { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 14px; background: #fff; }
   .aides span { font-size: .9rem; color: var(--muted); }
+  .aides .aide-lien { font-size: .88rem; font-weight: 600; color: var(--accent); margin-top: 4px; }
 
   .objectif { margin-top: 40px; display: grid; gap: 32px; grid-template-columns: 1fr 1.4fr; align-items: start; padding: 32px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
   @media (max-width: 800px) { .objectif { grid-template-columns: 1fr; padding: 22px; } }

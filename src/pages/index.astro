@@ -31,7 +31,7 @@ const pict = ['<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="
   <section class="section portes-s">
     <div class="container portes">
       {[{ t: "Baptême de l'air", s: 'Découvrir', x: 'Admirez Beauvais depuis le ciel, seul ou accompagné.', i: pg.cartes[0].image, h: '/decouvrir-le-vol' },
-        { t: 'Devenir pilote', s: 'Apprendre', x: 'Du premier vol au brevet, avec nos instructeurs bénévoles.', i: pg.cartes[1].image, h: '/formations' }].map((p) => (
+        { t: 'Devenir pilote', s: 'Apprendre', x: 'Du premier vol au brevet, avec nos instructeurs.', i: pg.cartes[1].image, h: '/formations' }].map((p) => (
         <a class="porte" href={url(p.h)}><img {...photo(p.i, '(min-width: 900px) 300px, 40vw')} alt="" /><div><span class="sur">{p.s}</span><h2>{p.t}</h2><p>{p.x}</p></div><em aria-hidden="true">→</em></a>
       ))}
     </div>
