@@ -258,6 +258,21 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .qa-pan { background: #12161c; border: 1px solid #1f252e; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; flex: none; }
   .qa-pan h3 { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #8b95a4; font-weight: 800; margin: 0; }
   .qa-pan h3 > span { flex: 1; }
+  .qa-nuit { display: flex; align-items: baseline; gap: 10px; flex: none; padding: 8px 12px; border-radius: 12px; background: #12161c; border: 1px solid #1f252e; border-left: 4px solid #8fa6ff; }
+  .qa-nuit > span { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #8b95a4; }
+  .qa-nuit b { font-family: var(--mono); font-size: 20px; color: #fff; }
+  .qa-nuit b small { font-size: 12px; color: #8b95a4; font-family: inherit; }
+  .qa-nuit i { font-style: normal; font-family: var(--mono); font-size: 13px; color: #8b95a4; }
+  .qa-nuit strong { margin-left: auto; font-family: var(--mono); font-size: 20px; color: #8fa6ff; white-space: nowrap; }
+  .qa-nuit.passee strong { color: #ffb020; }
+  .qa-nuit > *, .qa-nuit em { white-space: nowrap; font-style: normal; }
+  .qa-nuit strong small { font-family: inherit; font-size: 14px; font-weight: 700; }
+  @media (max-width: 599px) { .qa-nuit { gap: 7px; padding: 7px 10px; } .qa-nuit em { display: none; } .qa-nuit b, .qa-nuit strong { font-size: 18px; } .qa-nuit i { font-size: 12px; } }
+  .ql.clair .qa-nuit { background: #fff; border-color: #d5dce2; border-left-color: #4a5fd0; }
+  .ql.clair .qa-nuit b { color: #15212c; }
+  .ql.clair .qa-nuit > span, .ql.clair .qa-nuit i, .ql.clair .qa-nuit b small { color: #5d6b78; }
+  .ql.clair .qa-nuit strong { color: #3347b8; }
+  .ql.clair .qa-nuit.passee strong { color: #b35c00; }
   .qa-pan h3 small { font-size: 12px; letter-spacing: 0; text-transform: none; font-weight: 600; }
   .qa-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .qa-f > label { font-size: 12px; color: #8b95a4; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
