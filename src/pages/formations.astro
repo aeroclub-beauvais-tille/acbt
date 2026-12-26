@@ -7,6 +7,7 @@ import Icone from '../components/Icone.astro';
 import f from '../data/formations.json';
 import pages from '../data/pages.json';
 import { url } from '../lib/utils';
+import DocsTelecharger from '../components/DocsTelecharger.astro';
 const formations = f.licences;
 // Une carte par licence : formation (points) + ce qu'elle permet (essentiels, LAPL et PPL seulement)
 const essentiels = f.privileges.filter((p) => p.essentiel);
@@ -104,6 +105,13 @@ const pg = pages.formations;
       </details>
     </section>
   )}
+  <section class="section white" id="s-inscrire">
+    <div class="container">
+      <span class="eyebrow">S'inscrire au club</span>
+      <h2 data-split>Les documents pour s'inscrire</h2>
+      <DocsTelecharger id="inscription" titre="" />
+    </div>
+  </section>
   {f.questions.length > 0 && (
     <section class="section">
       <div class="container">

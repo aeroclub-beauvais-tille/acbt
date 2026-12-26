@@ -27,6 +27,7 @@ const liens = [
   <nav class="container liens" aria-label="Plan du site">
     {liens.map((l) => <a href={url(l.href)}>{l.label}</a>)}
     <a href={club.facebook} rel="noopener">Facebook</a>
+    <a href={url('/formations#inscription')}>Documents d'inscription</a>
     <a href={url('/membre')}>Espace membre</a>
   </nav>
   {club.partenaires.length > 0 && (
