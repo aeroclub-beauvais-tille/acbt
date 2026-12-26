@@ -145,7 +145,8 @@
       "lapl_chiffre": "90 jours",
       "lapl_legende": "règle de l'ACBT",
       "lapl_points": [
-        "Au moins 1 vol dans les 90 derniers jours sur un avion du même type"
+        "Au moins 1 vol dans les 90 derniers jours sur un avion du même type",
+        "Cotisation au club à jour"
       ],
       "lapl_note": "Autorisation de vol propre à l'aéroclub, en plus de la réglementation.",
       "ppl_chiffre": "",
