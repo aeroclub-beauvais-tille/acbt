@@ -2,6 +2,7 @@
 // Les coches et le bloc-notes ATIS sont enregistrés sur l'appareil (localStorage) à chaque toucher :
 // rien ne se perd si l'appli se ferme, même sans réseau.
 import { EN } from '../data/checklists-en';
+import { ephemeride } from '../lib/soleil';
 import type { Famille, Checklist, Element, Ligne, Bloc, Note, Groupe, Tableau } from '../data/checklists';
 
 type Avion = { im: string; type: string; f: string };
@@ -315,6 +316,20 @@ export function demarrer() {
   const F = (lab: string, inner: string, style = '') => `<div class="qa-f" ${style ? `style="${style}"` : ''}><label>${lab}</label>${inner}</div>`;
   const chip = (txt: string, on: boolean, a: string, v = '', cls = '', sous = '') => `<button class="qa-c ${cls} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${txt}${sous ? `<small>${sous}</small>` : ''}</button>`;
 
+  // Nuit aéronautique à Beauvais (coucher + 30 min) et décompte hh:mm jusqu'à elle, mis à jour chaque minute
+  const hhmm = (d: Date, tz: string) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+  const duree = (ms: number) => { const m = Math.floor(Math.abs(ms) / 60000); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  function nuitAero() {
+    const e = ephemeride();
+    if (!e) return '';
+    const n = e.nuitAero, reste = n.getTime() - Date.now(), passee = reste <= 0;
+    return `<div class="qa-nuit ${passee ? 'passee' : ''}" data-nuit><span>${T('Nuit aéro', 'Night (aero)')}<em> Beauvais</em></span><b>${hhmm(n, 'Europe/Paris')} <small>LT</small></b><i>${hhmm(n, 'UTC')} UTC</i><strong><small>${passee ? T('depuis', 'since') : T('dans', 'in')}</small> ${duree(reste)}</strong></div>`;
+  }
+  setInterval(() => {
+    const el = racine?.querySelector('[data-nuit]');
+    if (el) el.outerHTML = nuitAero();
+  }, 20000);
+
   function atis() {
     const lettre = A.info || '?';
     const paire = (k: 'p1' | 'p2', a: string, b: string) => `<div class="qa-paire">${chip(a, A[k] === a, 'piste', k + ':' + a)}${chip(b, A[k] === b, 'piste', k + ':' + b)}</div>`;
@@ -330,7 +345,7 @@ export function demarrer() {
     };
     const libre = (k: 'pz') => `<div class="qa-paire qa-pz">${bouton(k)}</div>`;
     const rangees = archive.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${archive.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
-    const gauche = `${rangees}<section class="qa-pan">
+    const gauche = `${nuitAero()}${rangees}<section class="qa-pan">
       <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button><button class="qa-suppr" data-a="raz" aria-label="${T('Effacer l’ATIS', 'Clear ATIS')}">${svg('corbeille', 'width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button></h3>
       <div class="qa-rang qa-col3 qa-r1">
         <div class="qa-lh"><button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
