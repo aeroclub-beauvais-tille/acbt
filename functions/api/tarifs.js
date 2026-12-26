@@ -7,6 +7,7 @@
 //        annuler  { id }
 // cible : « avion:F-GCAL » (prix = heure en solo, prix2 = heure en double commande)
 //         ou « formule:<titre>|<libellé> » (vol découverte, vol d'initiation…)
+//         ou « tarif:<rubrique>:<nom> » (adhésions, FFA, Infopilote, temporaire, divers, aides : voir src/lib/tarifs.ts)
 import { estAdmin, json } from '../_alertes.js';
 
 async function table(db) {
@@ -51,7 +52,7 @@ export async function onRequestPost({ request, env }) {
   if (!jour) return json({ ok: false, erreur: 'Date invalide.' }, 400);
   if (d.action === 'ajouter') {
     const cible = String(d.cible || '');
-    if (!/^avion:[A-Z]-[A-Z0-9]{4}$|^formule:.+\|.+$/.test(cible)) return json({ ok: false, erreur: 'Tarif inconnu.' }, 400);
+    if (cible.length > 200 || !/^avion:[A-Z]-[A-Z0-9]{4}$|^formule:.+\|.+$|^tarif:[a-z]+(:.+)?$/.test(cible)) return json({ ok: false, erreur: 'Tarif inconnu.' }, 400);
     const id = crypto.randomUUID();
     await env.DB.prepare('INSERT INTO tarifs_planifies (id, cible, prix, prix2, a_partir_du, note, cree, maj) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)')
       .bind(id, cible, prix, prix2, jour, note, maintenant).run();

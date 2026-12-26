@@ -1,0 +1,135 @@
+---
+// Documents à télécharger (admin) : formulaire d'inscription, autorisation parentale, certificat médical.
+// L'admin dépose le fichier de l'année ; il remplace le précédent et le lien du site public (page Tarifs) le propose aussitôt.
+// Rangé sur Cloudflare (base D1, voir functions/_docs_publics.js).
+import MembreApp from '../../layouts/MembreApp.astro';
+import BarreMembre from '../../components/BarreMembre.astro';
+import { url } from '../../lib/utils';
+import { DOCS_PUBLICS } from '../../lib/docs-publics';
+---
+<MembreApp title="Documents à télécharger">
+  <div class="ecran" id="ecran" data-api={url('/membre/api/documents-publics')} data-public={url('/api/documents-publics/')}>
+    <BarreMembre titre="Documents à télécharger" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
+
+    <main class="corps">
+      <section class="carte intro">
+        <h1>Documents à télécharger</h1>
+        <p class="sous">Ces documents sont proposés à tous sur le site public, page <a id="lien-page" href={url('/club/tarifs/#documents')}>Tarifs</a>, rubrique Adhésion. Déposez le fichier de l'année : il remplace l'ancien aussitôt. Un document sans fichier n'est pas affiché sur le site.</p>
+        <input id="mdp" type="password" autocomplete="current-password" hidden />
+        <p class="erreur" id="erreur" role="alert" hidden></p>
+        <p class="ok" id="ok" role="status" hidden></p>
+      </section>
+
+      {DOCS_PUBLICS.map((d) => (
+        <section class="carte doc" data-cle={d.cle}>
+          <div class="tete">
+            <h2>{d.titre}</h2>
+            <span class="etat" data-r="etat">…</span>
+          </div>
+          <p class="sous" data-r="info">{d.descr}</p>
+          <label class="depot">
+            <b data-r="depot">Déposer le fichier</b>
+            <small>PDF de préférence (20 Mo au plus)</small>
+            <input type="file" accept=".pdf,image/*,.doc,.docx,.odt" />
+          </label>
+          <div class="act" data-r="act" hidden>
+            <a class="b" data-r="voir" target="_blank" rel="noopener">Ouvrir le fichier en ligne</a>
+            <button type="button" class="b b-suppr" data-r="retirer">Retirer du site</button>
+          </div>
+        </section>
+      ))}
+    </main>
+  </div>
+</MembreApp>
+
+<script>
+  import { demander } from '../../scripts/fenetre';
+  import { champAdmin } from '../../scripts/champ-admin';
+  type Doc = { cle: string; version: string; fichier: string; taille: number; maj: string };
+  const ecran = document.getElementById('ecran')!;
+  const API = ecran.dataset.api!, PUBLIC = ecran.dataset.public!;
+  const mdp = document.getElementById('mdp') as HTMLInputElement;
+  const erreur = document.getElementById('erreur')!, ok = document.getElementById('ok')!;
+  const montrer = (el: HTMLElement, t: string) => { el.textContent = t; el.hidden = !t; };
+  champAdmin(mdp);
+  const taille = (o: number) => o > 1e6 ? `${(o / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo` : `${Math.max(1, Math.round(o / 1e3))} ko`;
+  const jour = (d: string) => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const r = <T extends HTMLElement>(c: HTMLElement, n: string) => c.querySelector(`[data-r="${n}"]`) as T;
+  const nom = (c: HTMLElement) => c.querySelector('h2')!.textContent || '';
+
+  async function charger() {
+    let docs: Doc[] = [];
+    try { docs = (await (await fetch(API, { cache: 'no-store', credentials: 'same-origin' })).json()).documents || []; }
+    catch { montrer(erreur, 'Impossible de charger les documents (pas de réseau ?).'); return; }
+    document.querySelectorAll<HTMLElement>('.doc').forEach((c) => {
+      const d = docs.find((x) => x.cle === c.dataset.cle);
+      const etat = r(c, 'etat');
+      etat.textContent = d ? 'En ligne' : 'Pas de fichier';
+      etat.classList.toggle('en-ligne', !!d);
+      r(c, 'info').textContent = d ? `Déposé le ${jour(d.maj)} · ${taille(d.taille)}` : 'Pas encore proposé sur le site.';
+      r(c, 'depot').textContent = d ? 'Remplacer par le nouveau fichier' : 'Déposer le fichier';
+      r(c, 'act').hidden = !d;
+      if (d) r<HTMLAnchorElement>(c, 'voir').href = `${PUBLIC}${d.cle}?v=${encodeURIComponent(d.version)}`;
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.doc').forEach((c) => {
+    const input = c.querySelector<HTMLInputElement>('input[type=file]')!;
+    const depot = c.querySelector<HTMLElement>('.depot')!;
+    const envoyer = async (f: File) => {
+      montrer(erreur, ''); montrer(ok, '');
+      depot.classList.add('envoi'); r(c, 'depot').textContent = `Envoi de ${f.name}…`;
+      const fd = new FormData();
+      fd.append('motDePasse', mdp.value); fd.append('cle', c.dataset.cle!); fd.append('fichier', f);
+      const rep = await fetch(API, { method: 'POST', body: fd, credentials: 'same-origin' }).catch(() => null);
+      const d = rep ? await rep.json().catch(() => ({})) : {};
+      depot.classList.remove('envoi'); input.value = '';
+      if (!rep || !rep.ok) montrer(erreur, d.erreur || 'Envoi impossible (pas de réseau ?).');
+      else montrer(ok, `${nom(c)} : nouveau fichier en ligne sur le site.`);
+      charger();
+    };
+    input.addEventListener('change', () => { if (input.files?.[0]) envoyer(input.files[0]); });
+    depot.addEventListener('dragover', (e) => { e.preventDefault(); depot.classList.add('survol'); });
+    depot.addEventListener('dragleave', () => depot.classList.remove('survol'));
+    depot.addEventListener('drop', (e) => { e.preventDefault(); depot.classList.remove('survol'); const f = e.dataTransfer?.files?.[0]; if (f) envoyer(f); });
+    r(c, 'retirer').addEventListener('click', async () => {
+      if (!(await demander(`Retirer « ${nom(c)} » du site ? Le lien disparaîtra jusqu'au prochain dépôt.`, { ok: 'Retirer', annuler: 'Garder', danger: true }))) return;
+      montrer(erreur, ''); montrer(ok, '');
+      const rep = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'retirer', cle: c.dataset.cle, motDePasse: mdp.value }) }).catch(() => null);
+      const d = rep ? await rep.json().catch(() => ({})) : {};
+      if (!rep || !rep.ok) montrer(erreur, d.erreur || 'Retrait impossible (pas de réseau ?).');
+      else montrer(ok, `${nom(c)} retiré du site.`);
+      charger();
+    });
+  });
+  charger();
+</script>
+
+<style>
+  .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
+  .corps { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
+  .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
+  h1 { font-size: 1.25rem; margin: 0 0 6px; }
+  h2 { font-size: 1.05rem; margin: 0; }
+  .sous { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+  .sous a { color: var(--accent); font-weight: 700; }
+  .tete { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .etat { flex: none; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 4px 10px; }
+  .etat.en-ligne { color: var(--ok); background: var(--ok-bg); }
+  .depot { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 14px; padding: 18px 12px; border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; text-align: center; }
+  .depot b { color: var(--accent); font-size: .95rem; }
+  .depot small { color: var(--muted); font-size: .8rem; }
+  .depot input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .depot.survol { border-color: var(--accent); background: var(--surface-2); }
+  .depot.envoi { opacity: .7; cursor: wait; }
+  .act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .b { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .85rem; border-radius: 8px; padding: 8px 12px; cursor: pointer; text-decoration: none; }
+  .b-suppr { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad); }
+  .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
+  .ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
+  [hidden] { display: none !important; }
+  @media (min-width: 1100px) {
+    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .intro { grid-column: 1 / -1; }
+  }
+</style>

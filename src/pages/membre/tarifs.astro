@@ -1,5 +1,6 @@
 ---
-// Tarifs (admin) : programmer un changement de prix (heure de vol par avion, vol découverte, initiation…)
+// Tarifs (admin) : programmer un changement de prix (heure de vol par avion, vol découverte, initiation,
+// adhésions, FFA, Infopilote, membre temporaire, divers, aides Objectif Pilote)
 // avec une date d'effet ; voir les changements prévus, les modifier ou les annuler.
 // Les changements sont rangés sur Cloudflare (base D1, /api/tarifs) ; le site public se republie
 // dans le quart d'heure qui suit, puis chaque nuit : le nouveau prix s'affiche le jour prévu.
@@ -8,6 +9,7 @@ import MembreApp from '../../layouts/MembreApp.astro';
 import BarreMembre from '../../components/BarreMembre.astro';
 import base from '../../data/tarifs.json';
 import { url } from '../../lib/utils';
+import { champsSimples, ANCIENNES_CLES } from '../../lib/tarifs';
 
 const jour = (d: Date) => d.toISOString().slice(0, 10);
 const avions = (await getCollection('avions', (a) => a.data.actif && !!a.data.immatriculation && (a.data.tarifs?.length ?? 0) > 0))
@@ -26,7 +28,12 @@ const formules = base.formules.flatMap((f) => f.prix.map((p) => ({
   double: false,
   base: [{ a_partir_du: '0000-01-01', prix: p.prix, prix2: null, note: null }],
 })));
-const elements = [...avions, ...formules];
+const simples = champsSimples().map((c) => ({
+  cible: c.cible, groupe: c.groupe, nom: c.nom, double: false,
+  base: [{ a_partir_du: '0000-01-01', prix: c.prix, prix2: null, note: null }],
+}));
+const parGroupe = (g: string) => simples.filter((e) => e.groupe === g);
+const elements = [...avions, ...parGroupe('Adhésion'), ...formules, ...simples.filter((e) => e.groupe !== 'Adhésion')];
 const groupes = [...new Set(elements.map((e) => e.groupe))];
 ---
 <MembreApp title="Tarifs">
@@ -91,8 +98,9 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   </div>
 </MembreApp>
 
-<script define:vars={{ elements }}>
+<script define:vars={{ elements, ANCIENNES_CLES }}>
   window.__TARIFS = elements;
+  window.__ANCIENNES_CLES = ANCIENNES_CLES;
 </script>
 
 <script>
@@ -188,7 +196,8 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   async function charger() {
     try {
       const d = await (await fetch(API, { cache: 'no-store' })).json();
-      changements = d.changements || [];
+      const anciennes = (window as unknown as { __ANCIENNES_CLES: Record<string, string> }).__ANCIENNES_CLES;
+      changements = (d.changements || []).map((c: Ligne & { id: string; cible: string }) => ({ ...c, cible: anciennes[c.cible] ?? c.cible }));
     } catch { montrer($('etat'), 'Impossible de charger les changements (pas de réseau ?).'); return; }
     const prevus = changements.filter((c) => c.a_partir_du > aujourdhui);
     const passes = changements.filter((c) => c.a_partir_du <= aujourdhui).reverse();
@@ -197,10 +206,12 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
     $('z-passes').hidden = !passes.length;
     $('passes').innerHTML = passes.map((c) => ligne(c, false)).join('');
     // Prix du jour, avec l'éventuel prochain changement (fiche avion ou appli)
+    let groupe = '';
     $('vigueur').innerHTML = EL.map((e) => {
+      const titre = e.groupe !== groupe ? `<li class="g">${esc((groupe = e.groupe))}</li>` : '';
       const v = enVigueur(e.cible);
       const prochain = [...e.base, ...changements.filter((x) => x.cible === e.cible)].filter((l) => l.a_partir_du > aujourdhui).sort((a, b) => a.a_partir_du.localeCompare(b.a_partir_du))[0];
-      return `<li><b>${esc(e.nom)}</b><span>${v ? montant(e, v) : '—'}</span>${prochain ? `<small>puis ${montant(e, prochain)} à partir du ${jourFr(prochain.a_partir_du)}</small>` : ''}</li>`;
+      return `${titre}<li><b>${esc(e.nom)}</b><span>${v ? montant(e, v) : '—'}</span>${prochain ? `<small>puis ${montant(e, prochain)} à partir du ${jourFr(prochain.a_partir_du)}</small>` : ''}</li>`;
     }).join('');
     majForm();
   }
@@ -271,6 +282,9 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   .passes summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--muted); }
   .prix :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
   .prix :global(li:first-child) { border-top: 0; }
+  .prix :global(li.g) { display: block; border-top: 0; padding: 14px 0 2px; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .prix :global(li.g:first-child) { padding-top: 0; }
+  .prix :global(li.g + li) { border-top: 0; }
   .prix :global(b) { font-size: .9rem; font-weight: 650; }
   .prix :global(span) { font-weight: 800; font-size: .9rem; text-align: right; }
   .prix :global(small) { grid-column: 1 / -1; color: var(--accent); font-size: .8rem; font-weight: 650; }
