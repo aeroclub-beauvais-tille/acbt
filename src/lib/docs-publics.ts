@@ -4,5 +4,6 @@
 export const DOCS_PUBLICS = [
   { cle: 'inscription', titre: "Formulaire d'inscription au club", descr: 'À remplir pour adhérer au club.' },
   { cle: 'autorisation-parentale', titre: 'Autorisation parentale de vol', descr: 'Pour les pilotes mineurs, signée par un parent.' },
-  { cle: 'certificat-medical', titre: 'Certificat médical', descr: 'Le modèle à faire remplir par le médecin.' },
+  { cle: 'questionnaire-sante', titre: 'Questionnaire de santé', descr: 'À remplir par le pilote.' },
+  { cle: 'certificat-medical', titre: 'Certificat médical de non contre-indication', descr: 'Le modèle à faire remplir par le médecin.' },
 ];

@@ -1,5 +1,5 @@
 ---
-// Documents à télécharger (admin) : formulaire d'inscription, autorisation parentale, certificat médical.
+// Documents à télécharger (admin) : formulaire d'inscription, autorisation parentale, questionnaire de santé, certificat médical.
 // L'admin dépose le fichier de l'année ; il remplace le précédent et le lien du site public (page Tarifs) le propose aussitôt.
 // Rangé sur Cloudflare (base D1, voir functions/_docs_publics.js).
 import MembreApp from '../../layouts/MembreApp.astro';
@@ -129,7 +129,7 @@ import { DOCS_PUBLICS } from '../../lib/docs-publics';
   .ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
   [hidden] { display: none !important; }
   @media (min-width: 1100px) {
-    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
     .intro { grid-column: 1 / -1; }
   }
 </style>

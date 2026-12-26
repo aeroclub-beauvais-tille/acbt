@@ -1,4 +1,4 @@
-// Documents à télécharger sur le site public (formulaire d'inscription, autorisation parentale, certificat médical),
+// Documents à télécharger sur le site public (formulaire d'inscription, autorisation parentale, questionnaire de santé, certificat médical),
 // déposés et remplacés depuis l'appli (Admin > Documents à télécharger). Un fichier par document : le déposer
 // remplace le précédent. Rangés dans la base D1, découpés en morceaux de 1 Mo comme les documents du club.
 //   docs_publics          : un document par ligne (clé fixe, nom du fichier, type, taille, date)
@@ -6,7 +6,7 @@
 export { MORCEAU } from './_docs.js';
 
 // Liste fixe (même liste que src/lib/docs-publics.ts)
-export const DOCS_PUBLICS = ['inscription', 'autorisation-parentale', 'certificat-medical'];
+export const DOCS_PUBLICS = ['inscription', 'autorisation-parentale', 'questionnaire-sante', 'certificat-medical'];
 
 export async function tableDocsPublics(db) {
   await db.batch([
