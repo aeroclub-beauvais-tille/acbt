@@ -140,6 +140,20 @@
       "ppl_note": ""
     },
     {
+      "question": "Voler sur un avion du club",
+      "commun": true,
+      "lapl_chiffre": "90 jours",
+      "lapl_legende": "règle de l'ACBT",
+      "lapl_points": [
+        "Au moins 1 vol dans les 90 derniers jours sur un avion du même type"
+      ],
+      "lapl_note": "Autorisation de vol propre à l'aéroclub, en plus de la réglementation.",
+      "ppl_chiffre": "",
+      "ppl_legende": "",
+      "ppl_points": [],
+      "ppl_note": ""
+    },
+    {
       "question": "Garder sa licence",
       "commun": false,
       "lapl_chiffre": "Pas d'échéance",
