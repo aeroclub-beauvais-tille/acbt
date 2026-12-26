@@ -9,7 +9,7 @@ import MembreApp from '../../layouts/MembreApp.astro';
 import BarreMembre from '../../components/BarreMembre.astro';
 import base from '../../data/tarifs.json';
 import { url } from '../../lib/utils';
-import { champsSimples } from '../../lib/tarifs';
+import { champsSimples, ANCIENNES_CLES } from '../../lib/tarifs';
 
 const jour = (d: Date) => d.toISOString().slice(0, 10);
 const avions = (await getCollection('avions', (a) => a.data.actif && !!a.data.immatriculation && (a.data.tarifs?.length ?? 0) > 0))
@@ -98,8 +98,9 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   </div>
 </MembreApp>
 
-<script define:vars={{ elements }}>
+<script define:vars={{ elements, ANCIENNES_CLES }}>
   window.__TARIFS = elements;
+  window.__ANCIENNES_CLES = ANCIENNES_CLES;
 </script>
 
 <script>
@@ -195,7 +196,8 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   async function charger() {
     try {
       const d = await (await fetch(API, { cache: 'no-store' })).json();
-      changements = d.changements || [];
+      const anciennes = (window as unknown as { __ANCIENNES_CLES: Record<string, string> }).__ANCIENNES_CLES;
+      changements = (d.changements || []).map((c: Ligne & { id: string; cible: string }) => ({ ...c, cible: anciennes[c.cible] ?? c.cible }));
     } catch { montrer($('etat'), 'Impossible de charger les changements (pas de réseau ?).'); return; }
     const prevus = changements.filter((c) => c.a_partir_du > aujourdhui);
     const passes = changements.filter((c) => c.a_partir_du <= aujourdhui).reverse();

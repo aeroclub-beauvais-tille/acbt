@@ -6,6 +6,7 @@ import { getCollection } from 'astro:content';
 import club from '../../data/club.json';
 import { tarifs as t } from '../../lib/tarifs';
 import { url } from '../../lib/utils';
+import { DOCS_PUBLICS } from '../../lib/docs-publics';
 const avions = (await getCollection('avions', (a) => a.data.actif && a.data.vitrine)).sort((a, b) => a.data.ordre - b.data.ordre);
 const ad = t.adhesion;
 const n = (x: number) => x.toLocaleString('fr-FR');
@@ -61,6 +62,11 @@ import pages from '../../data/pages.json';
         </div>
       </div>
       <p class="meta" style="margin-top:20px">{ad.note}</p>
+      <!-- Documents à télécharger : déposés par l'admin dans l'appli, chaque lien n'apparaît qu'une fois son fichier en ligne -->
+      <div class="docs-a-telecharger" id="documents" data-api={url('/api/documents-publics')} hidden>
+        <strong>Documents à télécharger</strong>
+        <ul>{DOCS_PUBLICS.map((d) => <li data-cle={d.cle} hidden><a href={url(`/api/documents-publics/${d.cle}`)} target="_blank" rel="noopener"><span>{d.titre}</span><small>{d.descr}</small></a></li>)}</ul>
+      </div>
       <div class="aides" data-stagger>
         {club.aides.map((a) => <div><strong>{a.titre}</strong><span>{a.texte}</span>{a.lien && <a class="aide-lien" href={a.lien} target="_blank" rel="noopener">En savoir plus ↗</a>}</div>)}
       </div>
@@ -91,7 +97,30 @@ import pages from '../../data/pages.json';
     </div>
   </section>
 </Base>
+<script>
+  // Liens des documents à télécharger : seulement ceux dont le fichier est en ligne
+  const zone = document.getElementById('documents');
+  if (zone) fetch(zone.dataset.api!).then((r) => r.json()).then((d) => {
+    const docs: { cle: string; version: string }[] = d.documents || [];
+    zone.querySelectorAll<HTMLElement>('li[data-cle]').forEach((li) => {
+      const doc = docs.find((x) => x.cle === li.dataset.cle);
+      li.hidden = !doc;
+      if (doc) { const a = li.querySelector('a')!; a.href += `?v=${encodeURIComponent(doc.version)}`; }
+    });
+    zone.hidden = !docs.length;
+  }).catch(() => {});
+</script>
+
 <style>
+  .docs-a-telecharger { margin-top: 24px; padding: 18px 20px; border-radius: 14px; background: #fff; color: var(--ink); }
+  .docs-a-telecharger strong { font-family: var(--font-title); font-size: 1.1rem; font-weight: 600; }
+  .docs-a-telecharger ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .docs-a-telecharger li[hidden] { display: none; }
+  .docs-a-telecharger a { display: flex; flex-direction: column; gap: 2px; height: 100%; box-sizing: border-box; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); position: relative; }
+  .docs-a-telecharger a::before { content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .docs-a-telecharger a:hover { border-color: var(--accent); }
+  .docs-a-telecharger span { font-weight: 650; color: var(--accent); }
+  .docs-a-telecharger small { font-size: .82rem; color: var(--muted); }
   .sommaire { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
   .sommaire a { color: #fff; text-decoration: none; font-size: .9rem; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); backdrop-filter: blur(6px); }
   .sommaire a:hover { background: #fff; color: var(--ink); }

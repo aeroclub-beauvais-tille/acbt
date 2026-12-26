@@ -8,7 +8,11 @@ import base from '../data/tarifs.json';
 import planifies from '../data/tarifs-planifies.json';
 
 export type Changement = { id: string; cible: string; prix: number; prix2?: number | null; a_partir_du: string; note?: string | null };
-const changements = (planifies.changements || []) as Changement[];
+/** Libellés renommés : un changement rangé sous l'ancienne clé s'applique à la nouvelle (même liste dans l'admin). */
+export const ANCIENNES_CLES: Record<string, string> = {
+  'formule:Pack initiation|4 × 30 min': 'formule:Pack initiation|2 h de vol', // 26/12/2026 : « en général 3 vols pour 2 h » (Fx)
+};
+const changements = ((planifies.changements || []) as Changement[]).map((c) => ({ ...c, cible: ANCIENNES_CLES[c.cible] ?? c.cible }));
 // Date du jour à Beauvais (AAAA-MM-JJ) au moment de la publication
 const aujourdhui = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 
