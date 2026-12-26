@@ -90,8 +90,10 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Données en direct de l'espace membre (ex. MAA reçus par mail) : le réseau d'abord, la dernière réponse si hors ligne
-  if (ici && u.pathname.startsWith(C.membre + 'api/')) {
+  // Données en direct de l'espace membre (ex. MAA reçus par mail) et API du site (/api/…) : le réseau d'abord,
+  // la dernière réponse si hors ligne. /api/ était servi depuis la copie gardée : le défi de connexion par empreinte
+  // était celui de la fois d'avant, déjà utilisé, et le 1er essai échouait toujours.
+  if (ici && (u.pathname.startsWith(C.membre + 'api/') || u.pathname.startsWith(C.racine + 'api/'))) {
     e.respondWith((async () => {
       try {
         const rep = await fetch(req);
