@@ -1,6 +1,6 @@
 {
   "accroche": "Survolez Beauvais avec un pilote du club, ou prenez les commandes avec un instructeur. Bon cadeau possible pour toutes les formules.",
-  "intro": "Envie de voir Beauvais d'en haut, ou de prendre les commandes pour la première fois ? Nos pilotes et instructeurs bénévoles vous emmènent à bord de nos Robin.",
+  "intro": "Envie de voir Beauvais d'en haut, ou de prendre les commandes pour la première fois ? Nos pilotes et instructeurs vous emmènent à bord de nos Robin.",
   "bon_cadeau": "Toutes nos formules existent en bon cadeau. Contactez-nous pour réserver une date.",
   "deroulement_titre": "Comment se passe votre vol ?",
   "deroulement": [
@@ -32,7 +32,7 @@
     },
     {
       "question": "Comment régler le vol ?",
-      "reponse": "Par virement (classique ou Wero), par chèque, en chèques-vacances ANCV papier ou en espèces. La carte bancaire n'est pas acceptée."
+      "reponse": "Par virement, par chèque, en chèques-vacances ANCV papier ou en espèces. La carte bancaire n'est pas acceptée."
     },
     {
       "question": "Où faut-il se présenter ?",

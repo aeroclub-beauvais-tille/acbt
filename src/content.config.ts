@@ -40,6 +40,8 @@ const avions = defineCollection({
       .default([]),
     ordre: z.number().default(10),
     actif: z.boolean().default(true),
+    // false : avion caché sur le site public (flotte, tarifs, accueil), gardé dans l'espace membre
+    vitrine: z.boolean().default(true),
   }),
 });
 

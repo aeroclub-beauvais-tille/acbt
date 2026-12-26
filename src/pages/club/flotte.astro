@@ -4,10 +4,10 @@ import Base from '../../layouts/Base.astro';
 import PageHead from '../../components/PageHead.astro';
 import { getCollection } from 'astro:content';
 import { asset, url } from '../../lib/utils';
-const avions = (await getCollection('avions', (a) => a.data.actif)).sort((a, b) => a.data.ordre - b.data.ordre);
+const avions = (await getCollection('avions', (a) => a.data.actif && a.data.vitrine)).sort((a, b) => a.data.ordre - b.data.ordre);
 import pages from '../../data/pages.json';
 ---
-<Base univers="voler" title="La flotte" description="Les avions de l'aéroclub de Beauvais-Tillé : Robin DR400, DR300, DR315 et Jodel D120.">
+<Base univers="voler" title="La flotte" description="Les avions de l'aéroclub de Beauvais-Tillé : Robin DR400, DR300 et Jodel D120.">
   <PageHead eyebrow="Notre flotte" image={pages.flotte.image} title={pages.flotte.titre.replace('{nombre}', String(avions.length))} lead={pages.flotte.texte} />
   <section class="flotte" aria-label="Les avions">
     {avions.map((a, i) => (
