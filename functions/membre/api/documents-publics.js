@@ -5,7 +5,7 @@
 import { estAdmin, json } from '../../_alertes.js';
 import { tableDocsPublics, listeDocsPublics, DOCS_PUBLICS, MORCEAU } from '../../_docs_publics.js';
 
-const NOMS = { inscription: 'ACBT - Formulaire d\'inscription', 'autorisation-parentale': 'ACBT - Autorisation parentale de vol', 'certificat-medical': 'ACBT - Certificat medical' };
+const NOMS = { inscription: 'ACBT - Formulaire d\'inscription', 'autorisation-parentale': 'ACBT - Autorisation parentale de vol', 'questionnaire-sante': 'ACBT - Questionnaire de sante', 'certificat-medical': 'ACBT - Certificat medical' };
 
 export async function onRequestGet({ env }) {
   if (!env.DB) return json({ ok: false, documents: [] }, 503);
