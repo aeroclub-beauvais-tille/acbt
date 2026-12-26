@@ -17,11 +17,11 @@
       {
         "titre": "Membre",
         "public": "21 ans et plus",
-        "cotisation_acbt": 200,
+        "cotisation_acbt": 220,
         "mise_en_avant": false
       }
     ],
-    "cotisation_ffa": 92,
+    "cotisation_ffa": 101,
     "infopilote": 49,
     "note": "La cotisation FFA comprend la licence fédérale et l'assurance. L'abonnement Infopilote, la revue de la FFA, est facultatif."
   },
@@ -77,7 +77,7 @@
     },
     {
       "titre": "Pack initiation",
-      "texte": "4 séances de 30 minutes pour découvrir les joies du pilotage avec un instructeur.",
+      "texte": "2 heures pour découvrir les joies du pilotage avec un instructeur, en général en 3 vols.",
       "prix": [
         {
           "libelle": "4 × 30 min",

@@ -15,3 +15,5 @@ tarifs:
     prix_instruction: 185
     note: "+10 € / h en solo, supplément double commande maintenu à 45 €"
 ordre: 4
+# Gardé dans l'espace membre et sur la TV, retiré du site public (demande du club, 2026-12-26)
+vitrine: false
