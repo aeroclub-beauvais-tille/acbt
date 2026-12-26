@@ -323,7 +323,7 @@ export function demarrer() {
     const e = ephemeride();
     if (!e) return '';
     const n = e.nuitAero, reste = n.getTime() - Date.now(), passee = reste <= 0;
-    return `<div class="qa-nuit ${passee ? 'passee' : ''}" data-nuit><span>${T('Nuit aéro', 'Night (aero)')}<em> Beauvais</em></span><b>${hhmm(n, 'Europe/Paris')} <small>LT</small></b><i>${hhmm(n, 'UTC')} UTC</i><strong><small>${passee ? T('depuis', 'since') : T('dans', 'in')}</small> ${duree(reste)}</strong></div>`;
+    return `<div class="qa-nuit ${passee ? 'passee' : ''}" data-nuit><span>${T('Nuit aéro', 'Night (aero)')}<em> Beauvais</em></span><b>${hhmm(n, 'Europe/Paris')}<small>LT</small></b><i>${hhmm(n, 'UTC')} UTC</i><strong><small>${passee ? T('depuis', 'since') : T('dans', 'in')}</small> ${duree(reste)}</strong></div>`;
   }
   setInterval(() => {
     const el = racine?.querySelector('[data-nuit]');
