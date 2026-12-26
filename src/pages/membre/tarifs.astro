@@ -12,45 +12,83 @@ import { url } from '../../lib/utils';
 import { champsSimples, ANCIENNES_CLES } from '../../lib/tarifs';
 
 const jour = (d: Date) => d.toISOString().slice(0, 10);
+// court / sous : libellés de la liste (le nom de la rubrique n'y est pas répété) ; nom : libellé complet (fiche, messages)
 const avions = (await getCollection('avions', (a) => a.data.actif && !!a.data.immatriculation && (a.data.tarifs?.length ?? 0) > 0))
   .sort((a, b) => a.data.ordre - b.data.ordre)
   .map((a) => ({
     cible: `avion:${a.data.immatriculation}`,
     groupe: 'Heures de vol',
     nom: `${a.data.immatriculation} · ${a.data.type}`,
+    court: a.data.immatriculation!, sous: a.data.type,
     double: true,
     base: (a.data.tarifs ?? []).map((t) => ({ a_partir_du: jour(t.a_partir_du), prix: t.prix_heure, prix2: t.prix_instruction ?? null, note: t.note ?? null })),
   }));
 const formules = base.formules.flatMap((f) => f.prix.map((p) => ({
   cible: `formule:${f.titre}|${p.libelle}`,
-  groupe: f.titre,
+  groupe: 'Baptêmes et initiation',
   nom: `${f.titre} · ${p.libelle}`,
+  court: f.prix.length > 1 ? p.libelle : f.titre, sous: f.prix.length > 1 ? f.titre : p.libelle,
   double: false,
   base: [{ a_partir_du: '0000-01-01', prix: p.prix, prix2: null, note: null }],
 })));
-const simples = champsSimples().map((c) => ({
-  cible: c.cible, groupe: c.groupe, nom: c.nom, double: false,
-  base: [{ a_partir_du: '0000-01-01', prix: c.prix, prix2: null, note: null }],
-}));
+const courts: Record<string, [string, string]> = {
+  'tarif:adhesion:ffa': ['Licence et assurance FFA', ''], 'tarif:adhesion:infopilote': ['Infopilote', 'facultatif'],
+  'tarif:temporaire': [base.temporaire.titre, base.temporaire.duree],
+};
+const simples = champsSimples().map((c) => {
+  const col = c.cible.startsWith('tarif:adhesion:') && !courts[c.cible] ? c.cible.slice(15) : null;
+  const [court, sous] = courts[c.cible] ?? (col ? [col, 'Cotisation ACBT'] : [c.nom, '']);
+  return { cible: c.cible, groupe: c.groupe, nom: c.nom, court, sous, double: false, base: [{ a_partir_du: '0000-01-01', prix: c.prix, prix2: null, note: null }] };
+});
 const parGroupe = (g: string) => simples.filter((e) => e.groupe === g);
 const elements = [...avions, ...parGroupe('Adhésion'), ...formules, ...simples.filter((e) => e.groupe !== 'Adhésion')];
 const groupes = [...new Set(elements.map((e) => e.groupe))];
+// Rubriques ouvertes à l'arrivée (les autres se déplient d'un appui)
+const ouvertes = ['Heures de vol', 'Adhésion', 'Baptêmes et initiation'];
 ---
 <MembreApp title="Tarifs">
   <div class="ecran" id="ecran" data-api={url('/api/tarifs')}>
     <BarreMembre titre="Tarifs" lien={url('/membre/#compte/admin')} label="Retour à l'administration" />
 
     <main class="corps">
-      <form class="carte" id="form" novalidate>
-        <h1 id="f-titre">Programmer un changement de prix</h1>
-        <p class="sous">Le nouveau prix s'affiche sur le site public à la date choisie. Les prix d'avant restent affichés jusque-là.</p>
+      <p class="ok" id="ok-page" role="status" hidden></p>
 
-        <label class="lbl" for="cible">Tarif</label>
-        <select id="cible" required>
-          <option value="">Choisir…</option>
-          {groupes.map((g) => (
-            <optgroup label={g}>{elements.filter((e) => e.groupe === g).map((e) => <option value={e.cible}>{e.nom}</option>)}</optgroup>
-          ))}
+
+      <section class="carte liste">
+        <h1>Prix en vigueur</h1>
+        <p class="sous">Touchez un tarif pour programmer son nouveau prix.</p>
+        {groupes.map((g) => (
+          <details class="rub" open={ouvertes.includes(g)}>
+            <summary><span>{g}</span><small>{elements.filter((e) => e.groupe === g).length}</small></summary>
+            {g === 'Heures de vol' && <div class="entete" aria-hidden="true"><span></span><span>Solo</span><span>Instruction</span></div>}
+            <ul class="prix" data-groupe={g}></ul>
+          </details>
+        ))}
+      </section>
+
+      <section class="carte" id="z-prevus" hidden>
+        <h2>Changements programmés</h2>
+        <p class="sous" id="etat">Chargement…</p>
+        <ul class="chg" id="prevus"></ul>
+        <details class="passes" id="z-passes" hidden>
+          <summary>Changements déjà en vigueur</summary>
+          <ul class="chg" id="passes"></ul>
+        </details>
+      </section>
+    </main>
+
+    <dialog class="feuille" id="feuille" aria-labelledby="f-titre">
+      <form id="form" method="dialog" novalidate>
+        <div class="f-tete">
+          <div>
+            <span class="f-sur" id="f-titre">Nouveau prix</span>
+            <h2 id="f-nom">—</h2>
+          </div>
+          <button type="button" class="fermer" id="fermer" aria-label="Fermer">×</button>
+        </div>
+        <select id="cible" hidden>
+          <option value=""></option>
+          {elements.map((e) => <option value={e.cible}>{e.nom}</option>)}
         </select>
         <p class="actuel" id="actuel" hidden></p>
 
@@ -77,24 +115,9 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
         <p class="erreur" id="erreur" role="alert" hidden></p>
         <p class="ok" id="ok" role="status" hidden></p>
         <button class="pri" type="submit" id="envoyer">Programmer</button>
-        <button class="sec" type="button" id="abandon" hidden>Ne pas modifier</button>
+        <button class="sec" type="button" id="abandon">Annuler</button>
       </form>
-
-      <section class="carte">
-        <h2>Changements programmés</h2>
-        <p class="sous" id="etat">Chargement…</p>
-        <ul class="chg" id="prevus"></ul>
-        <details class="passes" id="z-passes" hidden>
-          <summary>Changements déjà en vigueur</summary>
-          <ul class="chg" id="passes"></ul>
-        </details>
-      </section>
-
-      <section class="carte">
-        <h2>Prix en vigueur aujourd'hui</h2>
-        <ul class="prix" id="vigueur"></ul>
-      </section>
-    </main>
+    </dialog>
   </div>
 </MembreApp>
 
@@ -104,52 +127,61 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
 </script>
 
 <script>
-  import { demander, informer, montrerLien } from '../../scripts/fenetre';
+  import { demander } from '../../scripts/fenetre';
   import { champAdmin } from '../../scripts/champ-admin';
   type Ligne = { a_partir_du: string; prix: number; prix2: number | null; note: string | null; id?: string };
-  type El = { cible: string; groupe: string; nom: string; double: boolean; base: Ligne[] };
+  type El = { cible: string; groupe: string; nom: string; court: string; sous: string; double: boolean; base: Ligne[] };
+  type Chg = Ligne & { id: string; cible: string };
   const EL: El[] = (window as unknown as { __TARIFS: El[] }).__TARIFS;
   const API = document.getElementById('ecran')!.dataset.api!;
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const feuille = $<HTMLDialogElement>('feuille');
   const cible = $<HTMLSelectElement>('cible'), prix = $<HTMLInputElement>('prix'), prix2 = $<HTMLInputElement>('prix2');
   const date = $<HTMLInputElement>('date'), note = $<HTMLInputElement>('note'), mdp = $<HTMLInputElement>('mdp');
-  const erreur = $('erreur'), ok = $('ok'), envoyer = $<HTMLButtonElement>('envoyer'), abandon = $<HTMLButtonElement>('abandon');
+  const erreur = $('erreur'), ok = $('ok'), okPage = $('ok-page'), envoyer = $<HTMLButtonElement>('envoyer');
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const montrer = (el: HTMLElement, t: string) => { el.textContent = t; el.hidden = !t; };
   const euros = (n: number | null | undefined) => n == null ? '' : `${String(n).replace('.', ',')} €`;
   const jourFr = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const jourCourt = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
   const aujourdhui = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
-  const demain = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
   try { mdp.value = localStorage.getItem('acbt-admin-alertes') || ''; } catch { /* privé */ }
   champAdmin(mdp);
   date.min = aujourdhui;
 
-  let changements: (Ligne & { id: string; cible: string })[] = [];
+  let changements: Chg[] = [];
   let edition: string | null = null;
   const el = (c: string) => EL.find((e) => e.cible === c);
   const montant = (e: El | undefined, l: Ligne) => e?.double ? `${euros(l.prix)} / h solo · ${euros(l.prix2 ?? null) || '—'} / h avec instructeur` : euros(l.prix);
+  const toutes = (c: string) => [...(el(c)?.base ?? []), ...changements.filter((x) => x.cible === c)].sort((a, b) => a.a_partir_du.localeCompare(b.a_partir_du));
   // Prix en vigueur à une date : dernier changement (fiche ou appli) dont la date est passée
-  const enVigueur = (c: string, jourVoulu = aujourdhui) => {
+  const enVigueur = (c: string, jourVoulu = aujourdhui) => toutes(c).filter((l) => l.a_partir_du <= jourVoulu).pop();
+  const prochain = (c: string) => toutes(c).find((l) => l.a_partir_du > aujourdhui);
+
+  // Feuille « nouveau prix » : ouverte d'un appui sur un tarif, ou par « Modifier » d'un changement programmé
+  function ouvrir(c: string, chg?: Chg) {
     const e = el(c);
-    const toutes = [...(e?.base ?? []), ...changements.filter((x) => x.cible === c)].filter((l) => l.a_partir_du <= jourVoulu);
-    return toutes.sort((a, b) => a.a_partir_du.localeCompare(b.a_partir_du)).pop();
-  };
-
-  const majForm = () => {
-    const e = el(cible.value);
-    $('z-prix2').hidden = !e?.double;
-    $('l-prix').textContent = e?.double ? 'Heure en solo (€ / h)' : 'Nouveau prix (€)';
-    const v = e && enVigueur(e.cible);
+    if (!e) return;
+    edition = chg?.id ?? null;
+    cible.value = c;
+    $('f-titre').textContent = chg ? 'Modifier le changement' : 'Nouveau prix';
+    $('f-nom').textContent = e.nom;
+    $('z-prix2').hidden = !e.double;
+    $('l-prix').textContent = e.double ? 'Heure en solo (€ / h)' : 'Nouveau prix (€)';
+    const v = enVigueur(c);
     montrer($('actuel'), v ? `Actuellement : ${montant(e, v)}` : '');
-  };
-  cible.addEventListener('input', majForm);
-
-  const viderForm = () => {
-    edition = null; cible.disabled = false; cible.value = ''; prix.value = ''; prix2.value = ''; date.value = ''; note.value = '';
-    $('f-titre').textContent = 'Programmer un changement de prix'; envoyer.textContent = 'Programmer'; abandon.hidden = true;
-    majForm();
-  };
-  abandon.addEventListener('click', () => { viderForm(); montrer(erreur, ''); });
+    prix.value = chg ? String(chg.prix).replace('.', ',') : '';
+    prix2.value = chg && chg.prix2 != null ? String(chg.prix2).replace('.', ',') : '';
+    date.value = chg?.a_partir_du ?? ''; note.value = chg?.note ?? '';
+    envoyer.textContent = chg ? 'Enregistrer la modification' : 'Programmer';
+    montrer(erreur, ''); montrer(ok, '');
+    feuille.showModal();
+    setTimeout(() => prix.focus(), 60);
+  }
+  const fermer = () => { feuille.close(); edition = null; };
+  $('fermer').addEventListener('click', fermer);
+  $('abandon').addEventListener('click', fermer);
+  feuille.addEventListener('click', (ev) => { if (ev.target === feuille) fermer(); }); // appui à côté de la feuille
 
   async function poster(corps: Record<string, unknown>) {
     const r = await fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...corps, motDePasse: mdp.value }) }).catch(() => null);
@@ -161,7 +193,6 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
 
   $('form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    montrer(ok, '');
     const e = el(cible.value);
     const n = (v: string) => v.trim().replace(',', '.');
     const manque = !e ? 'Choisissez le tarif à changer.' : !n(prix.value) || isNaN(+n(prix.value)) ? 'Indiquez le nouveau prix.'
@@ -174,14 +205,15 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
       const champs = { prix: n(prix.value), prix2: e!.double ? n(prix2.value) : '', a_partir_du: date.value, note: note.value.trim() };
       if (edition) await poster({ action: 'modifier', id: edition, ...champs });
       else await poster({ action: 'ajouter', cible: e!.cible, ...champs });
-      montrer(ok, `${edition ? 'Modification enregistrée' : 'Changement programmé'} : ${e!.nom}, ${montant(e, { a_partir_du: date.value, prix: +champs.prix, prix2: champs.prix2 ? +champs.prix2 : null, note: null })} à partir du ${jourFr(date.value)}. Le site public sera à jour d’ici un quart d’heure.`);
-      viderForm();
+      montrer(okPage, `${edition ? 'Modification enregistrée' : 'Changement programmé'} : ${e!.nom}, ${montant(e, { a_partir_du: date.value, prix: +champs.prix, prix2: champs.prix2 ? +champs.prix2 : null, note: null })} à partir du ${jourFr(date.value)}. Le site public sera à jour d’ici un quart d’heure.`);
+      fermer();
+      okPage.scrollIntoView({ behavior: 'smooth', block: 'center' });
       charger();
     } catch (err) { montrer(erreur, (err as Error).message); }
     envoyer.disabled = false;
   });
 
-  const ligne = (c: Ligne & { id: string; cible: string }, futur: boolean) => {
+  const ligne = (c: Chg, futur: boolean) => {
     const e = el(c.cible);
     return `<li${futur ? '' : ' class="passe"'}>
       <div class="txt"><span class="quand">${futur ? 'À partir du' : 'Depuis le'} ${jourFr(c.a_partir_du)}</span>
@@ -193,44 +225,46 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
       </span></li>`;
   };
 
+  // Une ligne par tarif : nom à gauche, prix alignés à droite ; le prochain prix prévu en dessous
+  const rangee = (e: El) => {
+    const v = enVigueur(e.cible), p = prochain(e.cible);
+    const prixHtml = e.double
+      ? `<span class="m">${v ? euros(v.prix) : '—'}</span><span class="m">${v ? euros(v.prix2) || '—' : '—'}</span>`
+      : `<span class="m">${v ? euros(v.prix) : '—'}</span>`;
+    const suite = p ? `<span class="puis">puis ${e.double ? `${euros(p.prix)} · ${euros(p.prix2) || '—'}` : euros(p.prix)} le ${jourCourt(p.a_partir_du)}</span>` : '';
+    return `<li><button type="button" class="t${e.double ? ' d' : ''}" data-cible="${esc(e.cible)}">
+      <span class="n"><b>${esc(e.court)}</b>${e.sous ? `<small>${esc(e.sous)}</small>` : ''}${suite}</span>${prixHtml}<span class="chev" aria-hidden="true"></span>
+    </button></li>`;
+  };
+
   async function charger() {
     try {
       const d = await (await fetch(API, { cache: 'no-store' })).json();
       const anciennes = (window as unknown as { __ANCIENNES_CLES: Record<string, string> }).__ANCIENNES_CLES;
-      changements = (d.changements || []).map((c: Ligne & { id: string; cible: string }) => ({ ...c, cible: anciennes[c.cible] ?? c.cible }));
-    } catch { montrer($('etat'), 'Impossible de charger les changements (pas de réseau ?).'); return; }
+      changements = (d.changements || []).map((c: Chg) => ({ ...c, cible: anciennes[c.cible] ?? c.cible }));
+    } catch { montrer($('etat'), 'Impossible de charger les changements (pas de réseau ?).'); }
     const prevus = changements.filter((c) => c.a_partir_du > aujourdhui);
     const passes = changements.filter((c) => c.a_partir_du <= aujourdhui).reverse();
+    // Carte affichée seulement s'il y a des changements (à venir ou passés)
+    $('z-prevus').hidden = !changements.length;
     montrer($('etat'), prevus.length ? '' : 'Aucun changement de prix à venir.');
     $('prevus').innerHTML = prevus.map((c) => ligne(c, true)).join('');
     $('z-passes').hidden = !passes.length;
     $('passes').innerHTML = passes.map((c) => ligne(c, false)).join('');
-    // Prix du jour, avec l'éventuel prochain changement (fiche avion ou appli)
-    let groupe = '';
-    $('vigueur').innerHTML = EL.map((e) => {
-      const titre = e.groupe !== groupe ? `<li class="g">${esc((groupe = e.groupe))}</li>` : '';
-      const v = enVigueur(e.cible);
-      const prochain = [...e.base, ...changements.filter((x) => x.cible === e.cible)].filter((l) => l.a_partir_du > aujourdhui).sort((a, b) => a.a_partir_du.localeCompare(b.a_partir_du))[0];
-      return `${titre}<li><b>${esc(e.nom)}</b><span>${v ? montant(e, v) : '—'}</span>${prochain ? `<small>puis ${montant(e, prochain)} à partir du ${jourFr(prochain.a_partir_du)}</small>` : ''}</li>`;
-    }).join('');
-    majForm();
+    document.querySelectorAll<HTMLElement>('ul.prix[data-groupe]').forEach((ul) => {
+      ul.innerHTML = EL.filter((e) => e.groupe === ul.dataset.groupe).map(rangee).join('');
+    });
   }
 
   document.querySelector('main')!.addEventListener('click', async (ev) => {
+    const t = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-cible]');
+    if (t) { montrer(okPage, ''); ouvrir(t.dataset.cible!); return; }
     const b = (ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-id]');
     if (!b) return;
     const c = changements.find((x) => x.id === b.dataset.id);
     if (!c) return;
-    if (b.dataset.action === 'modifier') {
-      edition = c.id; cible.value = c.cible; cible.disabled = true;
-      prix.value = String(c.prix).replace('.', ','); prix2.value = c.prix2 == null ? '' : String(c.prix2).replace('.', ',');
-      date.value = c.a_partir_du; note.value = c.note ?? '';
-      $('f-titre').textContent = 'Modifier le changement'; envoyer.textContent = 'Enregistrer la modification'; abandon.hidden = false;
-      majForm(); montrer(ok, ''); montrer(erreur, '');
-      $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      return;
-    }
-    if (!mdp.value) { montrer(erreur, 'Indiquez le mot de passe admin.'); mdp.focus(); return; }
+    if (b.dataset.action === 'modifier') { montrer(okPage, ''); ouvrir(c.cible, c); return; }
+    if (!mdp.value) { montrer(okPage, ''); return; }
     const e = el(c.cible);
     const futur = c.a_partir_du > aujourdhui;
     if (!(await demander(futur ? `Annuler ce changement ? ${e?.nom ?? ''} gardera son prix actuel après le ${jourFr(c.a_partir_du)}.`
@@ -238,12 +272,10 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
     b.disabled = true;
     try {
       await poster({ action: 'annuler', id: c.id });
-      if (edition === c.id) viderForm();
-      montrer(ok, 'Changement annulé. Le site public sera à jour d’ici un quart d’heure.'); montrer(erreur, '');
+      montrer(okPage, 'Changement annulé. Le site public sera à jour d’ici un quart d’heure.');
       charger();
-    } catch (err) { b.disabled = false; montrer(erreur, (err as Error).message); }
+    } catch (err) { b.disabled = false; montrer(okPage, (err as Error).message); }
   });
-  date.placeholder = demain;
   charger();
 </script>
 
@@ -251,22 +283,22 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   .ecran { min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); }
   .corps { flex: 1; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 14px; align-content: start; }
   .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 18px; }
-  h1 { font-size: 1.25rem; margin: 0 0 6px; }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; }
   h2 { font-size: 1.1rem; margin: 0 0 6px; }
   .sous { color: var(--muted); font-size: .9rem; margin: 0; }
   .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 520px) { .deux { grid-template-columns: 1fr; gap: 0; } }
   .lbl { display: block; font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
   .lbl i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; }
-  input, select { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
-  select:disabled { opacity: .8; }
-  .actuel { margin: 8px 0 0; font-size: .88rem; color: var(--muted); background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; }
+  input { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; font: inherit; background: var(--surface-2, var(--surface)); color: var(--ink); box-sizing: border-box; }
+  .actuel { margin: 10px 0 0; font-size: .88rem; color: var(--muted); background: var(--surface-2); border-left: 4px solid var(--accent); border-radius: 8px; padding: 8px 12px; }
   .erreur { color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; }
-  .ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 9px 12px; margin: 12px 0 0; font-size: .9rem; font-weight: 650; }
+  .ok { color: var(--ok); background: var(--ok-bg); border-radius: 10px; padding: 11px 14px; margin: 0; font-size: .9rem; font-weight: 650; }
   .pri { width: 100%; height: 50px; margin-top: 16px; border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
   .pri:disabled { opacity: .7; cursor: wait; }
   .sec { width: 100%; height: 44px; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
-  .chg, .prix { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+
+  /* Changements programmés */
+  .chg { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
   .chg :global(li) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; padding: 10px 12px; }
   .chg :global(li.passe) { background: var(--surface-2); border-left-color: var(--muted); }
   .chg :global(.txt) { flex: 1 1 220px; min-width: 0; }
@@ -278,23 +310,50 @@ const groupes = [...new Set(elements.map((e) => e.groupe))];
   .chg :global(.act) { display: flex; gap: 6px; }
   .chg :global(.act button) { border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; font-size: .82rem; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
   .chg :global(.act .b-suppr) { border-color: var(--bad-line); background: var(--bad-bg); color: var(--bad); }
-  .passes { margin-top: 14px; }
+  .passes { margin-top: 12px; }
   .passes summary { cursor: pointer; font-weight: 700; font-size: .9rem; color: var(--muted); }
-  .prix :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .prix :global(li:first-child) { border-top: 0; }
-  .prix :global(li.g) { display: block; border-top: 0; padding: 14px 0 2px; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
-  .prix :global(li.g:first-child) { padding-top: 0; }
-  .prix :global(li.g + li) { border-top: 0; }
-  .prix :global(b) { font-size: .9rem; font-weight: 650; }
-  .prix :global(span) { font-weight: 800; font-size: .9rem; text-align: right; }
-  .prix :global(small) { grid-column: 1 / -1; color: var(--accent); font-size: .8rem; font-weight: 650; }
-  @media (max-width: 520px) { .prix :global(li) { grid-template-columns: 1fr; } .prix :global(span) { text-align: left; } }
+
+  /* Liste des tarifs : rubriques repliables, une ligne par tarif, prix alignés à droite */
+  .liste { padding-bottom: 8px; }
+  .rub { border-top: 1px solid var(--line); margin: 0 -18px; padding: 0 18px; }
+  .rub:first-of-type { margin-top: 14px; }
+  .rub summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 50px; cursor: pointer; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .rub summary::-webkit-details-marker { display: none; }
+  .rub summary small { font-size: .72rem; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 2px 8px; letter-spacing: 0; }
+  .rub summary::after { content: ''; margin-left: auto; width: 9px; height: 9px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; margin-right: 4px; }
+  .rub[open] summary::after { transform: rotate(-135deg); }
+  .entete { display: grid; grid-template-columns: minmax(0, 1fr) 64px 82px 14px; gap: 8px; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 0 0 4px; }
+  .entete span { text-align: right; }
+  .prix { list-style: none; margin: 0 0 8px; padding: 0; }
+  .prix :global(li + li) { border-top: 1px solid var(--line); }
+  .prix :global(.t) { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 11px 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .prix :global(.t.d) { grid-template-columns: minmax(0, 1fr) 64px 82px 14px; }
+  .prix :global(.t:active) { background: var(--surface-2); }
+  .prix :global(.n) { min-width: 0; }
+  .prix :global(.n b) { display: block; font-size: .95rem; font-weight: 650; }
+  .prix :global(.n small) { display: block; font-size: .8rem; color: var(--muted); margin-top: 1px; }
+  .prix :global(.puis) { display: inline-block; margin-top: 4px; font-size: .76rem; font-weight: 700; color: var(--accent); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; }
+  .prix :global(.m) { font-weight: 800; font-size: .95rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .prix :global(.chev) { width: 7px; height: 7px; border-right: 2px solid var(--line); border-top: 2px solid var(--line); transform: rotate(45deg); justify-self: center; }
+
+  /* Feuille du bas (téléphone), fenêtre centrée (PC) */
+  .feuille { border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92svh; border-radius: 18px 18px 0 0; background: var(--surface); color: var(--ink); box-shadow: 0 -10px 40px rgba(0,0,0,.25); }
+  .feuille[open] { animation: monte .22s ease-out; }
+  .feuille::backdrop { background: rgba(8, 20, 40, .45); }
+  @keyframes monte { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .feuille form { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .f-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .f-sur { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+  .f-tete h2 { margin: 2px 0 0; font-size: 1.1rem; }
+  .fermer { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+  @media (min-width: 700px) { .feuille { margin: auto; border-radius: 16px; } }
   [hidden] { display: none !important; }
 
-  /* PC : bandeau aligné sur le contenu, page plus large sur deux colonnes (demande du club, 25/11) */
   @media (min-width: 1100px) {
-    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .corps { max-width: 1400px; padding: 26px 28px 48px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    #ok-page { grid-column: 1 / -1; }
     .carte { padding: 26px 26px; }
-    #form { grid-row: span 2; position: sticky; top: 84px; }
+    .rub { margin: 0 -26px; padding: 0 26px; }
+    #z-prevus { position: sticky; top: 84px; }
   }
 </style>
