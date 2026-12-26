@@ -78,7 +78,7 @@ input[type=number]{-moz-appearance:textfield}
 .icon-btn{position:relative;width:var(--ctl);height:var(--ctl);border:1px solid var(--line);border-radius:8px;background:var(--card);
   display:flex;align-items:center;justify-content:center;color:var(--muted)}
 .icon-btn:hover{color:var(--ink)}
-.hist-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);
+.hist-badge{position:absolute;top:-6px;right:-6px;background:#00A8EF!important;color:#fff!important;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);
   color:var(--accent-ink);font:700 10px/18px var(--body);text-align:center}
 
 /* ═══════════ Mise en page ═══════════ */
@@ -1171,6 +1171,7 @@ body[data-view="pick"]{padding-bottom:24px}
 #printView{display:none}
 @page { size: A4 portrait; margin: 0; orphans: 0; widows: 0; }
 @media print {
+  #bwBlk{display:none!important}
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
   html, body { height: auto !important; overflow: visible !important; }
   /* Forcer 1 page et thème clair absolu */
@@ -1345,6 +1346,81 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
   .fiche > *{grid-column:1/-1}
   .fiche > .res{grid-column:auto}
 }
+/* ═══ 2026-12-25 : barre unique, pastille avion, blocs sans numéros, sélecteur de terrain, altitude et vent ═══ */
+.band{display:none!important}
+.bt i,.cgp-bt i{display:none}
+.ac-pill{flex:none;display:flex;align-items:center;margin:0 4px 0 8px;height:36px;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:0 2px}
+.ac-pill .band-l{display:flex;flex-direction:row;align-items:center;background:none;border:0;color:var(--bar-ink,#fff);padding:0 10px!important;margin:0!important;height:32px;border-radius:7px;cursor:pointer;font:inherit}
+.ac-pill .band-l:hover{background:rgba(255,255,255,.1)}
+.ac-pill .band-fno{font:800 15px/1 var(--body);display:flex;align-items:baseline;white-space:nowrap}
+.ac-pill .band-fno small{font:600 12px var(--body);color:var(--on-navy-dim,rgba(255,255,255,.6));margin-left:6px}
+.ac-pill .band-caret{font-size:10px;margin-left:6px;opacity:.7;color:inherit}
+.ac-pill .band-sub{display:none}
+@media (max-width:600px){ .topbar .topbar-in .brand{display:none} .ac-pill .band-fno small{display:none} .ac-pill{margin-left:auto} }
+.fuel-verdict.is-neutral{display:none!important}
+/* Sélecteur de terrain : recherche, tuiles (base et derniers terrains), terrains proches */
+.icao-row,.ad-dd,.ad-chips,.ad-near,.ad-base,.airport-name,.wx-load{display:none!important}
+.adx{display:flex;flex-direction:column;gap:0;font-family:var(--body);color:var(--ink)}
+.adx-q{display:flex;align-items:center;gap:9px;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);transition:border-color .15s,box-shadow .15s}
+.adx-q:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.adx-q svg{flex:none;color:var(--muted)}
+.adx-q input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink);font:600 15px var(--body);height:100%}
+.adx-q input::placeholder{color:var(--muted);font-weight:500}
+.adx-q button{border:0;background:none;color:var(--muted);font:700 12.5px var(--body);cursor:pointer}
+.adx-g{display:flex;align-items:center;justify-content:space-between;font:700 10.5px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:13px 0 6px}
+.adx-g button{border:0;background:none;color:var(--accent-text,var(--accent));font:700 12px var(--body);letter-spacing:0;text-transform:none;display:flex;align-items:center;gap:5px;cursor:pointer}
+.adx-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.adx-t{border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);padding:9px 10px;text-align:left;cursor:pointer;min-width:0;transition:border-color .15s,background .15s,transform .12s}
+.adx-t:hover{border-color:var(--line-strong,var(--accent-line))}
+.adx-t:active{transform:scale(.97)}
+.adx-t b{display:flex;align-items:center;gap:5px;font:800 15px var(--body);letter-spacing:.02em}
+.adx-t small{display:block;font:500 11.5px var(--body);color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adx-t.on{border:2px solid var(--accent);background:var(--accent-soft);padding:8px 9px}
+.adx-t .st{color:#E0A100;font-size:13px}
+.adx-t svg{width:13px;height:13px}
+.adx-list{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.adx-r{display:grid;grid-template-columns:54px 1fr auto auto;gap:10px;align-items:center;width:100%;padding:9px 12px;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);font:500 13px var(--body);text-align:left;cursor:pointer}
+.adx-r:first-child{border-top:0}
+.adx-r:hover,.adx-r.hl{background:var(--field)}
+.adx-r b{font:800 14px var(--body)}
+.adx-r span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adx-r em{font-style:normal;font:600 12px var(--body);color:var(--muted);white-space:nowrap}
+.adx-r i{font-style:normal}
+.adx-none{padding:11px 12px;font:500 13px var(--body);color:var(--muted)}
+@media (max-width:420px){ .adx-tiles{gap:6px} .adx-t{padding:8px 7px} .adx-t.on{padding:7px 6px} .adx-t b{font-size:14px} }
+/* Meilleure altitude pour le vent */
+.bw-rt{display:block;margin:6px 0 10px}
+.bw{border:1px solid var(--line);border-radius:8px;overflow:hidden;font-family:var(--body);color:var(--ink);background:var(--card)}
+.bw-h{display:flex;gap:6px;padding:10px 12px 4px;overflow-x:auto}
+.bw-h button{flex:none;height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--line-strong,var(--line));background:var(--card);color:var(--ink);font:700 12.5px var(--body);cursor:pointer}
+.bw-h button[aria-pressed=true]{background:var(--btn-pri,var(--navy));border-color:var(--btn-pri,var(--navy));color:#fff}
+.bw-r{display:grid;grid-template-columns:1fr 1.25fr .9fr;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font:600 13px var(--body);font-variant-numeric:tabular-nums}
+.bw-r>span:last-child{text-align:right}
+.bw-th{padding:8px 12px 5px;font:700 10.5px var(--body);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.bw-r small{display:block;font:600 11px var(--body);color:var(--muted);margin-top:1px}
+.bw-alt b{font:800 14px var(--body)}
+.bw-tm{font:800 15px var(--body)}
+.bw-arr{display:inline-block;font-size:11px;margin-right:3px}
+.bw-tail{color:var(--ok-text)} .bw-head{color:var(--err-text)}
+.bw-best{background:var(--ok-bg);box-shadow:inset 4px 0 0 var(--ok)}
+.bw-tag{display:inline-block;margin-top:3px;font:800 9.5px var(--body);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:var(--ok);border-radius:4px;padding:2px 5px}
+.bw-ft{padding:9px 12px 11px;font:500 11.5px/1.45 var(--body);color:var(--muted)}
+.bw-ft b{color:var(--ink);font-weight:700}
+.bw-warn{margin-top:6px;padding:7px 9px;border-radius:6px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--ink);font:600 11.5px/1.4 var(--body)}
+.bw-msg{padding:14px 12px;font:500 13px var(--body);color:var(--muted)}
+@keyframes pcIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bw-rows .bw-r{animation:pcIn .3s both}
+.bw-rows .bw-r:nth-child(2){animation-delay:.04s}.bw-rows .bw-r:nth-child(3){animation-delay:.08s}.bw-rows .bw-r:nth-child(4){animation-delay:.12s}.bw-rows .bw-r:nth-child(n+5){animation-delay:.16s}
+@media (min-width:1000px){
+  body.anim-tab .step.is-open .step-body > *,body.anim-tab .cgp > *,body.anim-tab .fiche > *{animation:pcIn .32s cubic-bezier(.2,.7,.2,1) both}
+  body.anim-tab .step.is-open .step-body > :nth-child(2),body.anim-tab .cgp > :nth-child(2){animation-delay:.03s}
+  body.anim-tab .step.is-open .step-body > :nth-child(3),body.anim-tab .cgp > :nth-child(3){animation-delay:.06s}
+  body.anim-tab .step.is-open .step-body > :nth-child(4){animation-delay:.09s}
+  body.anim-tab .step.is-open .step-body > :nth-child(n+5){animation-delay:.12s}
+  .step-body > .btn.big{justify-self:stretch!important;width:100%!important;min-width:0!important}
+}
+@media (prefers-reduced-motion:reduce){ body.anim-tab *,.bw-rows .bw-r{animation:none!important} }
+#bwBlk[hidden],.adx [hidden]{display:none!important}
 </style>
 <style>.topbar .topbar-in .perfs-retour{width:22px;margin:0 4px 0 -6px}.topbar .topbar-in .perfs-retour svg{width:22px;height:22px;stroke-width:2.4}</style>
 <script src="/membre/nav-appli.js"></script>
@@ -1370,6 +1446,9 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
     <a class="icon-btn perfs-retour" href="../#preparer" aria-label="Retour à l'espace membres" title="Espace membres"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
     <a class="brand-wrap" href="../#preparer" aria-label="Retour à l'espace membres"><svg class="brand-logo"  role="img" aria-label="ACBT" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 438"><g transform="translate(25 25) scale(1.0143198)"><path class="lr" fill-rule="evenodd" d="M298.004,374.653 C341.988,350.962 390.752,320.798 420.000,299.188 C490.595,247.031 548.600,178.720 564.510,129.000 C567.798,118.726 569.020,99.952 567.063,89.771 C562.153,64.225 538.039,45.000 510.904,45.000 C482.402,45.000 447.356,67.783 429.912,97.651 C427.532,101.725 427.012,102.151 426.463,100.475 C421.395,84.999 407.516,69.124 393.000,62.196 C379.298,55.658 374.306,54.514 359.500,54.523 C340.718,54.533 329.117,58.218 311.760,69.687 C282.348,89.121 268.835,124.707 278.414,157.500 C283.914,176.327 297.911,200.467 316.102,222.500 C323.938,231.992 357.090,265.779 378.313,285.903 C383.710,291.021 387.964,295.370 387.766,295.567 C387.568,295.765 380.903,292.677 372.953,288.704 C297.929,251.212 240.565,190.267 230.427,137.283 C220.852,87.238 257.391,31.315 310.500,14.730 C323.610,10.636 331.330,9.682 346.598,10.266 C379.639,11.531 406.647,26.941 423.000,53.860 C426.025,58.839 428.800,62.933 429.167,62.957 C429.533,62.981 432.284,59.512 435.279,55.250 C461.134,18.454 505.473,-3.947 542.786,0.935 C581.177,5.957 608.515,27.466 619.914,61.617 C628.417,87.091 626.325,112.366 613.548,138.500 C572.485,222.496 466.980,307.824 335.000,363.778 C316.736,371.521 286.267,383.000 283.977,383.000 C283.169,383.000 289.481,379.244 298.004,374.653 Z"/><path class="lm" fill-rule="evenodd" d="M117.168,225.923 C97.018,222.794 79.837,213.614 63.033,197.000 C54.232,188.298 51.687,185.064 48.176,178.113 C45.846,173.501 44.087,169.580 44.267,169.400 C44.447,169.220 48.848,169.948 54.047,171.017 C77.451,175.830 85.735,176.183 158.500,175.463 L226.500,174.790 229.000,180.131 C232.763,188.173 243.835,204.327 252.897,215.000 C257.333,220.225 260.971,224.838 260.981,225.250 C260.992,225.662 240.413,226.001 215.250,226.002 C190.087,226.004 159.150,226.208 146.500,226.456 C133.807,226.705 120.662,226.466 117.168,225.923 Z M623.137,226.013 L570.774,225.500 577.541,218.000 C586.294,208.299 598.744,192.728 605.804,182.652 L611.385,174.689 673.942,175.270 C745.380,175.933 765.527,174.906 785.750,169.567 C792.189,167.867 792.402,168.585 788.108,177.500 C779.783,194.784 756.082,213.814 733.158,221.619 C720.900,225.793 710.521,227.060 691.026,226.763 C682.487,226.633 651.937,226.296 623.137,226.013 Z M74.500,157.954 C48.127,155.021 23.851,138.692 8.154,113.328 C3.485,105.784 -0.775,95.442 0.331,94.336 C0.625,94.042 4.833,94.726 9.682,95.856 C39.693,102.850 64.525,104.315 145.478,103.869 L212.457,103.500 211.978,108.000 C210.507,121.839 212.131,136.205 216.707,149.832 C218.061,153.865 218.894,157.439 218.558,157.775 C217.571,158.763 83.270,158.930 74.500,157.954 Z M621.754,158.420 C621.512,158.178 623.455,153.822 626.073,148.740 C633.484,134.351 636.626,125.837 641.016,108.250 L642.077,104.000 697.789,103.998 C768.673,103.996 793.887,102.483 824.338,96.406 C831.399,94.996 837.306,93.991 837.465,94.172 C838.433,95.274 834.267,104.873 829.901,111.602 C818.288,129.498 798.447,145.590 779.905,152.151 C762.675,158.249 760.789,158.382 688.347,158.632 C651.962,158.757 621.995,158.662 621.754,158.420 Z"/><path class="lc" fill-rule="evenodd" d="M179.438,294.462 C165.694,292.455 154.358,289.262 145.500,284.902 C130.439,277.490 113.263,261.412 105.262,247.237 C100.652,239.070 100.431,239.251 113.250,240.726 C131.502,242.827 157.071,243.673 179.000,242.903 C190.275,242.506 216.698,242.141 237.718,242.091 L275.936,242.000 286.754,252.750 C297.664,263.590 313.548,276.292 330.952,288.092 L340.403,294.500 303.452,295.112 C238.891,296.180 189.430,295.921 179.438,294.462 Z M530.000,295.018 L491.500,294.500 503.000,285.933 C517.201,275.354 535.702,260.223 547.131,249.841 L555.763,242.000 596.631,242.123 C619.109,242.190 646.275,242.539 657.000,242.898 C679.309,243.644 705.605,242.624 717.966,240.531 C722.622,239.743 726.620,239.287 726.850,239.517 C728.568,241.234 719.015,255.873 709.949,265.417 C692.368,283.925 678.429,290.326 646.699,294.462 C634.349,296.072 615.136,296.163 530.000,295.018 Z"/></g></svg>
     <h1 class="brand">Préparation des vols</h1></a>
+    <div class="ac-pill">
+      <button type="button" class="band-l" id="bandAcl" aria-haspopup="dialog" aria-label="Changer d'avion"><span class="band-fno"><b id="bandAc">Choisir un avion</b><small id="bandType"></small><span class="band-caret" aria-hidden="true">▾</span></span><span class="band-sub" id="bandSub"></span></button>
+    </div>
     <button id="btnSettings" class="icon-btn" type="button" aria-label="Paramètres" title="Paramètres"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <a class="icon-btn bar-opt" href="documentation.html" aria-label="Documentation" title="Documentation">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M19 17v4H6.5"/></svg>
@@ -1379,9 +1458,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
     </button>
     <button id="btnDark" class="icon-btn bar-opt" type="button" onclick="toggleDark()" aria-label="Changer de thème" title="Mode clair / sombre"></button>
   </div>
-  <!-- Bandeau du vol (style Companion) -->
-  <div class="band" id="band">
-    <button type="button" class="band-l" id="bandAcl" aria-haspopup="dialog" aria-label="Changer d'avion"><span class="band-fno"><b id="bandAc">Choisir un avion</b><small id="bandType"></small><span class="band-caret" aria-hidden="true">▾</span></span><span class="band-sub" id="bandSub"></span></button>
+  <!-- Ancien bandeau du vol : masqué depuis le 25/12/2026 (route lue par l'altitude conseillée) -->
+  <div class="band" id="band" hidden>
     <button type="button" class="band-r" data-tab="dep" id="bandRt"><b id="bandRoute"></b><span class="band-sub" id="bandWhen"></span></button>
   </div>
 </header>
@@ -1463,9 +1541,15 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
       </div>
       <div class="step-body">
         <div class="mass-note" id="depMassNote"></div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>1</i>Terrain</span></div>
-          <div class="row">
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">Terrain</span></div>
+          <div class="adx" id="depAdx">
+            <label class="adx-q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="depAdxQ" type="text" enterkeyhint="search" placeholder="Code OACI ou nom du terrain" autocomplete="off" spellcheck="false" aria-label="Rechercher le terrain de départ"/><button type="button" id="depAdxX" hidden>Effacer</button></label>
+            <div class="adx-g adx-g-t"><span>Base et derniers terrains</span><button type="button" id="depAdxW" data-adwx="1" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>Actualiser la météo</button></div>
+            <div class="adx-tiles" id="depAdxT"></div>
+            <div id="depAdxL"></div>
+          </div>
+          <div class="row icao-row">
             <label class="f icao-f"><span class="lbl sr">Terrain de départ (OACI)</span>
               <input id="depIcao" class="inp icao" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="OACI" aria-label="Terrain de départ (OACI)" role="combobox" aria-expanded="false" aria-controls="depAdDd"/>
             </label>
@@ -1488,8 +1572,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
           <button id="depMetarAlt" class="wx-alt-btn" type="button" onclick="useNearestValidMetar('dep')">Utiliser le METAR valide le plus proche →</button>
           <div hidden aria-hidden="true"><span id="depSunset">—:—</span><span id="depAeroNight">—:—</span><span id="depSunNote"></span></div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>2</i>Piste</span><button type="button" class="btn-link sm" id="depRwyEdit" data-rwyedit="dep" hidden>Saisie manuelle</button></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">Piste</span><button type="button" class="btn-link sm" id="depRwyEdit" data-rwyedit="dep" hidden>Saisie manuelle</button></div>
           <div id="depRunwayPicker" class="runway-picker"></div>
           <div class="rwy-facts" id="depRwySum" hidden><span id="depRwySumTxt"></span></div>
           <div class="g3" id="depRwyFields">
@@ -1498,8 +1582,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <label class="f"><span class="lbl">Élév. (ft)</span><input id="depAlt" class="inp c" type="number" inputmode="numeric"/></label>
           </div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>3</i>État de la piste</span><span class="src" id="depSurfSrc" hidden>selon la piste</span></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">État de la piste</span><span class="src" id="depSurfSrc" hidden>selon la piste</span></div>
           <div class="toggle-group">
             <button id="depSurfHard" class="toggle-btn is-selected is-primary" type="button">Revêtue</button>
             <button id="depSurfGrass" class="toggle-btn" type="button">Herbe</button>
@@ -1513,8 +1597,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             </div>
           </div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>4</i>Vent et température</span><span class="src" id="depWxSrc" hidden></span></div>
+        <div class="blk blk-wx" data-col="2">
+          <div class="blk-h"><span class="bt">Vent et température</span><span class="src" id="depWxSrc" hidden></span></div>
           <div class="g3">
             <label class="f"><span class="lbl">Direction</span><input id="depWindDir" class="inp c" type="text" list="dirOptions" autocapitalize="characters" autocomplete="off"/></label>
             <label class="f"><span class="lbl">Vent (kt)</span><input id="depWindKt" class="inp c" type="number" inputmode="numeric"/></label>
@@ -1561,14 +1645,20 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
         <button class="step-edit" type="button" data-open="arr" aria-label="Modifier" title="Modifier"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
       </div>
       <div class="step-body">
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>1</i>Terrain</span></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">Terrain</span></div>
           <button id="btnSameAsDep" class="same-chip" type="button">
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/></svg>
             <span id="sameAsDepLbl">Même terrain qu'au départ</span>
           </button>
           <span id="sameAsDepOr" hidden></span>
-          <div class="row">
+          <div class="adx" id="arrAdx">
+            <label class="adx-q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="arrAdxQ" type="text" enterkeyhint="search" placeholder="Code OACI ou nom du terrain" autocomplete="off" spellcheck="false" aria-label="Rechercher le terrain d'arrivée"/><button type="button" id="arrAdxX" hidden>Effacer</button></label>
+            <div class="adx-g adx-g-t"><span>Base et derniers terrains</span><button type="button" id="arrAdxW" data-adwx="1" hidden><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>Actualiser la météo</button></div>
+            <div class="adx-tiles" id="arrAdxT"></div>
+            <div id="arrAdxL"></div>
+          </div>
+          <div class="row icao-row">
             <label class="f icao-f"><span class="lbl sr">Terrain d'arrivée (OACI)</span>
               <input id="arrIcao" class="inp icao" type="text" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="OACI" aria-label="Terrain d'arrivée (OACI)" role="combobox" aria-expanded="false" aria-controls="arrAdDd"/>
             </label>
@@ -1607,8 +1697,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <div id="arrTafPeriods" class="taf-periods"></div>
           </div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>2</i>Piste</span><button type="button" class="btn-link sm" id="arrRwyEdit" data-rwyedit="arr" hidden>Saisie manuelle</button></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">Piste</span><button type="button" class="btn-link sm" id="arrRwyEdit" data-rwyedit="arr" hidden>Saisie manuelle</button></div>
           <div id="arrRunwayPicker" class="runway-picker"></div>
           <div class="rwy-facts" id="arrRwySum" hidden><span id="arrRwySumTxt"></span></div>
           <div class="g3" id="arrRwyFields">
@@ -1617,8 +1707,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <label class="f"><span class="lbl">Élév. (ft)</span><input id="arrAlt" class="inp c" type="number" inputmode="numeric"/></label>
           </div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>3</i>État de la piste</span></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">État de la piste</span></div>
           <span class="sub">Freinage</span>
           <div class="toggle-group">
             <button id="arrModerate" class="toggle-btn is-selected is-primary" type="button">Normal</button>
@@ -1631,8 +1721,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <button id="arrGrassWetShort" class="toggle-btn" type="button">Très courte<small id="arrShortSub">sans freins</small></button>
           </div>
         </div>
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>4</i>Vent et température</span><span class="src" id="arrWxSrc" hidden></span></div>
+        <div class="blk blk-wx" data-col="2">
+          <div class="blk-h"><span class="bt">Vent et température</span><span class="src" id="arrWxSrc" hidden></span></div>
           <span class="wx-why" id="arrWxWhy" hidden></span>
           <div class="g3">
             <label class="f"><span class="lbl">Direction</span><input id="arrWindDir" class="inp c" type="text" list="dirOptions" autocapitalize="characters" autocomplete="off"/></label>
@@ -1693,8 +1783,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
         <button class="step-edit" type="button" data-open="fuel" aria-label="Modifier" title="Modifier"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
       </div>
       <div class="step-body">
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>1</i>Carburant à bord</span></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h"><span class="bt">Carburant à bord</span></div>
           <div class="fob-seg" id="fobSeg" role="group" aria-label="Carburant à bord">
             <button type="button" data-m="full">Plein<small id="fobFullL">— L</small></button><button type="button" data-m="used">Temps volé<small>depuis le plein</small></button><button type="button" data-m="liters">Litres<small>quantité connue</small></button>
           </div>
@@ -1741,10 +1831,9 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
           </div>
         </div>
 
-        <div class="blk">
-          <div class="blk-h gpx-h"><span class="bt"><i>2</i>Le vol</span><label class="gpx-pill" title="Importer une route GPX (SDVFR, SkyDemon…)"><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" hidden/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.2c5-1 2.5-7.5 8-9.6"/></svg>.GPX</label></div>
+        <div class="blk" data-col="1">
+          <div class="blk-h gpx-h"><span class="bt">Temps de vol</span><label class="gpx-pill" title="Importer une route GPX (SDVFR, SkyDemon…)"><input type="file" id="gpxFile" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" hidden/><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.2c5-1 2.5-7.5 8-9.6"/></svg>.GPX</label></div>
           <div class="gpx-res" id="gpxRes" hidden></div>
-          <span class="sub">Temps de vol</span>
           <div class="tstep" data-h="fuelCruiseH" data-m="fuelCruiseM" id="ts_go">
             <button type="button" class="ts-b" data-d="-5" aria-label="Moins 5 minutes">−</button>
             <button type="button" class="ts-v" aria-label="Saisir le temps au clavier"><span class="ts-in"><span class="ts-h">0</span><small>h</small><span class="ts-mm">00</span><small>min</small></span></button>
@@ -1774,6 +1863,9 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
               </div>
             </div>
           </div>
+        </div>
+        <div class="blk" data-col="auto">
+          <div class="blk-h"><span class="bt">Réserves</span></div>
           <div class="rsv" id="rsv">
             <span class="sub">Type de vol</span>
             <div class="rsv-dn" role="group" aria-label="Type de vol"><button type="button" data-n="0"><span aria-hidden="true">☀</span> VFR jour</button><button type="button" data-n="1"><span aria-hidden="true">☾</span> VFR nuit</button></div>
@@ -1811,8 +1903,8 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
           </div>
         </div>
 
-        <div class="blk">
-          <div class="blk-h"><span class="bt"><i>3</i>Heure de mise en route</span><span class="src man">facultatif</span></div>
+        <div class="blk" data-col="auto">
+          <div class="blk-h"><span class="bt">Heure de mise en route</span><span class="src man">facultatif</span></div>
           <div class="row">
             <label class="f"><span class="lbl sr">Mise en route — heure locale</span><input id="fuelDepTime" class="inp" type="time" aria-label="Heure de mise en route (locale)" oninput="computeFuel()"/></label>
             <button class="btn" type="button" onclick="fuelSetNow()">Maintenant</button>
@@ -1854,7 +1946,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
     <div class="cgp-none" id="cgNone" hidden></div>
     <div id="cgMain">
     <div class="cgp-card">
-      <div class="cgp-bt"><i>1</i>À bord</div>
+      <div class="cgp-bt">À bord</div>
       <div class="cgp-pes"><span>Avion vide <b id="cgE">—</b> · bras <b id="cgA">—</b></span><span id="cgDWrap">Pesée du <b id="cgD">—</b></span></div>
       <div class="cgp-warn" id="cgWarn" hidden></div>
       <div id="cgRows"></div>
@@ -1865,7 +1957,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
       <button type="button" class="cg-link" id="cgFuelEdit">Modifier dans Carburant →</button>
     </div>
     <div class="cgp-card">
-      <div class="cgp-bt"><i>2</i>Enveloppe de centrage</div>
+      <div class="cgp-bt">Enveloppe de centrage</div>
       <svg id="cgChart" viewBox="0 0 360 280" role="img" aria-label="Enveloppe de centrage et points de chargement"></svg>
       <div class="cgp-leg"><span><i class="z"></i>Zero fuel mass</span><span><i class="t"></i>Takeoff mass</span><span id="cgLegL"><i class="l"></i>Landing mass</span></div>
       <div class="cgp-note" id="cgTripNote"></div>
@@ -1889,7 +1981,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
 
   <section class="fiche" id="fiche" aria-labelledby="ficheTitle">
     <div class="fiche-hd">
-      <h2 class="h2" id="ficheTitle">Fiche du vol</h2>
+      <h2 class="h2" id="ficheTitle">Récap du vol</h2>
       <span class="lbl mono" id="ficheAc"></span>
     </div>
 
@@ -1938,6 +2030,12 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
       <div id="ficheSunRows"></div>
     </div>
 
+    <div class="res bw-res" id="bwBlk" hidden>
+      <div class="res-top"><span class="res-ttl">Meilleure altitude pour le vent</span><span class="sun-loc">à titre indicatif</span></div>
+      <span class="note bw-rt" id="bwRt"></span>
+      <div class="bw"><div class="bw-h" id="bwH" role="group" aria-label="Heure de départ"></div><div id="bwBody"></div></div>
+    </div>
+
     <div class="fiche-actions">
       <button id="ficheSave" class="act-btn pri" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15l2 2 4-4"/></svg><span class="lbl-t">Enregistrer la fiche</span></button>
     </div>
@@ -1963,7 +2061,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
   <button type="button" data-tab="cg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M7 21h10"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/></svg><span>Centrage</span></button>
   <button type="button" data-tab="dep"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22h20"/><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"/></svg><span>Départ</span></button>
   <button type="button" data-tab="arr"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22h20"/><path d="M3.77 10.77 2 9l2-4.5 1.1.55c.55.28.9.84.9 1.45s.35 1.17.9 1.45L8 8.5l3-6 1.05.53a2 2 0 0 1 1.09 1.52l.72 5.4a2 2 0 0 0 1.09 1.52l4.4 2.2c.42.22.78.55 1.01.96l.6 1.03c.49.88-.06 1.98-1.06 2.1l-1.18.15c-.47.06-.95-.02-1.37-.24L4.29 11.15a2 2 0 0 1-.52-.38Z"/></svg><span>Arrivée</span></button>
-  <button type="button" data-tab="fiche"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg><span>Fiche</span></button>
+  <button type="button" data-tab="fiche"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg><span>Récap</span></button>
 </nav>
 
 <!-- BARRE DU BAS (ancienne, remplacée par les onglets) -->
@@ -4015,7 +4113,7 @@ function applyMetar(side, data) {
 }
 
 async function fetchRunways(icao) {
-  const r = await fetch(`/openaip?icao=${encodeURIComponent(icao)}`);
+  const r = await fetch(`https://prepa-vols-acbt.pages.dev/openaip?icao=${encodeURIComponent(icao)}`);
   if (!r.ok) {
     const err = await r.json().catch(() => ({}));
     throw new Error(err.error || 'HTTP ' + r.status);
@@ -6363,6 +6461,8 @@ if ('serviceWorker' in navigator) {
   }
   function goTab(t) {
     if (!TABS.includes(t)) return;
+    document.body.classList.remove('anim-tab'); void document.body.offsetWidth; document.body.classList.add('anim-tab');
+    clearTimeout(goTab.t); goTab.t = setTimeout(() => document.body.classList.remove('anim-tab'), 700);
     if (t === 'ac') { acSheetOpen(); return; }
     if (pickOn) { $id('acSheet').hidden = true; pickOn = false; }
     if (t === 'cg') { cg.seen = true; cgOn = true; renderTabs(); try { window.__cgRender && window.__cgRender(true); } catch (e) {} scrollToEl(); return; }
@@ -6863,7 +6963,7 @@ if ('serviceWorker' in navigator) {
       const depD = scope.dep && depComputed, arrD = scope.arr && arrComputed;
       const any = depD || arrD || fr;
       // Fiche masquée tant qu'aucun calcul n'est fait
-      $id('fiche').hidden = !any;
+      $id('fiche').hidden = !any && $id('bwBlk').hidden;
       if ($id('fhNoCalc')) $id('fhNoCalc').hidden = any;
       document.querySelector('.app').classList.toggle('no-fiche', !any);
       $id('ficheSave').disabled = !any;
@@ -7740,6 +7840,8 @@ if ('serviceWorker' in navigator) {
     $id('fobUn').style.width = (max ? Math.min(100, Math.min(un, cap) / max * 100) : 0) + '%';
     $id('fobBar').title = max ? 'Réservoirs ' + fL(max) + ' L' + (un ? ' · partie hachurée : ' + fL(un) + ' L inutilisables' : '') : '';
   }
+  // La largeur du texte blanc suit la vraie largeur de la jauge (sinon décalé si la jauge a été dessinée cachée ou plus étroite)
+  try { new ResizeObserver(() => { const b = $id('fobBar'); if (b.clientWidth) b.style.setProperty('--fob-w', b.clientWidth + 'px'); }).observe($id('fobBar')); } catch (e) {}
   $id('fobSeg').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     const m = b.dataset.m;
@@ -8048,6 +8150,212 @@ if ('serviceWorker' in navigator) {
       }
     });
     $id(side + 'Icao').addEventListener('input', () => setTimeout(() => { nearMode[side] = 'ad'; renderAd(); if (nearOpen[side]) showNear(side); }, 0));
+  });
+  /* ── Sélecteur de terrain (2026-12-25, choix B d'Hugo) : recherche par code ou nom, tuiles base et derniers terrains
+        (pas de terrains proches : Hugo, « si je mets LFAE, c'est que je ne vais pas sur un terrain proche »). Le choix charge la météo tout seul (pickAd). ── */
+  const ADX_REFRESH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>';
+  const ADX_LOUPE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+  const adxQ = { dep: '', arr: '' };
+  function adxRow(icao, name, nm) {
+    return '<button type="button" class="adx-r" data-ad="' + escH(icao) + '"><b>' + escH(icao) + '</b><span>' + escH(name || '') + '</span><i class="fslot" data-fc="' + escH(icao) + '">' + fcCell(icao) + '</i><em>' + (nm == null ? '' : Math.round(nm) + ' NM') + '</em></button>';
+  }
+  function adxList(side) {
+    const box = $id(side + 'AdxL'); if (!box) return;
+    const q = ddNorm(adxQ[side]).trim(), c = coordsOf(side), cur = val(side + 'Icao').toUpperCase();
+    let h = '', icaos = [];
+    if (q.length >= 2) {
+      const res = AD_FR.filter(r => r[0].startsWith(q) || ddNorm(r[1]).includes(q))
+        .sort((a, b) => (b[0].startsWith(q) - a[0].startsWith(q)) || (c ? distNm(c.lat, c.lon, a[2], a[3]) - distNm(c.lat, c.lon, b[2], b[3]) : a[0].localeCompare(b[0]))).slice(0, 6);
+      icaos = res.map(r => r[0]);
+      h = '<div class="adx-g"><span>Résultats</span></div><div class="adx-list">' +
+        (res.length ? res.map(r => adxRow(r[0], r[1], c ? distNm(c.lat, c.lon, r[2], r[3]) : null)).join('')
+          : isIcao(q) ? '<button type="button" class="adx-r" data-ad="' + escH(q) + '"><b>' + escH(q) + '</b><span>Code hors de la liste : utilisé tel quel</span><i></i><em></em></button>'
+          : '<div class="adx-none">Aucun terrain trouvé.</div>') + '</div>';
+    }
+    box.innerHTML = h;
+    if (icaos.length) fillCats(box, icaos);
+  }
+  function adxRender(side) {
+    const root = $id(side + 'Adx'); if (!root) return;
+    const cur = val(side + 'Icao').toUpperCase(), dIcao = val('depIcao').toUpperCase();
+    const items = [], seen = new Set();
+    const add = it => { if (!it.icao || seen.has(it.icao + (it.same ? '=' : ''))) return; seen.add(it.icao + (it.same ? '=' : '')); if (!it.same) seen.add(it.icao); items.push(it); };
+    if (side === 'arr' && scope.dep && isIcao(dIcao)) add({ icao: dIcao, same: true });
+    if (ad.base) add({ icao: ad.base.icao, base: true });
+    if (isIcao(cur)) add({ icao: cur });
+    (ad.recent || []).forEach(r => add({ icao: r.icao }));
+    const tiles = items.slice(0, 4).map(it => {
+      const on = it.same ? false : it.icao === cur;
+      return '<button type="button" class="adx-t' + (on ? ' on' : '') + '" ' + (it.same ? 'data-adsame="1" title="Même terrain qu\'au départ : piste et météo reprises"' : 'data-ad="' + escH(it.icao) + '"') + '>' +
+        '<b>' + (it.same ? SAME : it.base ? '<span class="st">★</span>' : '') + escH(it.icao) + '</b><small>' + (it.same ? 'Vol local' : escH(adName(it.icao) || ' ')) + '</small></button>';
+    }).join('');
+    const tl = $id(side + 'AdxT');
+    tl.innerHTML = tiles;
+    tl.parentElement.querySelector('.adx-g-t').hidden = !tiles;
+    tl.hidden = !tiles;
+    $id(side + 'AdxW').hidden = !isIcao(cur);
+    adxList(side);
+  }
+  ['dep', 'arr'].forEach(side => {
+    const q = $id(side + 'AdxQ'); if (!q) return;
+    q.addEventListener('input', () => { adxQ[side] = q.value; $id(side + 'AdxX').hidden = !q.value; adxList(side); });
+    q.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { q.value = ''; adxQ[side] = ''; $id(side + 'AdxX').hidden = true; adxList(side); return; }
+      if (e.key === 'Enter') { const f = $id(side + 'AdxL').querySelector('[data-ad]'); if (f) { e.preventDefault(); f.click(); } }
+    });
+    $id(side + 'AdxX').addEventListener('click', () => { q.value = ''; adxQ[side] = ''; $id(side + 'AdxX').hidden = true; adxList(side); q.focus(); });
+    // Un choix vide la recherche (le clic lui-même est traité plus bas avec les autres [data-ad])
+    $id(side + 'Adx').addEventListener('click', e => {
+      if (e.target.closest('[data-ad],[data-adsame]')) { q.value = ''; adxQ[side] = ''; $id(side + 'AdxX').hidden = true; q.blur(); setTimeout(() => adxRender(side), 0); }
+      if (e.target.closest('[data-adwx]')) { if (side === 'dep') $id('btnDepMetar').click(); else $id('btnArrWx').click(); }
+    });
+  });
+  const renderAd0 = renderAd;
+  renderAd = function () { renderAd0(); adxRender('dep'); adxRender('arr'); };
+  /* ── Meilleure altitude pour le vent (2026-12-25, demande d'Hugo) ──
+     Vent : Open-Meteo, Météo-France (AROME/ARPEGE), niveaux 1000 à 750 hPa, en 3 points de la route (ou 1 si courte).
+     Relief : Open-Meteo elevation (MNT Copernicus 90 m), sur 5 lignes de 5 NM à gauche à 5 NM à droite de la route.
+     Altitudes proposées : de (relief max + 1 500 ft) arrondi aux 500 ft supérieurs jusqu'au FL080 ;
+     au-dessus de 3 000 ft sol (SERA.5005 g), seulement les niveaux VFR de la route magnétique (000-179 impairs + 500, 180-359 pairs + 500).
+     Temps : ligne droite, vitesse de croisière de l'avion (réglage du bloc GPX), montée 500 ft/min à 75 % de la croisière, descente 500 ft/min.
+     Aide seulement : rien n'est reporté dans le temps de vol (choix d'Hugo, le pilote calcule sa route). */
+  (function () {
+    const blk = $id('bwBlk'); if (!blk) return;
+    const NIV = [1000, 975, 950, 925, 900, 850, 800, 750];
+    const R = Math.PI / 180, FT = 3.28084;
+    const cache = {};
+    let heure = 0, tick = 0;
+    const hm = m => { m = Math.round(m); return Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+    const nf = x => { x = Math.round(x); return x >= 1000 ? Math.floor(x / 1000) + '\u00a0' + String(x % 1000).padStart(3, '0') : String(x); };
+    const lt = d => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).replace(':', ':');
+    const decl = lon => 0.75 + 0.33 * lon;   // déclinaison magnétique approchée en France métropolitaine (°E)
+    function cap(a, b) {
+      const y = Math.sin((b[3] - a[3]) * R) * Math.cos(b[2] * R);
+      const x = Math.cos(a[2] * R) * Math.sin(b[2] * R) - Math.sin(a[2] * R) * Math.cos(b[2] * R) * Math.cos((b[3] - a[3]) * R);
+      return (Math.atan2(y, x) / R + 360) % 360;
+    }
+    function point(a, b, f, offNm, trk) {   // point à la fraction f de la route, décalé de offNm à droite
+      let la = a[2] + (b[2] - a[2]) * f, lo = a[3] + (b[3] - a[3]) * f;
+      if (offNm) { const t = (trk + 90) * R, d = offNm / 60; la += d * Math.cos(t); lo += d * Math.sin(t) / Math.cos(la * R); }
+      return [Math.round(la * 1e4) / 1e4, Math.round(lo * 1e4) / 1e4];
+    }
+    async function relief(a, b, nm, trk) {
+      const n = Math.max(6, Math.min(36, Math.ceil(nm / 2))), pts = [];
+      for (const off of [0, -5, -2.5, 2.5, 5]) for (let i = 0; i <= n; i++) pts.push(point(a, b, i / n, off, trk));
+      const el = [];
+      for (let i = 0; i < pts.length; i += 100) {
+        const p = pts.slice(i, i + 100);
+        const r = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + p.map(x => x[0]).join(',') + '&longitude=' + p.map(x => x[1]).join(','));
+        if (!r.ok) throw new Error('relief ' + r.status);
+        el.push(...((await r.json()).elevation || []));
+      }
+      if (el.length !== pts.length) throw new Error('relief incomplet');
+      const ft = el.map(m => Math.max(0, m) * FT), axe = ft.slice(0, n + 1);
+      return { max: Math.max(...ft), minAxe: Math.min(...axe), dep: axe[0], arr: axe[n] };
+    }
+    async function vents(a, b, nm) {
+      const f = nm < 25 ? [0.5] : [0.15, 0.5, 0.85], pts = f.map(x => point(a, b, x, 0, 0));
+      const champs = NIV.flatMap(p => ['wind_speed_' + p + 'hPa', 'wind_direction_' + p + 'hPa', 'geopotential_height_' + p + 'hPa']).join(',');
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + pts.map(x => x[0]).join(',') + '&longitude=' + pts.map(x => x[1]).join(',') +
+        '&hourly=' + champs + '&models=meteofrance_seamless&wind_speed_unit=kn&timezone=GMT&forecast_hours=6');
+      if (!r.ok) throw new Error('vent ' + r.status);
+      const j = await r.json();
+      return (Array.isArray(j) ? j : [j]).map(x => x.hourly);
+    }
+    function ventA(H, i, altFt) {   // vent moyen des points de la route à l'altitude altFt, heure i : [direction, force]
+      let u = 0, v = 0, k = 0;
+      for (const h of H) {
+        const prof = NIV.map(p => ({ z: h['geopotential_height_' + p + 'hPa'][i] * FT, d: h['wind_direction_' + p + 'hPa'][i], f: h['wind_speed_' + p + 'hPa'][i] }))
+          .filter(x => x.z != null && x.d != null && x.f != null && !isNaN(x.z)).sort((x, y) => x.z - y.z);
+        if (!prof.length) continue;
+        let lo = prof[0], hi = prof[prof.length - 1];
+        for (let n = 0; n < prof.length - 1; n++) if (altFt >= prof[n].z && altFt <= prof[n + 1].z) { lo = prof[n]; hi = prof[n + 1]; break; }
+        if (altFt < prof[0].z) hi = lo; if (altFt > prof[prof.length - 1].z) lo = hi;
+        const t = hi.z === lo.z ? 0 : (altFt - lo.z) / (hi.z - lo.z);
+        const ul = -lo.f * Math.sin(lo.d * R), vl = -lo.f * Math.cos(lo.d * R), uh = -hi.f * Math.sin(hi.d * R), vh = -hi.f * Math.cos(hi.d * R);
+        u += ul + (uh - ul) * t; v += vl + (vh - vl) * t; k++;
+      }
+      if (!k) return null;
+      u /= k; v /= k;
+      return [(Math.atan2(-u, -v) / R + 360) % 360, Math.hypot(u, v)];
+    }
+    function sol(tas, trk, w) {   // vitesse sol et vent effectif (positif = arrière)
+      const a = (w[0] - trk) * R, xw = w[1] * Math.sin(a), hw = w[1] * Math.cos(a);
+      const wca = Math.asin(Math.max(-1, Math.min(1, xw / tas)));
+      return { gs: tas * Math.cos(wca) - hw, eff: -hw };
+    }
+    const kt = () => { const ac = val('aircraftSel'); try { return (window.__ktGet && window.__ktGet(ac)) || 100; } catch (e) { return 100; } };
+    function msg(t) { $id('bwBody').innerHTML = '<div class="bw-msg">' + escH(t) + '</div>'; }
+    async function calc() {
+      const d = AD_IDX[val('depIcao').toUpperCase()], a = AD_IDX[val('arrIcao').toUpperCase()];
+      const nm = d && a ? distNm(d[2], d[3], a[2], a[3]) : 0;
+      blk.hidden = !(d && a && nm >= 10);
+      if (!blk.hidden) $id('fiche').hidden = false;
+      if (blk.hidden) return;
+      const trk = cap(d, a), mag = Math.round((trk - decl((d[3] + a[3]) / 2) + 360) % 360) || 360, tas = kt();
+      $id('bwRt').textContent = d[0] + ' → ' + a[0] + ' · ' + Math.round(nm) + ' NM · route ' + String(mag).padStart(3, '0') + '° · ' + tas + ' kt';
+      // Heures proposées : maintenant et les 3 heures suivantes (heure de Paris)
+      const now = new Date(), h0 = new Date(now); h0.setUTCMinutes(0, 0, 0);
+      const hs = [0, 1, 2, 3].map(k => new Date(h0.getTime() + (k + (k && now.getUTCMinutes() >= 30 ? 1 : 0)) * 3600000));
+      $id('bwH').innerHTML = hs.map((t, k) => '<button type="button" data-bwh="' + k + '" aria-pressed="' + (k === heure) + '">' + (k ? lt(t) + ' LT' : 'Maintenant') + '</button>').join('');
+      const key = d[0] + a[0] + h0.toISOString().slice(0, 13);
+      const my = ++tick;
+      let c = cache[key];
+      if (!c) {
+        msg('Chargement de la prévision…');
+        try { const [rel, H] = await Promise.all([relief(d, a, nm, trk), vents(d, a, nm)]); c = cache[key] = { rel, H }; }
+        catch (e) { if (my === tick) msg('Prévision du vent indisponible pour le moment.'); return; }
+      }
+      if (my !== tick) return;
+      const t0 = hs[heure].toISOString().slice(0, 13), i = Math.max(0, (c.H[0].time || []).findIndex(x => x.slice(0, 13) === t0));
+      const { rel } = c, plancher = Math.ceil((rel.max + 1500) / 500) * 500, libre = 3000 + rel.minAxe;
+      const alts = [];
+      for (let x = plancher; x <= libre && x <= 8000; x += 500) alts.push(x);
+      (mag < 180 ? [3500, 5500, 7500] : [4500, 6500]).forEach(x => { if (x > libre && x >= plancher && x <= 8000) alts.push(x); });
+      const rows = alts.map(x => {
+        const w = ventA(c.H, i, x), wm = ventA(c.H, i, (x + rel.dep) / 2), wd = ventA(c.H, i, (x + rel.arr) / 2);
+        if (!w || !wm || !wd) return null;
+        const cr = sol(tas, trk, w), cl = sol(tas * 0.75, trk, wm), de = sol(tas, trk, wd);
+        const tc = Math.max(0, x - rel.dep) / 500, td = Math.max(0, x - rel.arr) / 500;
+        const reste = nm - cl.gs * tc / 60 - de.gs * td / 60;
+        if (reste < 0 || cr.gs <= 0) return null;
+        return { x, w, eff: cr.eff, gs: cr.gs, min: tc + td + reste / cr.gs * 60 };
+      }).filter(Boolean);
+      if (!rows.length) {
+        if (plancher > 7500) msg('Relief trop haut sur la route (' + nf(rel.max) + ' ft à 5 NM de part et d\'autre) : relief + 1 500 ft dépasse le FL080, aucune altitude proposée.');
+        else if (!alts.some(x => ventA(c.H, i, x))) msg('Vent prévu indisponible à ces altitudes pour le moment.');
+        else msg('Route trop courte pour monter au-dessus du relief + 1 500 ft.');
+        return;
+      }
+      const best = rows.reduce((p, q) => q.min < p.min ? q : p);
+      const nom = x => x > 5000 ? ['FL' + String(x / 100).padStart(3, '0'), '1013'] : [nf(x) + ' ft', 'QNH'];
+      $id('bwBody').innerHTML = '<div class="bw-r bw-th"><span>Altitude</span><span>Vent prévu</span><span>Temps est.</span></div><div class="bw-rows">' + rows.map(r => {
+        const e = Math.round(r.eff), [n1, n2] = nom(r.x);
+        return '<div class="bw-r' + (r === best ? ' bw-best' : '') + '"><span class="bw-alt"><b>' + n1 + '</b>' + (r === best ? '<br><span class="bw-tag">Conseillé</span>' : '<small>' + n2 + '</small>') + '</span>' +
+          '<span><span class="' + (e >= 0 ? 'bw-tail' : 'bw-head') + '"><span class="bw-arr">' + (e >= 0 ? '▲' : '▼') + '</span>' + Math.abs(e) + ' kt ' + (e >= 0 ? 'arrière' : 'de face') + '</span>' +
+          '<small>' + String(Math.round(r.w[0]) % 360 || 360).padStart(3, '0') + '° / ' + Math.round(r.w[1]) + ' kt</small></span>' +
+          '<span><span class="bw-tm">' + hm(r.min) + '</span><small>sol ' + Math.round(r.gs) + ' kt</small></span></div>';
+      }).join('') + '</div><div class="bw-ft">Altitudes à partir de <b>' + nf(plancher) + ' ft</b> (relief le plus haut à 5 NM de part et d\'autre de la route : ' +
+        nf(Math.round(rel.max / 10) * 10) + ' ft, + 1 500 ft), puis niveaux VFR de la route jusqu\'au FL080.' +
+        '<div class="bw-warn">Temps estimé en ligne droite à <b>' + tas + ' kt</b>, avec le vent prévu. À titre indicatif : ne remplace pas le calcul sur la route réellement suivie.</div></div>';
+    }
+    let t = 0;
+    const later = () => { clearTimeout(t); t = setTimeout(calc, 350); };
+    $id('bwH').addEventListener('click', e => { const b = e.target.closest('[data-bwh]'); if (b) { heure = +b.dataset.bwh; calc(); } });
+    ['depIcao', 'arrIcao', 'aircraftSel'].forEach(id => { $id(id).addEventListener('change', later); $id(id).addEventListener('input', later); });
+    new MutationObserver(later).observe($id('bandRoute'), { childList: true, characterData: true, subtree: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
+    later();
+  })();
+  /* Météo du terrain (METAR, TAF, avertissements) rangée en tête du bloc « Vent et température » (2026-12-25, Hugo) :
+     à gauche le terrain et la piste, à droite la météo et le vent. */
+  ['dep', 'arr'].forEach(side => {
+    const t = $id(side + 'Adx') && $id(side + 'Adx').parentElement, w = stepEl(side).querySelector('.blk-wx');
+    if (!t || !w) return;
+    const garder = el => el.matches('.blk-h, .adx, .icao-row, .ad-dd, .ad-chips, .ad-near, .ad-base, .airport-name, #btnSameAsDep, #sameAsDepOr');
+    const bouger = [...t.children].filter(el => !garder(el));
+    const apres = w.querySelector('.blk-h');
+    bouger.reverse().forEach(el => apres.after(el));
   });
   // Terrain de base prérempli au départ
   if (ad.base && !val('depIcao')) $id('depIcao').value = ad.base.icao;
@@ -8702,6 +9010,7 @@ if ('serviceWorker' in navigator) {
       return 100;
     };
     const ktGet = ac => { try { const m = JSON.parse(localStorage.getItem(KT_KEY) || '{}'); if (m[ac]) return m[ac]; } catch (e) {} return ktDefault(ac); };
+    window.__ktGet = ktGet;   // aussi pour « Meilleure altitude pour le vent »
     const ktPut = (ac, v) => { try { const m = JSON.parse(localStorage.getItem(KT_KEY) || '{}'); m[ac] = v; localStorage.setItem(KT_KEY, JSON.stringify(m)); } catch (e) {} };
     let route = null;
     const adOf = pt => {
@@ -9189,7 +9498,7 @@ if ('serviceWorker' in navigator) {
   'use strict';
   const APP_VERSION = '2026.10';
   const PILOT_KEY = 'acbt-pilot';
-  const API = '/api/fiches';
+  const API = 'https://prepa-vols-acbt.pages.dev/api/fiches';
   const $id = id => document.getElementById(id);
   const val = id => (($id(id) && $id(id).value) || '').trim();
   const txt = id => (($id(id) && $id(id).textContent) || '').trim();
@@ -9619,14 +9928,17 @@ if ('serviceWorker' in navigator) {
   const boxes = () => document.querySelectorAll('.step-body, #fiche');
   const ALT = '.blk:not(.ldw-blk), .res', SHORT = '.ldw-blk, .live:not(#fuelLive), .sun-band, .sun-note';
   function lay(box){
-    const on = mq.matches, h = [0, 0]; let alt = 0;
+    const on = mq.matches, h = [0, 0]; let alt = 0, fin = -1;
     for (const el of box.children) {
       if (!on) { el.style.gridColumn = el.style.gridRowEnd = ''; continue; }
       const hh = el.offsetHeight;
       if (!hh) continue;
       el.style.gridRowEnd = 'span ' + Math.ceil(hh + GAP);
       let c = -1;
-      if (el.matches(ALT)) c = alt++ % 2;
+      if (el.dataset.col === 'auto') c = h[0] <= h[1] ? 0 : 1;   // dans la colonne la plus courte
+      else if (el.dataset.col) c = +el.dataset.col - 1;
+      else if (el.matches('.btn.big, .valid-msg')) { if (fin < 0) fin = h[0] <= h[1] ? 0 : 1; c = fin; }
+      else if (el.matches(ALT)) c = alt++ % 2;
       else if (el.matches(SHORT)) c = h[0] <= h[1] ? 0 : 1;
       if (c < 0) { el.style.gridColumn = '1 / -1'; h[0] = h[1] = Math.max(h[0], h[1]) + hh + GAP; }
       else { el.style.gridColumn = String(c + 1); h[c] += hh + GAP; }
@@ -9635,8 +9947,10 @@ if ('serviceWorker' in navigator) {
   let todo = new Set(), raf = 0;
   const later = box => { todo.add(box); raf = raf || requestAnimationFrame(() => { raf = 0; const t = todo; todo = new Set(); t.forEach(lay); }); };
   const ro = new ResizeObserver(es => es.forEach(e => e.target.parentElement && later(e.target.parentElement)));
+  const fb = document.querySelector('#stepFuel .step-body'), fl = document.getElementById('fuelLive'), fv = document.getElementById('fuelVerdict'), fvNext = fv && fv.nextSibling;
   function all(){
     document.body.classList.toggle('piles', mq.matches);
+    if (fb && fl && fv) { if (mq.matches) fb.prepend(fl, fv); else { fb.insertBefore(fv, fvNext); fb.insertBefore(fl, fv); } }
     boxes().forEach(b => { for (const el of b.children) ro.observe(el); later(b); });
   }
   mq.addEventListener('change', all);
