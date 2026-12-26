@@ -10,7 +10,14 @@ const { id = 'documents', titre = 'Documents à télécharger' } = Astro.props;
 ---
 <div class:list={['docs-a-telecharger', { nu: !titre }]} id={id} data-api={url('/api/documents-publics')}>
   {titre && <strong>{titre}</strong>}
-  <ul>{DOCS_PUBLICS.map((d) => <li data-cle={d.cle}><a href={url(`/api/documents-publics/${d.cle}`)} target="_blank" rel="noopener"><span>{d.titre}</span><small>{d.descr}</small></a></li>)}</ul>
+  <ul>{DOCS_PUBLICS.map((d) => (
+    <li data-cle={d.cle}><a href={url(`/api/documents-publics/${d.cle}`)} target="_blank" rel="noopener">
+      <span class="ic" aria-hidden="true"><Fragment set:html={'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'} /></span>
+      <span class="t">{d.titre}</span>
+      <small>{d.descr}</small>
+      <span class="bt"><Fragment set:html={'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'} /><b>Télécharger</b></span>
+    </a></li>
+  ))}</ul>
 </div>
 
 <script>
@@ -29,16 +36,33 @@ const { id = 'documents', titre = 'Documents à télécharger' } = Astro.props;
 </script>
 
 <style>
+  /* Version B choisie par Hugo (26/12/2026) : liste sobre, une ligne par document, bouton marine « Télécharger » (rond sur téléphone) */
   .docs-a-telecharger { margin-top: 24px; padding: 18px 20px; border-radius: 14px; background: #fff; color: var(--ink); }
-  .docs-a-telecharger strong { font-family: var(--font-title); font-size: 1.1rem; font-weight: 600; }
-  .docs-a-telecharger ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-  .docs-a-telecharger li[hidden] { display: none; }
-  .docs-a-telecharger a { display: flex; flex-direction: column; gap: 2px; height: 100%; box-sizing: border-box; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--ink); position: relative; }
-  .docs-a-telecharger a::before { content: ''; position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12M7 10l5 5 5-5M5 21h14'/%3E%3C/svg%3E") center / contain no-repeat; }
-  .docs-a-telecharger a:hover { border-color: var(--accent); }
-  .docs-a-telecharger span { font-weight: 650; color: var(--accent); }
-  .docs-a-telecharger small { font-size: .82rem; color: var(--muted); }
-  .docs-a-telecharger[hidden] { display: none; }
+  .docs-a-telecharger > strong { display: block; margin-bottom: 12px; font-family: var(--font-title); font-size: 1.1rem; font-weight: 600; }
   .docs-a-telecharger.nu { padding: 0; background: none; }
-  .docs-a-telecharger.nu ul { margin-top: 0; }
+  .docs-a-telecharger[hidden], .docs-a-telecharger li[hidden] { display: none; }
+  .docs-a-telecharger ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #fff; }
+  .docs-a-telecharger li + li { border-top: 1px solid var(--line); }
+  .docs-a-telecharger a { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 4px 16px; padding: 16px 20px; text-decoration: none; color: var(--ink); }
+  .docs-a-telecharger a:hover { background: #f3f7fb; }
+  .docs-a-telecharger .ic { grid-row: span 2; width: 44px; height: 44px; border-radius: 12px; background: #e8f1fa; display: grid; place-items: center; color: var(--ink); }
+  .docs-a-telecharger .t { font-weight: 700; font-size: 1rem; }
+  .docs-a-telecharger small { grid-column: 2; font-size: .88rem; color: var(--muted); }
+  .docs-a-telecharger .bt { grid-row: 1 / span 2; grid-column: 3; display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; font-weight: 700; font-size: .85rem; padding: 9px 14px; border-radius: 999px; }
+  .docs-a-telecharger .bt b { font: inherit; }
+  .docs-a-telecharger a:hover .bt { background: #0d3a68; }
+  /* PC : 2 colonnes de 2 (Hugo) ; filets entre les cases par l'écart de 1 px sur fond de ligne */
+  @media (min-width: 900px) {
+    .docs-a-telecharger ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+    .docs-a-telecharger li { background: #fff; }
+    .docs-a-telecharger li + li { border-top: 0; }
+    .docs-a-telecharger a { height: 100%; box-sizing: border-box; }
+  }
+  @media (max-width: 600px) {
+    .docs-a-telecharger:not(.nu) { padding: 14px; }
+    .docs-a-telecharger a { grid-template-columns: 1fr auto; padding: 14px 16px; }
+    .docs-a-telecharger .ic, .docs-a-telecharger .bt b { display: none; }
+    .docs-a-telecharger .t, .docs-a-telecharger small { grid-column: 1; }
+    .docs-a-telecharger .bt { grid-column: 2; padding: 11px; }
+  }
 </style>
