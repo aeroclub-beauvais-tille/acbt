@@ -30,4 +30,7 @@ export default defineConfig({
   markdown: { rehypePlugins: [rehypeBase] },
   // Les feuilles de style (quelques Ko) sont écrites dans la page : un aller-retour réseau de moins avant l'affichage.
   build: { inlineStylesheets: 'always' },
+  // Scripts écrits pour les anciens iPad/iPhone aussi (Safari 12, iOS 12) : sinon une seule syntaxe récente
+  // (?. ?? ||= …) suffit à bloquer toute la page, la connexion restait figée sur les iPad pas à jour.
+  vite: { build: { target: ['es2018', 'safari12'] }, esbuild: { target: ['es2018', 'safari12'] } },
 });
