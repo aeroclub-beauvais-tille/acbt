@@ -898,7 +898,7 @@ export function flotte() {
     // Ordre du club, mais les avions indisponibles en bas, par fin de maintenance (la plus lointaine en dernier)
     const avions = [...d.avions].sort((x, y) => (x.indispo ? 1 : 0) - (y.indispo ? 1 : 0) || (x.indispo && y.indispo ? x.indispo.fin.localeCompare(y.indispo.fin) : 0));
     liste.innerHTML = avions.map((a) => {
-      const etat = a.indispo ? ['bad', 'Maintenance'] : a.enCours ? ['info', 'Réservé'] : ['ok', 'Disponible'];
+      const etat = a.indispo ? ['bad', 'Maintenance'] : a.enCours ? ['info', `Réservé jusqu’à ${lireAg(a.enCours.fin).h}`] : ['ok', 'Disponible'];
       const pot = a.potentiel;
       const niv = pot == null ? '' : pot < 120 ? 'bad' : pot <= 300 ? 'warn' : 'ok';
       const part = pot == null ? 0 : pot <= 0 ? 1 : Math.min(1, pot / (50 * 60));
@@ -938,10 +938,9 @@ export function flotte() {
         const m = a.dernierVol.match(/^(\d\d)\/(\d\d)\/(\d{4})\s+(\d\d:\d\d)/);
         lignes.push(ligne('Dernier vol', '', m ? m[4] : a.dernierVol, m ? jourPasse(m[3] + m[2] + m[1]) : '', '', 'dernier'));
       } else lignes.push(ligne('Dernier vol', '', '—', '', '', 'dernier'));
-      // Réservé en ce moment : bandeau marine en haut de la carte (choix A d'Hugo)
+      // Réservé en ce moment : pastille marine « Réservé jusqu’à … » dans l’en-tête (choix A d’Hugo, 28/12)
       const resa = !hs && a.enCours;
-      const ruban = resa ? `<div class="fl-ruban"><b><i></i>Réservé en ce moment</b><span>jusqu’à ${lireAg(a.enCours!.fin).h}</span></div>` : '';
-      return `<article class="fl-carte${a.indispo ? ' fl-hs' : ''}${resa ? ' fl-res' : ''}" data-q="${esc(a.immat.toLowerCase())}">${ruban}
+      return `<article class="fl-carte${a.indispo ? ' fl-hs' : ''}${resa ? ' fl-res' : ''}" data-q="${esc(a.immat.toLowerCase())}">
         <div class="fl-tete"><span class="fl-l"><b class="fl-im">${esc(a.immat)}</b>${modeles[a.immat] ? `<small>${esc(modeles[a.immat])}</small>` : ''}</span><span class="fl-etat fl-${etat[0]}"><i></i>${etat[1]}</span></div>
         <div class="fl-haut">
           <div class="fl-cadran fl-${niv}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/><circle class="fl-arc" cx="20" cy="20" r="17" stroke-dasharray="${(part * 106.8).toFixed(1)} 107"/></svg><div><b>${pot == null ? '—' : hhmm(pot)}</b><small>${pot != null && pot <= 0 ? 'visite dépassée' : 'avant visite'}</small></div></div>

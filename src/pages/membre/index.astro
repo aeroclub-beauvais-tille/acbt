@@ -1175,13 +1175,6 @@ const outilsAdmin = [
   .fl-liste { display: grid; gap: 12px; }
   @media (min-width: 640px) { .fl-liste { grid-template-columns: 1fr 1fr; } }
   :global(.fl-carte) { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-  /* Avion réservé en ce moment : contour et bandeau marine */
-  :global(.fl-carte.fl-res) { border: 2px solid var(--navy); padding-top: 0; overflow: hidden; }
-  :global(.fl-ruban) { margin: 0 -16px 12px; background: var(--navy); color: #fff; padding: 9px 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; white-space: nowrap; }
-  :global(.fl-ruban b) { display: inline-flex; align-items: center; gap: 7px; font-size: .74rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
-  :global(.fl-ruban b i) { width: 8px; height: 8px; border-radius: 50%; background: #fff; }
-  :global(.fl-ruban span) { font-family: var(--mono); font-size: .85rem; font-weight: 700; }
-  :global(.fl-carte.fl-res .fl-etat) { display: none; }
   :global(.fl-tete) { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   :global(.fl-im) { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; }
   :global(.fl-tete small) { color: var(--muted); font-size: .78rem; font-weight: 600; margin-left: 8px; }
@@ -1189,7 +1182,10 @@ const outilsAdmin = [
   :global(.fl-etat i) { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   :global(.fl-etat.fl-ok) { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-line); }
   :global(.fl-etat.fl-bad) { color: var(--bad); background: var(--bad-bg); border-color: var(--bad-line); }
-  :global(.fl-etat.fl-info) { color: var(--accent-text, var(--accent)); background: var(--accent-soft); border-color: var(--accent-line, var(--line)); }
+  /* Réservé en ce moment : pastille marine « Réservé jusqu'à 16:00 » (choix A d'Hugo, 28/12), bleu ciel la nuit */
+  :global(.fl-etat.fl-info) { color: #fff; background: var(--navy); border-color: var(--navy); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) :global(.fl-etat.fl-info) { color: #071426; background: #00A8EF; border-color: #00A8EF; } }
+  :global(:root[data-theme="dark"]) :global(.fl-etat.fl-info) { color: #071426; background: #00A8EF; border-color: #00A8EF; }
   /* Carte B1 : cadran du potentiel + lignes ; chaque texte sur une seule ligne */
   :global(.fl-l) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   :global(.fl-tete > .fl-l) { flex: 1; }
