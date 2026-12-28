@@ -1045,9 +1045,13 @@ const outilsAdmin = [
      la carte est dans une demi-colonne, les pastilles débordaient sur les heures (capture d'Hugo, 28/12) */
   .carte-ciel { container-type: inline-size; }
   @container (max-width: 469px) {
-    /* Carte étroite (téléphone, tablette en portrait) : la pastille sous l'heure, jamais par-dessus */
-    .carte-ciel :global(.cl-ev) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 5px; }
-    .carte-ciel :global(.cl-pill) { grid-column: 2; justify-self: start; margin-left: 0; }
+    /* Carte étroite (téléphone, tablette en portrait) : liste, lever puis coucher l'un sous l'autre,
+       pastille alignée à droite (version A choisie par Hugo, 28/12) */
+    .carte-ciel :global(.cl-jour) { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .carte-ciel :global(.cl-j) { margin-bottom: 2px; }
+    .carte-ciel :global(.cl-ev) { gap: 8px; padding: 4px 0; }
+    .carte-ciel :global(.cl-pill) { margin-left: auto; min-width: 84px; text-align: center; }
+    .carte-ciel :global(.cl-mag) { padding-left: 26px; padding-bottom: 4px; }
   }
   @container (min-width: 470px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
   .carte-vent { border: 0; padding: 0; background: none; }
