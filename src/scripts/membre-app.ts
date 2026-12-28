@@ -852,56 +852,11 @@ const hhmm = (min: number) => { const n = min < 0; const a = Math.abs(min); retu
 // « AAAAMMJJHHmm » (heure de Paris) → objet simple
 const lireAg = (s: string) => ({ j: s.slice(0, 8), h: `${s.slice(8, 10)}:${s.slice(10, 12)}`, date: new Date(Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8), 12)) });
 const jourParis = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).replace(/-/g, '');
-function quand(s: string) {
-  const r = lireAg(s);
-  const auj = jourParis(new Date());
-  const dem = jourParis(new Date(Date.now() + 86400000));
-  if (r.j === auj) return r.h;
-  if (r.j === dem) return `demain · ${r.h}`;
-  const jour = r.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'UTC' });
-  return `${jour} · ${r.h}`;
-}
 const vol = (r: Resa) => (r.duree ? ` (${Math.floor(r.duree / 60)} h ${String(r.duree % 60).padStart(2, '0')} de vol)` : '');
 const duree = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`);
 // « AAAAMMJJHHmm » → [jour AAAAMMJJ, minutes depuis minuit]
 const jm = (s: string): [string, number] => [s.slice(0, 8), +s.slice(8, 10) * 60 + +s.slice(10, 12)];
-const minutesParis = (d: Date) => { const [h, m] = heureLocale(d).split(':').map(Number); return h * 60 + m; };
 
-/**
- * Prochain créneau libre d'au moins 30 min, dans le jour aéronautique (lever − 30 min → coucher + 30 min),
- * aujourd'hui ou dans les 6 jours suivants. Renvoie [jour, début, fin] en minutes (heure de Paris).
- */
-function dispo(occupe: { debut: string; fin: string }[]): [string, number, number] | null {
-  const maint = new Date();
-  const [aujJ, aujM] = [jourParis(maint), minutesParis(maint)];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(maint.getTime() + i * 86400000);
-    const e = ephemeride(d);
-    if (!e) continue;
-    const j = jourParis(d);
-    let debut = Math.max(minutesParis(e.jourAero), j === aujJ ? aujM : 0);
-    const fin = minutesParis(e.nuitAero);
-    // Créneaux occupés ce jour-là, ramenés en minutes
-    const pris = occupe.map((o) => {
-      const [dj, dm] = jm(o.debut); const [fj, fm] = jm(o.fin);
-      if (fj < j || dj > j) return null;
-      return [dj < j ? 0 : dm, fj > j ? 1440 : fm] as [number, number];
-    }).filter(Boolean).sort((x, y) => x![0] - y![0]) as [number, number][];
-    for (const [pd, pf] of pris) {
-      if (pd - debut >= 30 && debut < fin) return [j, debut, Math.min(pd, fin)];
-      debut = Math.max(debut, pf);
-    }
-    if (fin - debut >= 30) return [j, debut, fin];
-  }
-  return null;
-}
-const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-function texteDispo(x: [string, number, number] | null) {
-  if (!x) return 'Aucune dans les 7 jours';
-  const [j, d, f] = x;
-  const jour = quand(`${j}${hm(d).replace(':', '')}`).replace(/ · \d\d:\d\d$|^\d\d:\d\d$/, '');
-  return `${jour ? jour + ' · ' : ''}${hm(d)} → ${hm(f)} (${duree(f - d)})`;
-}
 function texteDernier(a: AvionFlotte) {
   if (a.dernier) {
     const d = lireAg(a.dernier.debut), f = lireAg(a.dernier.fin);
@@ -973,18 +928,6 @@ export function flotte() {
         const p = a.prochaine;
         lignes.push(ligne('Réservation suivante', qui(p) || jourTxt(p.debut.slice(0, 8)), `${lireAg(p.debut).h} → ${lireAg(p.fin).h}`, jourTxt(p.debut.slice(0, 8)), '', 'resa'));
       }
-      const x = dispo(a.occupe ?? []);
-      // Créneau qui va jusqu'à la nuit aéro : « Dès 15:00 » ; tout le jour aéro : « Toute la journée »
-      const eph = x ? ephemeride(new Date(Date.UTC(+x[0].slice(0, 4), +x[0].slice(4, 6) - 1, +x[0].slice(6, 8), 12))) : null;
-      const finJour = !!(x && eph && x[2] >= minutesParis(eph.nuitAero));
-      const toutJour = finJour && !!eph && x![1] <= minutesParis(eph.jourAero);
-      // Après la nuit aéro, l'avion peut rester libre (vol de nuit) : on regarde la réservation suivante du même jour
-      const apres = !x ? null : (a.occupe ?? []).map((o) => jm(o.debut)).filter(([dj, dm]) => dj === x[0] && dm >= x[2]).sort((p, q) => p[1] - q[1])[0] ?? null;
-      const suite = apres ? `libre jusqu’à ${hm(apres[1])}` : 'aucune réservation ensuite';
-      // Libre dès maintenant (créneau d'aujourd'hui qui commence à l'heure actuelle) : « Dès maintenant » ou « Maintenant → 11:00 »
-      const tout_de_suite = !!x && x[0] === jourParis(new Date()) && x[1] <= minutesParis(new Date()) + 1 && !toutJour;
-      const creneau: [string, string] = !x ? ['', ''] : toutJour ? ['Toute la journée', apres ? suite : 'aucune réservation'] : finJour ? [tout_de_suite ? 'Dès maintenant' : `Dès ${hm(x[1])}`, suite] : [`${tout_de_suite ? 'Maintenant' : hm(x[1])} → ${hm(x[2])}`, duree(x[2] - x[1])];
-      if (!hs) lignes.push(x ? ligne('Prochaine dispo.', jourTxt(x[0]), creneau[0], creneau[1], 'fl-vert', 'dispo') : ligne('Prochaine dispo.', 'dans les 7 jours', 'Aucune', '', 'fl-vert', 'dispo'));
       if (a.dernier) {
         const dd = lireAg(a.dernier.debut), ff = lireAg(a.dernier.fin);
         const [dj, dm] = jm(a.dernier.debut); const [fj, fm] = jm(a.dernier.fin);
