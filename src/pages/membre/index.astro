@@ -1041,7 +1041,15 @@ const outilsAdmin = [
   .carte-ciel :global(.cl-m-d i) { background: #d08a00; }
   @media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .carte-ciel :global(.cl-3) { --q: #3b5aa0; } }
   :global(:root[data-theme="dark"]) .carte-ciel :global(.cl-3) { --q: #3b5aa0; }
-  @media (min-width: 600px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
+  /* Le jour à gauche sur la même ligne seulement si la CARTE est assez large (et pas l'écran) : en tablette portrait
+     la carte est dans une demi-colonne, les pastilles débordaient sur les heures (capture d'Hugo, 28/12) */
+  .carte-ciel { container-type: inline-size; }
+  @container (max-width: 469px) {
+    /* Carte étroite (téléphone, tablette en portrait) : la pastille sous l'heure, jamais par-dessus */
+    .carte-ciel :global(.cl-ev) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 5px; }
+    .carte-ciel :global(.cl-pill) { grid-column: 2; justify-self: start; margin-left: 0; }
+  }
+  @container (min-width: 470px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
   .carte-vent { border: 0; padding: 0; background: none; }
   /* METAR voisins : chaque terrain dans une carte identique à celle du METAR LFOB (même bord, même retrait, même police) */
   /* METAR voisins : un seul encadré, comme sur le tableau de bord TV (une ligne grisée par terrain, bord coloré selon la catégorie) */
