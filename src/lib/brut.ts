@@ -7,8 +7,18 @@ import { categorie, vfrSpecial, pastilleVfrSpecial, RAPPEL_VFR_SPECIAL, type Voi
 const esc = (s: string) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const MOTS = /^(TEMPO|BECMG|NOSIG|INTER|PROB\d{2}|FM\d{6})$/;
 
-// Une ligne par groupe d'évolution ; « PROB30 TEMPO » reste sur la même ligne
-export const lignes = (raw: string) => raw.trim().split(/(?<!PROB\d{2})\s+(?=(?:TEMPO|BECMG|INTER|FM\d{6}|PROB\d{2})\b)/);
+// Une ligne par groupe d'évolution ; « PROB30 TEMPO » reste sur la même ligne.
+// Sans « lookbehind » (?<!…) dans l'expression : les iPad/iPhone avant iOS 16.4 refusent toute la page à cause de lui.
+const DEBUT = /^(?:TEMPO|BECMG|INTER|FM\d{6}|PROB\d{2})\b/;
+export const lignes = (raw: string) => {
+  const out: string[] = [];
+  for (const m of raw.trim().split(/\s+/)) {
+    const prec = out[out.length - 1];
+    if (prec !== undefined && (!DEBUT.test(m) || /(?:^|\s)PROB\d{2}$/.test(prec))) out[out.length - 1] = prec + ' ' + m;
+    else out.push(m);
+  }
+  return out;
+};
 
 // VFR spécial d'une ligne (on retire le mot d'évolution pour lire visibilité et plafond)
 const vfrLigne = (l: string) => vfrSpecial(l.replace(/^(PROB\d{2}\s+)?(TEMPO|BECMG|INTER)\s+/, '').replace(/^PROB\d{2}\s+/, ''));

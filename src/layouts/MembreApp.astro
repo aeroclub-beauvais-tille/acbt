@@ -17,6 +17,7 @@ const policesFaces = `@font-face{font-family:'Manrope';font-style:normal;font-we
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline src={url('/compat-anciens.js')}></script>
     <script is:inline>
       /* Applique le thème choisi avant l'affichage pour éviter un clignotement */
       try { var t = localStorage.getItem('acbt-theme'); if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
