@@ -80,27 +80,35 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
   // Composantes pour chaque sens de piste. Piste préférentielle sur CHAQUE piste = le sens qui a le vent de face ;
   // par vent plein travers (à moins de 10° de la perpendiculaire) ou sans composante de face, les deux sens sont mis en avant
   const comp = (cap: number, v: number) => { const a = ((dir! - cap) * Math.PI) / 180; return { face: Math.round(v * Math.cos(a)), trav: Math.round(v * Math.sin(a)) }; };
+  // Pistes mises en avant (Hugo, 30/12) : le sens qui a le plus de vent de face, toutes pistes confondues, est la
+  // piste conseillée (case pleine, .top) ; l'autre piste n'est verte (.co) que si elle a vraiment du vent de face
+  // (vent à plus de 10° de sa perpendiculaire) ; par vent plein travers, ses deux sens restent neutres.
   const conseilles = new Set<string>();
+  let top: string | null = null;
   if (dir != null && f) {
+    let meilleur = 0;
+    for (const p of PISTES) for (const [n, cap] of [p.a, p.b]) {
+      const face = f * Math.cos(((dir - cap) * Math.PI) / 180);
+      if (Math.round(face) >= 1 && face > meilleur) { meilleur = face; top = n; }
+    }
     for (const p of PISTES) {
       const cosA = Math.cos(((dir - p.a[1]) * Math.PI) / 180);
-      // Vent dans l'axe à 10° près et au moins 1 kt de face : un seul QFU conseillé.
-      // Sinon (vent de travers pur, ou composante de face nulle) : les deux QFU de la piste se valent
       if (Math.abs(cosA) >= Math.sin((10 * Math.PI) / 180) && Math.round(Math.abs(f * cosA)) >= 1) conseilles.add(cosA > 0 ? p.a[0] : p.b[0]);
-      else { conseilles.add(p.a[0]); conseilles.add(p.b[0]); }
     }
   }
   const qfus = PISTES.flatMap((p) => [p.a, p.b]).map(([n, cap]) => {
     if (dir == null || f == null) return `<div class="qfu"><span class="n">${n}<i>${p3(cap)}°</i></span><div><b>${f === 0 ? 'Vent calme' : 'Vent variable'}</b><small>pas de composante</small></div></div>`;
     const c = comp(cap, f), cg = g ? comp(cap, g) : null;
-    const t1 = c.face >= 0 ? `${c.face} kt de face` : `${-c.face} kt arrière`;
+    // Rafales : la valeur utile de CHAQUE composante (face/arrière et travers), à côté d'elle, seulement si elle est plus forte
+    const raf = (v: number, vg: number | undefined) => (vg != null && Math.abs(vg) - Math.abs(v) >= 3 ? ` <em class="qraf">rafales ${Math.abs(vg)} kt</em>` : '');
+    const t1 = (c.face >= 0 ? `${c.face} kt de face` : `${-c.face} kt arrière`) + raf(c.face, cg?.face);
     const cote = (v: number) => (v > 0 ? ' droite' : v < 0 ? ' gauche' : '');
     const tMax = Math.max(Math.abs(c.trav), cg ? Math.abs(cg.trav) : 0);
     const trop = tMax >= TRAVERS_MAX;
-    // Petit panneau « attention » quand le travers (rafales comprises) atteint la limite du DR400
     const att = trop ? `<svg class="att" viewBox="0 0 24 24" aria-label="Vent de travers ≥ ${TRAVERS_MAX} kt (limite DR400)"><path d="M12 2.5 1.5 21h21z" fill="currentColor"/><path d="M12 9.5v5.2M12 17.6v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>` : '';
-    const t2 = `${att}${Math.abs(c.trav)} kt travers${cote(c.trav)}` + (cg ? `<br>rafales ${Math.abs(cg.trav)} kt travers` : '');
-    return `<div class="qfu${conseilles.has(n) ? ' co' : c.face < 0 ? ' arr' : ''}"><span class="n">${n}<i>${p3(cap)}°</i></span><div><b>${t1}</b><small>${t2}</small></div></div>`;
+    const t2 = `${att}${Math.abs(c.trav)} kt travers${cote(c.trav)}${raf(c.trav, cg?.trav)}`;
+    const cl = n === top ? ' top co' : conseilles.has(n) ? ' co' : c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : '';
+    return `<div class="qfu${cl}"><span class="n">${n}<i>${p3(cap)}°</i></span><div><b>${t1}</b><small>${t2}</small></div></div>`;
   }).join('');
   return { svg: s, gauche, droite, sous, qfus };
 }
