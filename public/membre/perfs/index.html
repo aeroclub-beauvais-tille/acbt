@@ -1896,7 +1896,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
               <div class="xm-pm"><button type="button" data-x="fuelStartup" data-d="-5" aria-label="Mise en route moins 5 minutes">−</button><button type="button" data-x="fuelStartup" data-d="5" aria-label="Mise en route plus 5 minutes">+</button></div></div>
             <div class="xm-cell"><span class="k">Dégagement</span><label class="xm-v"><input id="fuelAlt" class="xm-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="20" oninput="computeFuel()" aria-label="Dégagement en minutes"/><small>min</small></label>
               <div class="xm-pm"><button type="button" data-x="fuelAlt" data-d="-5" aria-label="Dégagement moins 5 minutes">−</button><button type="button" data-x="fuelAlt" data-d="5" aria-label="Dégagement plus 5 minutes">+</button></div></div>
-            <div class="xm-cell"><span class="k">Extra fuel</span><label class="xm-v"><input id="fuelExtra" class="xm-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="0" oninput="computeFuel()" aria-label="Extra fuel en minutes"/><small>min</small></label>
+            <div class="xm-cell"><span class="k">Extra fuel</span><label class="xm-v"><input id="fuelExtra" class="xm-in" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="0" value="15" oninput="computeFuel()" aria-label="Extra fuel en minutes"/><small>min</small></label>
               <div class="xm-pm"><button type="button" data-x="fuelExtra" data-d="-5" aria-label="Extra fuel moins 5 minutes">−</button><button type="button" data-x="fuelExtra" data-d="5" aria-label="Extra fuel plus 5 minutes">+</button></div></div>
             </div>
             <input id="fuelReserve" type="hidden" value="45"/>
@@ -2324,7 +2324,7 @@ function fuelCompute() {
   const tag = c => c ? (c.txt + (c.dayShift > 0 ? ' (J+' + c.dayShift + ')' : '')) : '—:—';
   const engineStop = (dep && conso > 0) ? tag(clockAdd(dep, enduranceMin)) : '—:—';
   const maxLdg = (dep && conso > 0) ? tag(clockAdd(dep, Math.max(0, maxLdgMin))) : '—:—';
-  return { conso, usable, reserve, phases, totMin, totL, remaining,
+  return { conso, usable, reserve, clubRes, phases, totMin, totL, remaining,
            ok:(conso > 0 && totL > 0 && remaining >= 0), dep, engineStop, maxLdg };
 }
 
@@ -2347,7 +2347,7 @@ function fuelPvHtml() {
       </div>
       ${rows}
       <div class="pv-row" style="border-top:1.5pt solid #1e3a5f;font-weight:800"><span>Carburant mini requis</span><span class="pv-row-val">${fmtHM(f.totMin)} · ${f.totL.toFixed(1)} L</span></div>
-      <div class="pv-row"><span>Atterrissage max (réserve ${Math.round(f.reserve)} min) — heure locale</span><span class="pv-row-val">${f.maxLdg}</span></div>
+      <div class="pv-row"><span>Atterrissage max (réserve ${Math.round(f.reserve)} min${f.clubRes > 0 ? ' + ' + Math.round(f.clubRes) + ' min club' : ''}) — heure locale</span><span class="pv-row-val">${f.maxLdg}</span></div>
       <div class="pv-row"><span>Arrêt moteur (panne sèche) — heure locale</span><span class="pv-row-val">${f.engineStop}</span></div>
       <div class="pv-row"><span>Emport utilisable · consommation</span><span class="pv-row-val">${f.usable} L · ${f.conso} L/h</span></div>
     </div>`;
@@ -2433,7 +2433,7 @@ function computeFuel() {
   // ── Horaires limites (réservoir plein utile) ──
   const dep = document.getElementById('fuelDepTime').value;
   const enduranceMin = conso > 0 ? usable / conso * 60 : 0;   // panne sèche
-  const maxLdgMin    = enduranceMin - reserve;                // réserve conservée
+  const maxLdgMin    = enduranceMin - reserve - clubRes;      // réserves conservées (réglementaire + club)
   const elStop = document.getElementById('fuelEngineStop');
   const elLdg  = document.getElementById('fuelMaxLdg');
   const elStopSub = document.getElementById('fuelEngineStopSub');
@@ -2441,7 +2441,7 @@ function computeFuel() {
   const note = document.getElementById('fuelClockNote');
 
   elStopSub.textContent = 'après ' + fmtHM(enduranceMin);
-  elLdgSub.textContent  = 'réserve ' + Math.round(reserve) + ' min · après ' + fmtHM(Math.max(0, maxLdgMin));
+  elLdgSub.textContent  = 'réserve ' + Math.round(reserve + clubRes) + ' min · après ' + fmtHM(Math.max(0, maxLdgMin));
 
   if (!dep) {
     elStop.textContent = '—:—';
@@ -2629,7 +2629,7 @@ function clearSectionFromBadge(side) {
     if (resEl) resEl.value = '30';
     const suEl = document.getElementById('fuelStartup'); if (suEl) suEl.value = '20';
     const alEl = document.getElementById('fuelAlt'); if (alEl) alEl.value = '20';
-    const exEl = document.getElementById('fuelExtra'); if (exEl) exEl.value = '0';
+    const exEl = document.getElementById('fuelExtra'); if (exEl) exEl.value = '15';
     const rt = document.getElementById('fuelRoundtrip');
     if (rt) { rt.checked = false; if (typeof fuelToggleRoundtrip === 'function') fuelToggleRoundtrip(); }
     const fSel = document.getElementById('fuelAircraftSel');
@@ -5437,7 +5437,8 @@ function sunsetUtc(lat, lon, date = new Date()) {
   // Heure coucher UTC
   const sunsetUTCdec = 12 + H / 15 - lon / 15 - eqt / 15;
   const h = Math.floor(sunsetUTCdec) % 24;
-  const m = Math.round((sunsetUTCdec - Math.floor(sunsetUTCdec)) * 60);
+  // Minute inférieure : heure la plus restrictive, comme l'espace membre et la TV (Hugo, 30/12/2026)
+  const m = Math.floor((sunsetUTCdec - Math.floor(sunsetUTCdec)) * 60);
   const pad = n => String(n).padStart(2,'0');
   return { h, m, str: pad(h) + ':' + pad(m) };
 }
@@ -5472,6 +5473,7 @@ async function updateSunset(side) {
     const d = await r.json();
     if (d.status !== 'OK' || !d.results || !d.results.sunset) throw new Error('no data');
     const set = new Date(d.results.sunset);          // ISO 8601 UTC → heure locale via getHours()
+    // getMinutes() garde la minute inférieure (secondes ignorées) : heure la plus restrictive, comme l'espace membre
     const night = new Date(set.getTime() + 30 * 60000);
     elCS.textContent = p(set.getHours()) + ':' + p(set.getMinutes());
     elN.textContent  = p(night.getHours()) + ':' + p(night.getMinutes());
