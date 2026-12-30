@@ -1698,6 +1698,17 @@ const outilsAdmin = [
   #accueil .carte-lfob .lfob-h .id { color: #fff; } #accueil .carte-lfob .lfob-h .nm { color: #cfe3f5; }
   #accueil .bloc-vent { background: var(--navy); color: #fff; padding-bottom: 14px; }
   #accueil .bloc-vent > .bt { border-bottom-color: rgba(0, 168, 239, .9); }
+  /* « Trop de bleu » (Hugo, 30/12, version 1b) : tous les en-têtes en blanc, titre marine et filet bleu ciel ;
+     seul le corps de « Vent et pistes » reste marine. */
+  #accueil { --bt-c: var(--navy); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #accueil { --bt-c: var(--ink); } }
+  :root[data-theme="dark"] #accueil { --bt-c: var(--ink); }
+  #accueil .bloc-vent > .bt, #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h {
+    background: var(--surface); color: var(--bt-c); border-bottom: 2px solid #00A8EF; padding-bottom: 8px; }
+  #accueil .bloc-vent > .bt { margin-bottom: 0 !important; }
+  #accueil .bloc-vent #vent { padding-top: 12px; }
+  #accueil .bloc-vent > .bt .bt-nb, #accueil .bloc-voisins > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb a, #accueil .bloc-ciel .ciel-i { color: var(--muted); }
+  #accueil .carte-lfob .lfob-h .id { color: var(--bt-c); } #accueil .carte-lfob .lfob-h .nm { color: var(--muted); }
   #vent { --ink: #fff; --muted: #9db6cf; --panel: var(--navy); --ink2: #cfe3f5; }
   #vent .vd .t { color: #fff; } #vent .vd .t .sep { background: #9db6cf; }
   #vent .vd .vraf, #vent .qraf, #vent .qfu.arr b, #vent .att { color: #ffc24a; }
