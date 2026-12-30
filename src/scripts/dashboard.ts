@@ -692,7 +692,7 @@ function tafBloc() {
   const j0 = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate());
   const jr = (d: Date) => { const k = Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - j0) / 86400000); return k === 0 ? 'Auj.' : k === 1 ? 'Dem.' : k === -1 ? 'Hier' : jmUtc(d); };
   const lbl = (d: Date) => `${jr(d)} ${p2(d.getUTCHours())}h${d.getUTCMinutes() ? p2(d.getUTCMinutes()) : ''}`;
-  const TYPES: Record<string, string> = { FROM: 'À partir de (FM)', BECMG: 'Évolution (BECMG)', TEMPO: 'Temporaire (TEMPO)', INTER: 'Intermittent (INTER)', PROB: 'Probabilité' };
+  const TYPES: Record<string, string> = { FROM: 'Nouvelle période', BECMG: 'Évolution', TEMPO: 'Temporaire', INTER: 'Intermittent', PROB: 'Probabilité' };
   const h = utc(t.heure);
   // Heures écrites dans le message (« 2309/2312 ») : AVWX décale celles des BECMG (fin de transition → changement suivant)
   const jjhh = (j: number, hh: number) => {
