@@ -499,9 +499,11 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .qfu.co { border-color: var(--ok); background: var(--okbg); } .qfu.co .n, .qfu.co b { color: var(--ok); }
   .qfu.arr b { color: var(--warn); }
   /* Piste conseillée (le plus de vent de face) en case pleine, rafales de chaque composante (Hugo, 30/12) */
-  .qfu.top { background: var(--ok); border-color: var(--ok); } .qfu.top .n, .qfu.top b, .qfu.top small, .qfu.top .n i { color: #fff; }
+  .qfu .n { text-align: center; border-radius: 9px; padding: 5px 0; border: 2px solid transparent; }
+  .qfu.co { border-color: transparent; background: var(--panel2); } .qfu.co b { color: inherit; }
+  .qfu.co .n { background: var(--okbg); border-color: var(--ok); color: var(--ok); }
+  .qfu.top .n { background: var(--ok); border-color: var(--ok); color: #fff; } .qfu.top .n i { color: #fff; }
   .qfu .qraf { font-style: normal; font-weight: 700; font-size: .86em; color: var(--warn); margin-left: 4px; }
-  .qfu.top .qraf { color: #fff; }
   .qfu .att { width: 17px; height: 17px; color: var(--warn); vertical-align: -3px; margin-right: 5px; }
   .per { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 12px 14px; border-radius: 0 12px 12px 0; border: 1px solid transparent; margin-top: 8px; border-left: 3px solid var(--line); }
   .per.on { border-color: var(--ok); background: var(--okbg); border-left-width: 3px; }
