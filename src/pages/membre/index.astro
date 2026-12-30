@@ -1744,6 +1744,13 @@ const outilsAdmin = [
   }
   /* Cap de la piste centré sous le QFU : le ° ne compte pas dans le centrage */
   #vent .qfu .n .dg { display: inline-block; width: 0; }
+  /* Rafales en colonne à droite de chaque case, alignées d'une ligne et d'une case à l'autre (Hugo, 30/12) :
+     téléphone et iPad mini, les cases passent sur une seule colonne pour avoir la place. */
+  #vent .qfu .ql { display: grid; grid-template-columns: minmax(0, 1fr) 7.6em; column-gap: 10px; align-items: baseline; font-size: 12.5px; }
+  #vent .qfu .ql .qraf { display: block; margin: 0; font-size: 1em; white-space: nowrap; }
+  #vent .qfu .ql b, #vent .qfu .ql small { min-width: 0; }
+  @media (max-width: 759px) { #vent .qfus { grid-template-columns: 1fr; } #vent .qfu:nth-child(3) { margin-top: 6px; } }
+  @media (min-width: 600px) and (max-width: 759px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: 14px; } }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
     #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
   }
