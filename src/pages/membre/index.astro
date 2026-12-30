@@ -1710,6 +1710,8 @@ const outilsAdmin = [
   #accueil .bloc-vent > .bt, #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h {
     background: var(--surface); color: var(--bt-c); border-bottom: 2px solid #00A8EF; padding-bottom: 8px; }
   #accueil .bloc-vent > .bt { margin-bottom: 0 !important; }
+  /* Filet bleu ciel seulement sous « Vent et pistes » ; ailleurs un fin trait gris (Hugo : « il choque un peu ») */
+  #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
   #accueil .bloc-vent #vent { padding-top: 12px; }
   #accueil .bloc-vent > .bt .bt-nb, #accueil .bloc-voisins > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb a, #accueil .bloc-ciel .ciel-i { color: var(--muted); }
   #accueil .carte-lfob .lfob-h .id { color: var(--bt-c); } #accueil .carte-lfob .lfob-h .nm { color: var(--muted); }
@@ -1746,12 +1748,14 @@ const outilsAdmin = [
   #vent .qfu .n .dg { display: inline-block; width: 0; }
   /* Rafales en colonne à droite de chaque case, alignées d'une ligne et d'une case à l'autre (Hugo, 30/12) :
      téléphone et iPad mini, les cases passent sur une seule colonne pour avoir la place. */
-  #vent .qfu .ql { display: grid; grid-template-columns: minmax(0, 1fr) 7.6em; column-gap: 10px; align-items: baseline; font-size: 12.5px; }
-  #vent .qfu .ql .qraf { display: block; margin: 0; font-size: 1em; white-space: nowrap; }
+  #vent .qfu .ql { display: grid; grid-template-columns: minmax(0, 1fr) 9.6em; column-gap: 10px; align-items: baseline; font-size: .64rem; }
+  #vent .qfu .ql .qraf { display: block; margin: 0; font-size: 1em; white-space: nowrap; color: #cfe0f0; } /* version A d'Hugo : rafales en gris clair, orange = vent arrière seulement */
+  #vent .qfu .ql b + .qraf { font-size: 1.25em; } /* chaque rafale à la taille de sa ligne : 1re ligne comme le vent de face, 2e comme le travers (Hugo) */
   #vent .qfu .ql b, #vent .qfu .ql small { min-width: 0; }
-  @media (max-width: 759px) { #vent .qfus { grid-template-columns: 1fr; } #vent .qfu:nth-child(3) { margin-top: 6px; } }
-  @media (min-width: 600px) and (max-width: 759px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: 14px; } }
+  #vent .qfus { grid-template-columns: 1fr; } #vent .qfu:nth-child(3) { margin-top: 6px; }
+  @media (min-width: 600px) and (max-width: 759px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: .78rem; } }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+    #vent .qfu .ql { font-size: 14.5px; } #vent .qfu .ql b + .qraf { font-size: 1.31em; }
     #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
   }
 </style>
