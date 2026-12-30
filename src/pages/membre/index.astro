@@ -1091,9 +1091,9 @@ const outilsAdmin = [
     .carte-vent :global(.vd > .t) { grid-row: 1; } .carte-vent :global(.vd > .vraf) { grid-row: 2; }
     .carte-vent :global(.vd > .vsous) { grid-row: 3; } .carte-vent :global(.vd > .vtemp) { grid-row: 4; font-size: .8rem; white-space: nowrap; }
     .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 210px; margin-top: 2px; }
-    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 1 / 6; grid-template-columns: 1fr; gap: 7px; margin-top: 0; }
-    .carte-vent :global(.qfu) { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 8px 14px 8px 8px; }
-    .carte-vent :global(.qfu:nth-child(3)) { margin-top: 10px; }
+    /* 4 cases en 2 colonnes (12 | 30, puis 04 | 22, comme la TV ; Hugo 30/12), rafales à la ligne */
+    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 1 / 6; align-self: center; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
+    .carte-vent :global(.qfu) { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 9px 10px 9px 8px; }
     .carte-vent :global(.qfu .n) { font-size: 1.3rem; } .carte-vent :global(.qfu .n i) { font-size: .66rem; }
     .carte-vent :global(.qfu b) { font-size: .98rem; } .carte-vent :global(.qfu small) { font-size: .78rem; }
     .carte-vent :global(.qfu .att) { width: 15px; height: 15px; }
@@ -1711,7 +1711,9 @@ const outilsAdmin = [
   #vent .qfu.qtop .n i { color: #fff; }
   #vent .qraf { font-style: normal; font-weight: 700; font-size: .86em; margin-left: 4px; white-space: nowrap; }
   #vent .qfu small .qraf { font-size: 1em; }
-  @media (max-width: 599px) { #vent .qraf { display: block; margin-left: 0; } }
+  @media (max-width: 759px) { #vent .qraf { display: block; margin-left: 0; } }
+  /* Cap de la piste centré sous le QFU : le ° ne compte pas dans le centrage */
+  #vent .qfu .n .dg { display: inline-block; width: 0; }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
     #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
   }

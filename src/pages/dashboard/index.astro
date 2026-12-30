@@ -506,6 +506,7 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   /* Rafales à la ligne, jamais coupées (« rafales 10 kt ») : les 4 cases gardent la même hauteur par ligne */
   .qfu .qraf { display: block; font-style: normal; font-weight: 700; font-size: 14.5px; color: var(--warn); white-space: nowrap; }
   .qfu small .qraf { font-size: inherit; }
+  .qfu .n .dg { display: inline-block; width: 0; } /* cap centré sous le QFU, le ° déborde à droite */
   .qfu .att { width: 17px; height: 17px; color: var(--warn); vertical-align: -3px; margin-right: 5px; }
   .per { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; padding: 12px 14px; border-radius: 0 12px 12px 0; border: 1px solid transparent; margin-top: 8px; border-left: 3px solid var(--line); }
   .per.on { border-color: var(--ok); background: var(--okbg); border-left-width: 3px; }
