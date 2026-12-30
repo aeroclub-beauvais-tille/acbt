@@ -3,7 +3,7 @@
 
 import { dansHoraires, direHoraires, lireHoraires } from './horaires-notam';
 
-export interface Notam { numero: string; snow?: boolean; sujet: string | null; debut: string | null; fin: string | null; texte: string; horaires?: string | null; brut?: string | null }
+export interface Notam { numero: string; snow?: boolean; sujet: string | null; debut: string | null; fin: string | null; texte: string; texteFr?: string | null; horaires?: string | null; brut?: string | null }
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -24,7 +24,7 @@ const CATS: [RegExp, string, string, string][] = [
 const ORDRE = ['RWY', 'TWY', 'APN', 'LGT', ANTENNE, 'GNSS', 'COM', 'AIR', 'PROC', 'ACT', 'SVC', 'AD', 'INFO'];
 const cat = (q: string | null) => CATS.find(([re]) => re.test(q || '')) ?? [null, 'INFO', 'Divers', 'gris'] as const;
 // Mots d'indisponibilité en rouge (abréviations développées comme ForeFlight)
-const ROUGES = /\b(CLSD|CLOSED|U\/S|UNSERVICEABLE|OUT OF ORDER|OUT OF SERVICE|NOT AVBL|NOT AVAILABLE|SUSPENDED|PROHIBITED|FORBIDDEN|UNUSABLE|INUTILISABLE|HORS SERVICE|FERME|FERMEE|INTERDIT|INTERDITE|WITHDRAWN)\b/g;
+const ROUGES = /\b(CLSD|CLOSED|U\/S|UNSERVICEABLE|OUT OF ORDER|OUT OF SERVICE|NOT AVBL|NOT AVAILABLE|SUSPENDED|PROHIBITED|FORBIDDEN|UNUSABLE|INUTILISABLES?|HORS SERVICE|FERMEE?S?|INTERDITE?S?|SUSPENDUE?S?|INDISPONIBLES?|WITHDRAWN)\b/g;
 const texteNotam = (t: string) => esc(t).replace(ROUGES, (m) => `<em>${m === 'CLSD' ? 'CLOSED' : m === 'U/S' ? 'UNSERVICEABLE' : m === 'NOT AVBL' ? 'NOT AVAILABLE' : m}</em>`);
 export const actif = (debut: string | null) => { const d = utc(debut); return !!d && d.getTime() <= Date.now(); };
 function validite(debut: string | null, fin: string | null) {
@@ -50,7 +50,7 @@ function trier(liste: Notam[], procedures: boolean) {
 
 export function ligneNotam(x: Notam, sup = false) {
   const [, l, nom, coul] = sup ? [null, 'SUP', 'SUP AIP', 'gris'] : x.snow ? [null, 'SNOW', 'SNOWTAM · état des pistes', 'neige'] : cat(x.sujet);
-  return `<div class="n"><span class="ic ${coul}${l.length > 2 && !l.startsWith('<') ? ' l' + l.length : ''}" title="${nom}">${l}</span><div><b>${texteNotam(x.texte)} <span class="no">${esc(x.numero || '')}</span></b><small>${etatNotam(x)}</small></div></div>`;
+  return `<div class="n"><span class="ic ${coul}${l.length > 2 && !l.startsWith('<') ? ' l' + l.length : ''}" title="${nom}">${l}</span><div><b>${texteNotam(x.texteFr || x.texte)} <span class="no">${esc(x.numero || '')}</span></b><small>${etatNotam(x)}</small></div></div>`;
 }
 
 export const NOTAM_INFO = 'hors obstacles et procédures IFR';
@@ -92,6 +92,7 @@ function etatNotam(x: Notam) {
   return `${b}${valide}<br><span class="cren tab">${l.map(ligne).join('')}</span>`;
 }
 export function detailNotam(x: Notam) {
-  // Uniquement le NOTAM brut (les autres infos sont déjà sur la ligne : choix du club, 25/11)
+  // Uniquement le NOTAM brut, en anglais officiel (les autres infos sont déjà sur la ligne : choix du club, 25/11 ;
+  // la liste montre le texte français du SIA, la fiche garde l'anglais : choix d'Hugo, 30/12)
   return `<pre class="nd-brut">${esc(x.brut || `${x.numero || ''}\n${x.texte}`)}</pre>`;
 }
