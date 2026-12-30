@@ -16,6 +16,8 @@ const CLE_ATIS = 'acbt-ql-atis';
 const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés (feuilles papier rangées) : copie de l'appareil, synchronisée avec le compte
 const CLE_SUPPR = 'acbt-ql-atis-suppr'; // notes supprimées ici, pas encore annoncées au serveur (hors ligne)
 const CLE_PROPRIO = 'acbt-ql-atis-compte'; // compte à qui appartient la copie de l'appareil (tablette du club partagée)
+const CLE_ACTIF = 'acbt-ql-actif'; // heure du dernier usage de l'outil (vol en cours : pas de remise à zéro à 3h)
+const toucher = () => { try { localStorage.setItem(CLE_ACTIF, String(Date.now())); } catch { /* */ } };
 
 const lire = <T>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? { ...def, ...JSON.parse(v) } : def; } catch { return def; } };
 const ecrire = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou privé */ } };
@@ -654,6 +656,7 @@ export function demarrer() {
       if (e.length) ws?.send(JSON.stringify({ t: 'set', e }));
       rejoindre = false; creer = false;
     } else if (m.t === 'set' && m.e) {
+      toucher(); // une tablette reliée s'en sert : vol en cours
       for (const [k, v, ts] of m.e) if ((P.ts[k] || 0) <= ts) { poserValeur(k, v); P.ts[k] = ts; }
     }
     sauverP(); sauver(); sauverAtis(); base = plat(); baseAv = etat.av;
@@ -718,23 +721,32 @@ export function demarrer() {
   setInterval(() => { if (ws?.readyState === 1) ws.send('{"t":"ping"}'); }, 25000);
   connecter();
 
-  /* ---------- Remise à zéro quotidienne : tous les jours à 3h (heure de Paris), toutes les checklists sont décochées ----------
+  /* ---------- Remise à zéro quotidienne : tous les jours à 3h (heure de Paris), checklists décochées et fiche ATIS vierge ----------
      Marche hors ligne : chaque appareil compare la « journée » (qui commence à 3h) à celle de sa dernière remise à zéro,
-     à l'ouverture, au retour sur l'appli et chaque minute. L'ATIS et les ATIS enregistrés ne sont pas touchés. */
+     à l'ouverture, au retour sur l'appli et chaque minute. Les ATIS enregistrés ne sont pas touchés.
+     Vol en cours (Hugo, 30/12/2026) : tant que l'outil a servi dans les 3 dernières heures (un toucher ici, ou un
+     changement venu d'une tablette reliée), la remise à zéro attend ; elle se fait ensuite d'elle-même.
+     Elle reste propre à l'appareil (rien n'est envoyé au partage) : une tablette reliée encore en vol garde sa fiche. */
   const CLE_JOUR = 'acbt-ql-jour';
+  const enVol = () => { let t = 0; try { t = +(localStorage.getItem(CLE_ACTIF) || 0); } catch { /* */ } return Date.now() - t < 3 * 3600e3; };
   const journee = () => new Date(Date.now() - 3 * 3600e3).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }); // ex. 2026-12-06
   function nouveauJour(init = false) {
     const j = journee();
     let avant = ''; try { avant = localStorage.getItem(CLE_JOUR) || ''; } catch { /* */ }
     if (avant === j) return false;
+    if (avant && enVol()) return false; // vol en cours : on réessaiera
     try { localStorage.setItem(CLE_JOUR, j); } catch { /* */ }
     if (!avant && init) return false; // premier passage après la mise en ligne : on ne touche à rien
     try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-')) localStorage.removeItem(k); } catch { /* */ }
-    coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false;
-    sauver(); envoyer();
+    coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false; vueAtis = 0;
+    nouvelleFeuille(); if (!A.couches.length) A.couches = [{ t: '', h: '' }];
+    sauver(); sauverAtis();
+    base = plat(); baseAv = etat.av; // rien n'est envoyé aux tablettes reliées
     return true;
   }
   nouveauJour(true);
+  racine.addEventListener('pointerdown', toucher, true);
+  racine.addEventListener('keydown', toucher, true);
   const verifierJour = () => { if (nouveauJour()) { menuCl = pasCommencee(etat.onglet); rendre(); } };
   setInterval(verifierJour, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { verifierJour(); synchroNotes(); } });
