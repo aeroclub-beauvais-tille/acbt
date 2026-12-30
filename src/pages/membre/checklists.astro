@@ -151,6 +151,39 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-it.ok .v > span { padding-left: .35em; }
   .ql-it.cur { border-color: var(--ciel) !important; background: rgba(0,168,239,.08) !important; --f: #000d13; }
   .ql-it.seul .d { display: none; }
+  /* Horamètre : relevé facultatif sous la ligne (départ / arrivée), photo, temps de vol */
+  .ql-horo { display: flex; align-items: center; gap: 10px; padding: 2px 14px 12px 14px; flex-wrap: wrap; }
+  .ql-hval { display: flex; align-items: baseline; gap: 10px; min-height: 46px; padding: 6px 14px !important; border: 2px dashed var(--trait) !important; border-radius: 10px; background: transparent !important; color: var(--gris) !important; }
+  .ql-hval small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .ql-hval b { font-weight: 600; font-size: 15px; }
+  .ql-hval.rempli { border-style: solid !important; border-color: var(--vert) !important; color: var(--vert) !important; }
+  .ql-hval.rempli b { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+  .ql-hval.rempli b::after { content: ' h'; font-size: 15px; }
+  .ql-hph, .ql-hmini { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border: 2px solid var(--trait) !important; border-radius: 10px; color: var(--ciel); cursor: pointer; overflow: hidden; padding: 0 !important; background: transparent !important; }
+  .ql-hph input { display: none; }
+  .ql-hph svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .ql-hmini { border-color: var(--vert) !important; }
+  .ql-hmini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ql-htv { display: flex; flex-direction: column; line-height: 1.15; margin-left: auto; text-align: right; }
+  .ql-htv small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--gris); }
+  .ql-htv b { font-family: var(--mono); font-size: 20px; color: var(--texte); }
+  .ql-htv b small { font-size: 13px; color: var(--gris); letter-spacing: 0; text-transform: none; }
+  .ql-hpave h3 { margin: 6px 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: #9aa6b6; }
+  .ql-haff { font-family: var(--mono); font-size: 40px; font-weight: 700; text-align: right; padding: 8px 14px; margin-bottom: 12px; border-radius: 12px; background: #000; border: 2px solid var(--ciel); color: #fff; }
+  .ql-haff i { font-style: normal; color: #3a4554; }
+  .ql-haff span { font-size: 20px; color: #8392a8; margin-left: 8px; }
+  .ql-hpave .qa-touches { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .ql-hpave .qa-touches button { min-height: 56px; }
+  .ql-hact { display: flex; gap: 10px; margin-top: 12px; }
+  .ql-hact button { flex: 1; min-height: 50px; border-radius: 12px; font-weight: 800; font-size: 17px; background: #1e242d !important; color: #fff !important; }
+  .ql-hact .go { background: var(--ciel) !important; color: #000 !important; }
+  .ql-hvue { display: flex; flex-direction: column; gap: 14px; z-index: 70; background: rgba(0,0,0,.9); }
+  .ql-hvue img { max-width: 100%; max-height: calc(100% - 80px); border-radius: 10px; object-fit: contain; }
+  .ql-hvue .ql-hact { width: 100%; max-width: 420px; }
+  .ql.clair .ql-hpave .ql-haff { background: #f3f6f9; color: #15212c; }
+  .ql.clair .ql-hact button { background: #e3eaf1 !important; color: #15212c !important; }
+  .ql.clair .ql-hact .go { background: var(--ciel) !important; color: #04182e !important; }
+  .ql.clair .ql-htv b { color: #15212c; }
   .ql-si { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 18px; padding: 14px 6px 6px; color: #fff; }
   .ql-si { width: 100%; text-align: left; }
   .ql-si i { transition: transform .15s; width: 30px; height: 30px; border-radius: 50%; background: var(--ciel); flex: none; display: grid; place-items: center; font-style: normal; color: #04182e; font-size: 15px; }

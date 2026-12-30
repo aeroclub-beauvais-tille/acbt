@@ -12,6 +12,10 @@ type Onglet = 'abn' | 'prevol' | 'ops' | 'cl' | 'atis';
 const ONGLETS: [Onglet, string][] = [['abn', 'ABN'], ['prevol', 'PRÉVOL'], ['ops', 'OPS'], ['cl', 'C/L'], ['atis', 'ATIS']];
 const CLE_ETAT = 'acbt-ql';
 const cleCoches = (im: string) => 'acbt-ql-coches-' + im;
+// Relevé de l'horamètre (facultatif) : valeur au départ (Vérification poste) et à l'arrivée (Au parking), photo possible
+const cleHoro = (im: string) => 'acbt-ql-horo-' + im;
+type Horo = { dep: string; arr: string; pdep: string; parr: string };
+const HORO0: Horo = { dep: '', arr: '', pdep: '', parr: '' };
 const CLE_ATIS = 'acbt-ql-atis';
 const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés (feuilles papier rangées) : copie de l'appareil, synchronisée avec le compte
 const CLE_SUPPR = 'acbt-ql-atis-suppr'; // notes supprimées ici, pas encore annoncées au serveur (hors ligne)
@@ -28,6 +32,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const ICO: Record<string, string> = {
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>', gomme: '<path d="M7 21h13"/><path d="M3.6 14.6l9.9-9.9a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L11 18.8l-2.2 2.2H7l-3.4-3.4a2 2 0 0 1 0-2.8z"/><path d="M9 9l7 7"/>', bas: '<path d="M6 9l6 6 6-6"/>', suivant: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
+  photo: '<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
   corbeille: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M9 7V4h6v3"/>',
   lien: '<rect x="2" y="6" width="8" height="13" rx="1.5"/><rect x="14" y="6" width="8" height="13" rx="1.5"/><path d="M10 12.5h4"/>',
   soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', lune: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -88,7 +93,22 @@ export function demarrer() {
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];
   let coches: Record<string, number[]> = lire(cleCoches(etat.av), {});
-  const sauver = () => { ecrire(CLE_ETAT, etat); ecrire(cleCoches(etat.av), coches); };
+  let horo: Horo = lire(cleHoro(etat.av), HORO0);
+  const sauver = () => { ecrire(CLE_ETAT, etat); ecrire(cleCoches(etat.av), coches); ecrireHoro(); };
+  // La photo peut ne pas tenir dans la mémoire de l'appareil : on garde alors au moins les chiffres
+  function ecrireHoro() { try { localStorage.setItem(cleHoro(etat.av), JSON.stringify(horo)); } catch { try { localStorage.setItem(cleHoro(etat.av), JSON.stringify({ ...horo, pdep: '', parr: '' })); } catch { /* */ } } }
+  let saisieHoro: null | { k: 'dep' | 'arr'; cle: string; n: number } = null; // pavé de l'horamètre ouvert
+  let tampon = '';
+  let photoHoro: '' | 'dep' | 'arr' = ''; // photo de l'horamètre affichée en grand
+  const nombre = (x: string) => x ? parseFloat(x.replace(',', '.')) : NaN;
+  // Temps de vol à l'horamètre (arrivée − départ), avec autant de décimales que le relevé
+  function tempsVol() {
+    const a = nombre(horo.arr), d = nombre(horo.dep);
+    if (!(a > d) || a - d > 24) return '';
+    const dec = Math.max((horo.arr.split(',')[1] || '').length, (horo.dep.split(',')[1] || '').length);
+    const h = a - d, m = Math.round(h * 60);
+    return `${h.toFixed(dec).replace('.', ',')} h <small>(${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')})</small>`;
+  }
 
   // OPS : « Vitesses et données » (les tableaux) puis les briefings à cocher
   const DONNEES: Checklist = { id: 'donnees', t: 'Vitesses et données', e: [] };
@@ -137,6 +157,8 @@ export function demarrer() {
     ${fenetrePartage ? fenetre() : ''}
     ${vueAtis && enAtis ? fiche() : ''}
     ${choixAvion ? feuilleAvion() : ''}
+    ${saisieHoro ? paveHoro() : ''}
+    ${photoHoro ? vuePhoto() : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${esc(confirmer.bouton || T('Effacer', 'Clear'))}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
@@ -179,8 +201,23 @@ export function demarrer() {
     { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replie(o, c.id + ':' + b, /^briefing/i.test(c.t))) cachees.add(n); n++; } } }); }
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     ligneCourante = premier;
+    // Horamètre : case du relevé (facultative) sous la ligne, départ en Vérification poste, arrivée Au parking
+    const sens = /parking/.test(c.id) ? 'arr' : /poste/.test(c.id) ? 'dep' : '';
+    const horometre = (n: number) => {
+      const k = sens as 'dep' | 'arr', val = horo[k], ph = horo[k === 'dep' ? 'pdep' : 'parr'], tv = k === 'arr' ? tempsVol() : '';
+      return `<div class="ql-horo">
+        <button class="ql-hval ${val ? 'rempli' : ''}" data-a="horo" data-v="${k}:${o}:${c.id}:${n}"><small>${k === 'dep' ? T('Départ', 'Start') : T('Arrivée', 'End')}</small><b>${val ? esc(val) : T('Relevé facultatif', 'Optional')}</b></button>
+        ${ph ? `<button class="ql-hmini" data-a="horo-voir" data-v="${k}" aria-label="${T('Voir la photo', 'View photo')}"><img src="${ph}" alt=""></button>`
+          : `<label class="ql-hph" aria-label="${T('Photographier l’horamètre', 'Take a photo')}"><input type="file" accept="image/*" capture="environment" data-horo-photo="${k}">${svg('photo')}</label>`}
+        ${tv ? `<span class="ql-htv"><small>${T('Temps de vol', 'Flight time')}</small><b>${tv}</b></span>` : ''}
+      </div>`;
+    };
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
+      if (sens && /^Horamètre$/.test(k)) return ligneSimple(n, k, v) + horometre(n);
+      return ligneSimple(n, k, v);
+    };
+    const ligneSimple = (n: number, k: string, v?: string) => {
       // Ligne validée (en vert) : titre sans sa 2e ligne et valeurs à la suite, pour tenir sur une ligne (ex. Essais magnétos)
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(f.has(n) ? tr(k).split('\n')[0] : tr(k))}</span></span>${v ? `<span class="v"><span>${br(f.has(n) ? tr(v).replace(/\n/g, ' / ') : tr(v))}</span></span>` : ''}</span></button>`;
     };
@@ -193,6 +230,22 @@ export function demarrer() {
       <div class="ql-items">${corps}<div class="ql-fin">${T('// FIN', '// END')}</div></div>
       <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? T('C/L TERMINÉE ✓', 'C/L COMPLETE ✓') : T('C/L TERMINÉE', 'C/L COMPLETE')}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>${T('SUIV.', 'NEXT')}</button></div>
     </section>`;
+  }
+  function paveHoro() {
+    const k = saisieHoro!.k;
+    const t = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'eff'];
+    return `<div class="ql-fvoile" data-a="horo-annuler"></div><div class="ql-feuille ql-hpave" role="dialog">
+      <div class="ql-grip"></div>
+      <h3>${T('Horamètre', 'Hour meter')} · ${k === 'dep' ? T('départ', 'start') : T('arrivée', 'end')}</h3>
+      <div class="ql-haff">${tampon ? esc(tampon) : '<i>0000,00</i>'}<span>h</span></div>
+      <div class="qa-touches">${t.map((x) => `<button data-a="horo-t" data-v="${x}" class="${x === 'eff' ? 'eff' : ''}">${x === 'eff' ? '⌫' : x}</button>`).join('')}</div>
+      <div class="ql-hact"><button data-a="horo-annuler">${T('Annuler', 'Cancel')}</button>${horo[k] ? `<button data-a="horo-vider">${T('Effacer', 'Clear')}</button>` : ''}<button class="go" data-a="horo-ok">OK</button></div>
+    </div>`;
+  }
+  function vuePhoto() {
+    const k = photoHoro as 'dep' | 'arr';
+    return `<div class="ql-voile ql-hvue" data-a="horo-voir-fermer"><img src="${horo[k === 'dep' ? 'pdep' : 'parr']}" alt="${T('Photo de l’horamètre', 'Hour meter photo')}">
+      <div class="ql-hact"><button data-a="horo-photo-suppr" data-v="${k}">${T('Supprimer', 'Delete')}</button><button class="go" data-a="horo-voir-fermer">${T('Fermer', 'Close')}</button></div></div>`;
   }
   function ops() {
     const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table class="${Math.max(x.tete?.length || 0, ...x.l.map((r) => r.length)) >= 4 ? 'large' : ''}">${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
@@ -450,7 +503,7 @@ export function demarrer() {
       case 'avion-choix':
       case 'avion':
         choixAvion = false; choixMenu = false;
-        etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
+        etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); horo = lire(cleHoro(v), HORO0); etat.sel = {};
         history.replaceState(null, '', location.pathname + '?avion=' + encodeURIComponent(v));
         break;
       case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = pasCommencee(v as Onglet); break;
@@ -473,6 +526,26 @@ export function demarrer() {
         finie(o, c, s);
         break;
       }
+      // Horamètre (facultatif) : pavé, OK coche la ligne ; la checklist se valide aussi sans relevé
+      case 'horo': { const [k, oo, cid, n] = v.split(':'); saisieHoro = { k: k as 'dep' | 'arr', cle: oo + ':' + cid, n: +n }; tampon = horo[k as 'dep' | 'arr']; break; }
+      case 'horo-t': {
+        if (v === 'eff') tampon = tampon.slice(0, -1);
+        else if (v === ',') { if (tampon && !tampon.includes(',')) tampon += ','; }
+        else { const [e, d] = tampon.split(','); if (d !== undefined ? d.length < 2 : e.length < 6) tampon += v; }
+        break;
+      }
+      case 'horo-annuler': saisieHoro = null; break;
+      case 'horo-vider': if (saisieHoro) horo[saisieHoro.k] = ''; saisieHoro = null; break;
+      case 'horo-ok': {
+        if (!saisieHoro) break;
+        const x = tampon.replace(/,$/, '');
+        horo[saisieHoro.k] = x;
+        if (x) { const s = new Set(coches[saisieHoro.cle] || []); s.add(saisieHoro.n); coches[saisieHoro.cle] = [...s]; }
+        saisieHoro = null; break;
+      }
+      case 'horo-voir': photoHoro = v as 'dep' | 'arr'; break;
+      case 'horo-voir-fermer': photoHoro = ''; break;
+      case 'horo-photo-suppr': horo[v === 'dep' ? 'pdep' : 'parr'] = ''; photoHoro = ''; break;
       case 'raz-cl': { const c = choisie(o); if (c) delete coches[o + ':' + c.id]; break; }
       case 'termine': {
         const c = choisie(o)!; coches[o + ':' + c.id] = Array.from({ length: nbLignes(c) }, (_, k) => k);
@@ -491,7 +564,7 @@ export function demarrer() {
       case 'raz':
         confirmer = o === 'atis'
           ? { txt: T('Effacer tout le bloc-notes ATIS ?', 'Clear the whole ATIS notepad?'), ok: () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); sauverAtis(); } }
-          : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; etat.sel = {}; } };
+          : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; horo = { ...HORO0 }; etat.sel = {}; } };
         break;
       case 'non': confirmer = null; break;
       case 'oui': confirmer?.ok(); confirmer = null; break;
@@ -575,6 +648,34 @@ export function demarrer() {
     e.stopPropagation();
     action(b.dataset.a!, b.dataset.v || '');
   });
+  // Photo de l'horamètre : appareil photo du téléphone, image réduite (1280 px) et gardée sur l'appareil seulement
+  racine.addEventListener('change', async (e) => {
+    const inp = e.target as HTMLInputElement;
+    const k = inp.dataset?.horoPhoto as 'dep' | 'arr' | undefined;
+    const f = inp.files?.[0];
+    if (!k || !f) return;
+    try {
+      const img = new Image(); const u = URL.createObjectURL(f);
+      await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = u; });
+      const r = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * r); cv.height = Math.round(img.naturalHeight * r);
+      cv.getContext('2d')!.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+      horo[k === 'dep' ? 'pdep' : 'parr'] = cv.toDataURL('image/jpeg', 0.72);
+      sauver(); rendre();
+    } catch { /* image illisible */ }
+  });
+  // Clavier physique (ordinateur) : pavé de l'horamètre
+  addEventListener('keydown', (e) => {
+    if (!saisieHoro) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) action('horo-t', k);
+    else if (k === ',' || k === '.') action('horo-t', ',');
+    else if (k === 'Backspace') action('horo-t', 'eff');
+    else if (k === 'Enter') action('horo-ok', '');
+    else if (k === 'Escape') action('horo-annuler', '');
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   // Clavier physique (ordinateur) dans l'onglet ATIS
   addEventListener('keydown', (e) => {
     if (etat.onglet !== 'atis' || choixAvion || confirmer || fenetrePartage || vueAtis) return;
@@ -729,8 +830,8 @@ export function demarrer() {
     if (avant === j) return false;
     try { localStorage.setItem(CLE_JOUR, j); } catch { /* */ }
     if (!avant && init) return false; // premier passage après la mise en ligne : on ne touche à rien
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-')) localStorage.removeItem(k); } catch { /* */ }
-    coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false;
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-') || k.startsWith('acbt-ql-horo-')) localStorage.removeItem(k); } catch { /* */ }
+    coches = {}; horo = { ...HORO0 }; etat.sel = {}; ouverts.clear(); abnDetail = false;
     sauver(); envoyer();
     return true;
   }
