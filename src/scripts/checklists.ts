@@ -214,11 +214,15 @@ export function demarrer() {
   };
   const A = lire(CLE_ATIS, structuredClone(ATIS0)); // copie : ATIS0 reste la feuille vierge
   if (!Array.isArray(A.couches) || !A.couches.length) A.couches = [{ t: '', h: '' }];
-  const sauverAtis = () => ecrire(CLE_ATIS, A);
+  // La fiche en cours s'enregistre toute seule dès la première case remplie (Hugo, 30/12/2026) : plus de bouton Enregistrer
+  const sauverAtis = () => { ecrire(CLE_ATIS, A); autoRanger(); };
   type Fiche = typeof ATIS0 & { id: number };
   let archive: Fiche[] = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_ARCHIVE) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
   const sauverArchive = () => { ecrire(CLE_ARCHIVE, archive); synchroNotes(); };
   let supprimes: number[] = (() => { try { const v = JSON.parse(localStorage.getItem(CLE_SUPPR) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } })();
+  // Fiches gardées 30 jours (100 au plus), puis retirées sur tous les appareils
+  const GARDE = 30 * 86400e3, MAXN = 100;
+  const purger = () => { const t = Date.now() - GARDE; for (const x of archive.filter((y) => y.id < t)) oublier(x.id); };
   const oublier = (id: number) => { archive = archive.filter((y) => y.id !== id); if (!supprimes.includes(id)) supprimes.push(id); ecrire(CLE_SUPPR, supprimes); sauverArchive(); };
   // Notes ATIS rangées avec le compte du membre : les mêmes sur tous ses appareils ; la copie locale sert hors ligne
   let synchroEnCours = false, synchroEncore = false;
@@ -243,11 +247,11 @@ export function demarrer() {
         const nouvelles = archive.filter((x) => !envoyes.has(x.id));
         supprimes = supprimes.filter((id) => !annonces.has(id));
         const vus = new Set<number>();
-        archive = [...nouvelles, ...(rep.notes as Fiche[])].filter((x) => !supprimes.includes(x.id) && !vus.has(x.id) && vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, 30);
+        archive = [...nouvelles, ...(rep.notes as Fiche[])].filter((x) => !supprimes.includes(x.id) && !vus.has(x.id) && vus.add(x.id)).sort((a, b) => b.id - a.id).slice(0, MAXN);
         if (nouvelles.length || supprimes.length) synchroEncore = true;
       } else {
         // Autre compte connecté sur cet appareil : on affiche ses notes à lui, sans y mêler celles du compte précédent
-        archive = (g.notes as Fiche[]).slice(0, 30); supprimes = [];
+        archive = (g.notes as Fiche[]).slice(0, MAXN); supprimes = [];
       }
       localStorage.setItem(CLE_PROPRIO, g.membre);
       ecrire(CLE_ARCHIVE, archive); ecrire(CLE_SUPPR, supprimes);
@@ -259,11 +263,15 @@ export function demarrer() {
   }
   const remplie = (x: Fiche) => !!(x.info || x.heure || x.qnh || x.wd || x.t);
   const copie = (): Fiche => { const x = structuredClone(A) as Fiche; delete (x as Record<string, unknown>).act; delete (x as Record<string, unknown>).lang; return x; };
-  // Ranger la feuille en cours (la plus récente en premier, 30 au plus)
-  function ranger() {
-    const x = copie(); if (!remplie(x)) return false;
-    x.id = A.id || Date.now();
-    archive = [x, ...archive.filter((y) => y.id !== x.id)].slice(0, 30); sauverArchive(); return true;
+  // Enregistrer la feuille en cours (la plus récente en premier, 100 au plus)
+  let minuterieNotes = 0;
+  function autoRanger() {
+    if (!remplie(copie())) return;
+    if (!A.id) { A.id = Date.now(); ecrire(CLE_ATIS, A); }
+    const x = copie();
+    archive = [x, ...archive.filter((y) => y.id !== x.id)].sort((a, b) => b.id - a.id).slice(0, MAXN);
+    ecrire(CLE_ARCHIVE, archive);
+    clearTimeout(minuterieNotes); minuterieNotes = window.setTimeout(synchroNotes, 2000); // envoi au compte après la saisie
   }
   const nouvelleFeuille = () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); };
   const T = (fr: string, en: string) => A.lang === 'en' ? en : fr;
@@ -346,9 +354,10 @@ export function demarrer() {
       return `<button class="qa-c ${A.act === k ? 'act' : ''}" data-a="champ" data-v="${k}">${v ? esc(v) : A.act === k ? '' : `<span class="ph">${T('AUTRE', 'OTHER')}</span>`}${A.act === k ? '<span class="cur"></span>' : ''}</button>`;
     };
     const libre = (k: 'pz') => `<div class="qa-paire qa-pz">${bouton(k)}</div>`;
-    const rangees = archive.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${archive.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
+    const anciennes = archive.filter((x) => x.id !== A.id); // la fiche en cours n'apparaît pas dans la liste
+    const rangees = anciennes.length ? `<div class="qa-arch"><span>${T('Enregistrés', 'Saved')}</span>${anciennes.map((x) => `<button class="qa-c" data-a="atis-voir" data-v="${x.id}"><b>${esc(x.info || '?')}</b><small>${x.heure ? montre('heure', x.heure) + ' UTC' : '–'}</small></button>`).join('')}</div>` : '';
     const gauche = `${nuitAero()}${rangees}<section class="qa-pan">
-      <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Enregistrer', 'Save')}</button><button class="qa-suppr" data-a="raz" aria-label="${T('Effacer l’ATIS', 'Clear ATIS')}">${svg('corbeille', 'width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button></h3>
+      <h3><span>ATIS Beauvais · 118.380</span><button class="qa-enr" data-a="atis-enr" ${remplie(copie()) ? '' : 'disabled'}>${T('Nouvelle fiche', 'New sheet')}</button><button class="qa-suppr" data-a="raz" aria-label="${T('Supprimer cette fiche', 'Delete this sheet')}">${svg('corbeille', 'width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"')}</button></h3>
       <div class="qa-rang qa-col3 qa-r1">
         <div class="qa-lh"><button class="qa-lettre ${A.info ? '' : 'vide'} ${A.act === 'info' ? 'act' : ''}" data-a="champ" data-v="info">${lettre}</button>
         ${F(T('Enregistrée à', 'Recorded at'), box('heure'))}</div>
@@ -492,7 +501,7 @@ export function demarrer() {
       }
       case 'raz':
         confirmer = o === 'atis'
-          ? { txt: T('Effacer tout le bloc-notes ATIS ?', 'Clear the whole ATIS notepad?'), ok: () => { Object.assign(A, structuredClone(ATIS0), { lang: A.lang }); sauverAtis(); } }
+          ? { txt: T('Supprimer cette fiche ATIS ?', 'Delete this ATIS sheet?'), bouton: T('Supprimer', 'Delete'), ok: () => { if (A.id) oublier(A.id); nouvelleFeuille(); sauverAtis(); } }
           : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; etat.sel = {}; } };
         break;
       case 'non': confirmer = null; break;
@@ -521,15 +530,13 @@ export function demarrer() {
       case 'moins-couche': A.couches.splice(+v, 1); if (/^h\d$/.test(A.act)) A.act = 't'; break;
       case 'tl': A.tl = A.tl === v ? '' : v; break;
       // Enregistrer : la feuille est rangée (en réduit, en haut) et une nouvelle feuille vierge s'ouvre, comme sur papier
-      case 'atis-enr': if (ranger()) nouvelleFeuille(); break;
+      case 'atis-enr': nouvelleFeuille(); break; // la fiche en cours est déjà enregistrée
       case 'atis-voir': vueAtis = +v; break;
       case 'atis-fermer': vueAtis = 0; break;
       case 'atis-rouvrir': {
         const x = archive.find((y) => y.id === vueAtis); vueAtis = 0; if (!x) break;
-        ranger(); // la feuille en cours n'est pas perdue
-        oublier(x.id);
-        // Rouverte, elle sera enregistrée sous un nouveau numéro (l'ancien reste supprimé sur tous les appareils)
-        Object.assign(A, structuredClone(ATIS0), structuredClone(x), { lang: A.lang, act: 'info', id: 0 });
+        // La fiche en cours est déjà enregistrée ; celle rouverte redevient la fiche en cours (même numéro, modifiable)
+        Object.assign(A, structuredClone(ATIS0), structuredClone(x), { lang: A.lang, act: 'info' });
         break;
       }
       case 'atis-suppr': {
@@ -739,11 +746,12 @@ export function demarrer() {
     if (!avant && init) return false; // premier passage après la mise en ligne : on ne touche à rien
     try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-')) localStorage.removeItem(k); } catch { /* */ }
     coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false; vueAtis = 0;
-    nouvelleFeuille(); if (!A.couches.length) A.couches = [{ t: '', h: '' }];
+    nouvelleFeuille(); purger(); // la fiche de la veille reste dans les Enregistrés
     sauver(); sauverAtis();
     base = plat(); baseAv = etat.av; // rien n'est envoyé aux tablettes reliées
     return true;
   }
+  purger();
   nouveauJour(true);
   racine.addEventListener('pointerdown', toucher, true);
   racine.addEventListener('keydown', toucher, true);
