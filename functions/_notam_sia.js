@@ -7,7 +7,7 @@ const FORMULAIRE = `${SOFIA}/sofia/pages/notamsearchaero.html`;
 const AGENT = 'ACBT-espace-membre/1.0';
 const DELAI = 12_000;
 const PERIODE_H = 96; // NOTAM en vigueur dans les 4 jours qui viennent : le maximum accepté par SOFIA
-const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v3/${lieu}`);
+const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v4/${lieu}`);
 
 /** NOTAM et SNOWTAM d'un terrain (code OACI) : même forme que lireNotam() (functions/dashboard/api/donnees.js). */
 export async function lireNotamSia(lieu, cache, waitUntil) {
@@ -112,7 +112,7 @@ function lireUn(n) {
     n.itemD && `D) ${n.itemD}`,
     `E) ${n.itemE}`,
   ].filter(Boolean).join('\n');
-  return { numero, sujet: q.code23 || null, etat: q.code45 || null, debut: n.startValidity || null, fin: n.endValidity || null, texte: net(n.itemE), horaires: net(n.itemD) || null, brut: brut.slice(0, 4000), snow: false };
+  return { numero, sujet: q.code23 || null, etat: q.code45 || null, debut: n.startValidity || null, fin: n.endValidity || null, texte: net(n.itemE), texteFr: net(n.multiLanguage?.itemE) || null, horaires: net(n.itemD) || null, brut: brut.slice(0, 4000), snow: false };
 }
 
 function lireSnowtam(s) {

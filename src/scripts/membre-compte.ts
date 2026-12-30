@@ -301,7 +301,7 @@ export function compte() {
     try {
       if (canal === 'app' && k !== 'echeances') {
         const sujets = Object.fromEntries(lignes().filter((l) => l.dataset.sujet !== 'echeances')
-          .map((l) => [l.dataset.sujet, l.querySelector<HTMLInputElement>('[data-canal="app"]')!.checked])) as { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean };
+          .map((l) => [l.dataset.sujet, l.querySelector<HTMLInputElement>('[data-canal="app"]')!.checked])) as { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean; notam: boolean };
         const r = await reglerAppareil(sujets);
         if (r === 'refuse') throw new Error('Notifications refusées : autorisez-les dans les réglages du téléphone.');
         if (r === 'erreur') throw new Error('Impossible pour le moment (pas de réseau ?).');
@@ -312,7 +312,7 @@ export function compte() {
         prendre(await poster({ action: 'prefs', prefs: p }));
         // Rappels d'échéances dans l'appli : il faut que les notifications soient activées sur ce téléphone
         if (canal === 'app' && c.checked && appareil?.possible && !appareil.actif) {
-          const r = await reglerAppareil({ meteo: false, documents: false, messages: true, signalements: false });
+          const r = await reglerAppareil({ meteo: false, documents: false, messages: true, signalements: false, notam: false });
           if (r === 'ok') await lireAppareil();
         }
       }

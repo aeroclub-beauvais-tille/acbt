@@ -139,9 +139,10 @@ const svg = (d: string, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="
           ['messages', 'Messages du club', ''],
           ['documents', 'Documents avion', 'Expiration, mise à jour'],
           ['signalements', 'Signalements techniques', 'Anomalie signalée sur un avion'],
+          ['notam', 'Nouveaux NOTAM LFOB', 'Admins : dès leur publication, texte en français'],
           ['echeances', 'Mes échéances', 'Licence FFA, médical, SEP'],
         ].map(([k, t, s]) => (
-          <div class="cp-l cp-notif" data-sujet={k} data-perso={k === 'echeances' ? '' : undefined}>
+          <div class="cp-l cp-notif" data-sujet={k} data-perso={k === 'echeances' ? '' : undefined} data-admin={k === 'notam' ? '' : undefined}>
             <span class="cp-x"><b>{t}</b>{s && <small>{s}</small>}</span>
             <input type="checkbox" class="cp-coche" data-canal="app" aria-label={`${t} dans l'appli`} />
             <input type="checkbox" class="cp-coche" data-canal="mail" data-mail aria-label={`${t} par e-mail`} />

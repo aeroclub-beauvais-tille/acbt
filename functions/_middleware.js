@@ -4,6 +4,7 @@ import { egal, jetonDash, lireCookieDash, motDePasseDash } from './_session.js';
 import { session } from './_comptes.js';
 import { aCompter, compter } from './_visites.js';
 import { rappelDocs } from './_rappels.js';
+import { veilleNotam } from './_notam_veille.js';
 
 const LIBRES = ['/membre/connexion', '/membre/mot-de-passe', '/membre/manifest.webmanifest'];
 
@@ -15,6 +16,8 @@ export async function onRequest(context) {
     if (aCompter(context.request, rep, url)) context.waitUntil(compter(context.request, context.env, url));
     // Rappels d'expiration des documents avion : une fois par jour (voir _rappels.js)
     context.waitUntil(rappelDocs(context.env, url.origin).catch(() => {}));
+    // Nouveaux NOTAM LFOB pour les admins qui l'ont choisi : au plus toutes les 10 min (voir _notam_veille.js)
+    context.waitUntil(veilleNotam(context.env, url.origin, globalThis.caches?.default, context.waitUntil.bind(context)).catch(() => {}));
   } catch { /* jamais bloquant */ }
   return rep;
 }
