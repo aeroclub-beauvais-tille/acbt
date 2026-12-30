@@ -1083,19 +1083,21 @@ const outilsAdmin = [
   .carte-vent :global(.qfu.arr b) { color: var(--warn); }
   .carte-vent :global(.qfu .att) { width: 14px; height: 14px; color: var(--warn); vertical-align: -2px; margin-right: 4px; }
   /* Tablette en portrait sur une colonne (iPad mini, 600 à 759 px) : rose à gauche, les 4 pistes en colonne à droite (demande d'Hugo, 04/12) */
+  /* iPad mini, tablette portrait (600–759 px), version B d'Hugo (30/12) : chiffres et rose à gauche, 4 cases jusqu'au bord droit */
   @media (min-width: 600px) and (max-width: 759px) {
-    .carte-vent { display: grid; grid-template-columns: auto minmax(0, 250px); justify-content: center; column-gap: 28px; align-items: center; }
+    .carte-vent { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: repeat(4, min-content) 1fr; column-gap: 18px; align-items: center; }
     .carte-vent :global(.vd) { display: contents; }
-    .carte-vent :global(.vd > :not(svg)) { grid-column: 1 / -1; justify-self: center; }
+    .carte-vent :global(.vd > :not(svg)) { grid-column: 1; justify-self: center; }
     .carte-vent :global(.vd > .t) { grid-row: 1; } .carte-vent :global(.vd > .vraf) { grid-row: 2; }
-    .carte-vent :global(.vd > .vsous) { grid-row: 3; } .carte-vent :global(.vd > .vtemp) { grid-row: 4; }
-    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 290px; margin-top: 6px; }
-    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 5; grid-template-columns: 1fr; gap: 8px; margin-top: 6px; }
-    .carte-vent :global(.qfu) { grid-template-columns: 40px minmax(0, 1fr); padding: 8px 12px; }
-    .carte-vent :global(.qfu:nth-child(3)) { margin-top: 8px; }
+    .carte-vent :global(.vd > .vsous) { grid-row: 3; } .carte-vent :global(.vd > .vtemp) { grid-row: 4; font-size: .8rem; white-space: nowrap; }
+    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 210px; margin-top: 2px; }
+    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 1 / 6; grid-template-columns: 1fr; gap: 7px; margin-top: 0; }
+    .carte-vent :global(.qfu) { grid-template-columns: 44px minmax(0, 1fr); padding: 9px 14px; }
+    .carte-vent :global(.qfu:nth-child(3)) { margin-top: 10px; }
     .carte-vent :global(.qfu .n) { font-size: 1.3rem; } .carte-vent :global(.qfu .n i) { font-size: .66rem; }
     .carte-vent :global(.qfu b) { font-size: .98rem; } .carte-vent :global(.qfu small) { font-size: .78rem; }
     .carte-vent :global(.qfu .att) { width: 15px; height: 15px; }
+    .carte-vent :global(.vd .t) { font-size: 2rem; } .carte-vent :global(.vd .vraf) { font-size: .95rem; }
   }
 
   /* NOTAM : même liste que le tableau de bord TV (badges par catégorie, mots d'indisponibilité en rouge), sans défilement */
@@ -1682,4 +1684,33 @@ const outilsAdmin = [
   .ile.ouvert .ile-liste .ile-l { opacity: 1; transform: none; }
   .ile.ouvert .ile-liste .ile-l:nth-child(2) { transition-delay: .05s; } .ile.ouvert .ile-liste .ile-l:nth-child(3) { transition-delay: .1s; } .ile.ouvert .ile-liste .ile-l:nth-child(n+4) { transition-delay: .15s; }
   @media (prefers-reduced-motion: reduce) { .ile, .ile-pile, .ile-liste .ile-l { transition: none; } .ile-tete.on { animation: none; } }
+
+  /* Météo, version B choisie par Hugo (30/12, « un peu fade ») : en-têtes marine avec filet bleu ciel,
+     « Vent et pistes » sur fond marine façon tableau de bord. Rafales de chaque composante et piste conseillée pleine (src/lib/vent.ts). */
+  #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 14px; padding-top: 0; overflow: hidden; border-color: transparent; box-shadow: 0 4px 14px rgba(8, 43, 80, .10); }
+  #accueil .carte-lfob { --px: 16px; }
+  #accueil .soleil { border-color: transparent; box-shadow: 0 4px 14px rgba(8, 43, 80, .10); }
+  #accueil .bloc-vent > .bt, #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h {
+    margin: 0 calc(-1 * var(--px)) 12px !important; padding: 10px var(--px); background: var(--navy); color: #fff; font-weight: 800; border-bottom: 3px solid #00A8EF; }
+  #accueil .bloc-vent > .bt .bt-nb, #accueil .bloc-voisins > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb, #accueil .bloc-ciel > .bt .bt-nb a, #accueil .bloc-ciel .ciel-i { color: #cfe3f5; }
+  #accueil .carte-lfob .lfob-h .id { color: #fff; } #accueil .carte-lfob .lfob-h .nm { color: #cfe3f5; }
+  #accueil .bloc-vent { background: var(--navy); color: #fff; padding-bottom: 14px; }
+  #accueil .bloc-vent > .bt { border-bottom-color: rgba(0, 168, 239, .9); }
+  #vent { --ink: #fff; --muted: #9db6cf; --panel: var(--navy); --ink2: #cfe3f5; }
+  #vent .vd .t { color: #fff; } #vent .vd .t .sep { background: #9db6cf; }
+  #vent .vd .vraf, #vent .qraf, #vent .qfu.arr b, #vent .att { color: #ffc24a; }
+  #vent .vtemp { color: #dbe8f5; } #vent .vtemp b { color: #fff; }
+  #vent .cone path { fill: #00A8EF; opacity: .75; }
+  #vent .qfu { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .12); }
+  #vent .qfu .n, #vent .qfu b { color: #fff; } #vent .qfu .n i { color: #9db6cf; } #vent .qfu small { color: #b9cde0; white-space: normal; }
+  #vent .qfu.co { background: rgba(46, 190, 110, .16); border-color: #3fca7e; }
+  #vent .qfu.co b, #vent .qfu.co .n { color: #7fe3a8; }
+  #vent .qfu.top { background: #22a45d; border-color: #3fca7e; }
+  #vent .qfu.top .n, #vent .qfu.top b, #vent .qfu.top small, #vent .qfu.top .n i, #vent .qfu.top .qraf { color: #fff; }
+  #vent .qraf { font-style: normal; font-weight: 700; font-size: .86em; margin-left: 4px; white-space: nowrap; }
+  #vent .qfu small .qraf { font-size: 1em; }
+  @media (max-width: 599px) { #vent .qraf { display: block; margin-left: 0; } }
+  @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
+    #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
+  }
 </style>
