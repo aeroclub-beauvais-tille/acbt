@@ -956,6 +956,10 @@ const outilsAdmin = [
   :global(.sec .mil) { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 99px; font-size: .64rem; font-weight: 800; letter-spacing: .06em; white-space: nowrap; color: var(--muted); border: 1px solid var(--line); }
   :global(.brut) { font-family: var(--mono); font-size: .84rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
   :global(.brut.grand) { font-size: .95rem; }
+  /* Tablette tactile (iPad mini en portrait, Hugo 30/12 ; en paysage METAR et TAF sont côte à côte et déjà serrés) : METAR et TAF un peu plus gros, il y a la place. Téléphone, PC et TV inchangés. */
+  @media (min-width: 600px) and (max-width: 1099px) and (pointer: coarse) {
+    :global(.brut) { font-size: 15px; } :global(.brut.grand) { font-size: 17px; }
+  }
   :global(.brut .ln) { display: block; }
   :global(.brut .ln.suite) { padding-left: 2ch; }
   :global(.brut b) { font-weight: 800; }
