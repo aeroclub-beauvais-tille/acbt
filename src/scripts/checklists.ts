@@ -212,7 +212,7 @@ export function demarrer() {
         ${tv ? `<span class="ql-htv"><small>${T('Temps de vol', 'Flight time')}</small><b>${tv}</b></span>` : ''}
       </div>`;
     };
-    const VAR = (() => { try { return localStorage.getItem('acbt-ql-horo-v') || 'A'; } catch { return 'A'; } })();
+    const VAR = (() => { try { return localStorage.getItem('acbt-ql-horo-v') || 'C'; } catch { return 'C'; } })();
     const camera = (k: 'dep' | 'arr', ph: string) => ph
       ? `<button class="ql-hcam on" data-a="horo-voir" data-v="${k}" aria-label="${T('Voir la photo', 'View photo')}">${svg('photo')}</button>`
       : `<label class="ql-hcam" aria-label="${T('Photographier l’horamètre', 'Take a photo')}"><input type="file" accept="image/*" capture="environment" data-horo-photo="${k}">${svg('photo')}</label>`;
@@ -232,15 +232,15 @@ export function demarrer() {
         ${tv ? `<div class="ql-htv2">${T('Temps de vol', 'Flight time')} <b>${tv}</b></div>` : ''}`;
     };
     // Version C : une pastille à droite de la ligne (le relevé), la photo se prend depuis le pavé
-    const horoC = (n: number, k0: string) => {
+    const horoC = (n: number, k0: string, v0?: string) => {
       const k = sens as 'dep' | 'arr', val = horo[k], ph = horo[k === 'dep' ? 'pdep' : 'parr'], tv = k === 'arr' ? tempsVol() : '';
-      return `<div class="ql-hligne">${ligneSimple(n, k0, undefined)}
+      return `<div class="ql-hligne">${ligneSimple(n, k0, v0)}
         <button class="ql-hchip ${val ? 'rempli' : ''}" data-a="horo" data-v="${k}:${o}:${c.id}:${n}">${val ? esc(val) : '<i>—</i>'}<small>h</small>${ph ? `<span class="ph">${svg('photo')}</span>` : ''}</button></div>
         ${tv ? `<div class="ql-htv2">${T('Temps de vol', 'Flight time')} <b>${tv}</b></div>` : ''}`;
     };
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      if (sens && /^Horamètre$/.test(k)) return VAR === 'C' ? horoC(n, k) : VAR === 'B' ? horoB(n, k, v) : ligneSimple(n, k, v) + horoA(n);
+      if (sens && /^Horamètre$/.test(k)) return VAR === 'C' ? horoC(n, k, v) : VAR === 'B' ? horoB(n, k, v) : ligneSimple(n, k, v) + horoA(n);
       return ligneSimple(n, k, v);
     };
     const ligneSimple = (n: number, k: string, v?: string, plus = '') => {
@@ -265,7 +265,7 @@ export function demarrer() {
       <h3>${T('Horamètre', 'Hour meter')} · ${k === 'dep' ? T('départ', 'start') : T('arrivée', 'end')}</h3>
       <div class="ql-haff">${tampon ? esc(tampon) : '<i>0000,00</i>'}<span>h</span></div>
       <div class="qa-touches">${t.map((x) => `<button data-a="horo-t" data-v="${x}" class="${x === 'eff' ? 'eff' : ''}">${x === 'eff' ? '⌫' : x}</button>`).join('')}</div>
-      ${(() => { try { return localStorage.getItem('acbt-ql-horo-v') === 'C'; } catch { return false; } })() ? (horo[k === 'dep' ? 'pdep' : 'parr']
+      ${(() => { try { return (localStorage.getItem('acbt-ql-horo-v') || 'C') === 'C'; } catch { return true; } })() ? (horo[k === 'dep' ? 'pdep' : 'parr']
         ? `<button class="ql-hphoto on" data-a="horo-voir" data-v="${k}">${svg('photo')}${T('Voir la photo', 'View photo')}</button>`
         : `<label class="ql-hphoto">${svg('photo')}${T('Prendre une photo', 'Take a photo')}<input type="file" accept="image/*" capture="environment" data-horo-photo="${k}"></label>`) : ''}
       <div class="ql-hact"><button data-a="horo-annuler">${T('Annuler', 'Cancel')}</button>${horo[k] ? `<button data-a="horo-vider">${T('Effacer', 'Clear')}</button>` : ''}<button class="go" data-a="horo-ok">OK</button></div>
