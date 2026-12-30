@@ -7,11 +7,12 @@ const FORMULAIRE = `${SOFIA}/sofia/pages/notamsearchaero.html`;
 const AGENT = 'ACBT-espace-membre/1.0';
 const DELAI = 12_000;
 const PERIODE_H = 96; // NOTAM en vigueur dans les 4 jours qui viennent : le maximum accepté par SOFIA
-const cleSia = (lieu) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v4/${lieu}`);
+const cleSia = (lieu, depuis) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v4/${lieu}${depuis ? `/${depuis.slice(0, 13)}` : ''}`);
 
 /** NOTAM et SNOWTAM d'un terrain (code OACI) : même forme que lireNotam() (functions/dashboard/api/donnees.js). */
-export async function lireNotamSia(lieu, cache, waitUntil) {
-  const cle = cleSia(lieu);
+// depuis : début de la période demandée (ISO), pour les NOTAM qui commencent après les 4 jours d'une recherche (texte français)
+export async function lireNotamSia(lieu, cache, waitUntil, depuis = null) {
+  const cle = cleSia(lieu, depuis);
   const deja = await cache?.match(cle);
   if (deja) return deja.json();
 
@@ -26,7 +27,7 @@ export async function lireNotamSia(lieu, cache, waitUntil) {
     headers: { Cookie: session, Referer: FORMULAIRE, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json', 'User-Agent': AGENT },
     body: new URLSearchParams({
       ':operation': 'postAeroPibRequest',
-      valid_from: `${new Date().toISOString().slice(0, 19)}Z`,
+      valid_from: `${(depuis ? new Date(Math.max(Date.parse(depuis), Date.now())) : new Date()).toISOString().slice(0, 19)}Z`,
       duration: `${PERIODE_H}00`, // HHMM
       traffic: 'VI',
       'aero[]': lieu,
@@ -68,6 +69,24 @@ export function choisir(sia, faa) {
     ...sia, compte, complement: notam.length + sup.length + obstacles.length,
     notam: [...sia.notam, ...notam], sup: [...sia.sup, ...sup], obstacles: [...sia.obstacles, ...obstacles],
   };
+}
+
+/**
+ * NOTAM pris à la FAA parce qu'ils commencent après les 4 jours du SIA : leur texte français est demandé au SIA,
+ * en cherchant à partir de leur date de début (3 recherches au plus).
+ */
+export async function francaisPlusTard(n, lieu, cache, waitUntil) {
+  const l = [...(n.notam || []), ...(n.sup || []), ...(n.obstacles || [])].filter((x) => !x.snow && !x.texteFr && /^\d{4}-/.test(x.debut || ''));
+  if (!l.length) return n;
+  const debuts = [...new Set(l.map((x) => x.debut.slice(0, 10)))].sort().slice(0, 3);
+  const fr = new Map();
+  const k = (num) => { const m = String(num || '').match(/([A-Z])0*(\d+)\/(\d\d)/); return m ? `${m[1]}${m[2]}/${m[3]}` : num; };
+  for (const j of debuts) {
+    const r = await lireNotamSia(lieu, cache, waitUntil, `${j}T00:00:00Z`).catch(() => null);
+    for (const x of r?.ok ? [...r.notam, ...r.sup, ...r.obstacles] : []) if (x.texteFr) fr.set(k(x.numero), x.texteFr);
+  }
+  const ajouter = (t) => (t || []).map((x) => (!x.texteFr && fr.has(k(x.numero)) ? { ...x, texteFr: fr.get(k(x.numero)) } : x));
+  return { ...n, notam: ajouter(n.notam), sup: ajouter(n.sup), obstacles: ajouter(n.obstacles) };
 }
 
 /** NOTAM en vigueur dans la période du SIA, sans doublon, ni annulé ou remplacé par un autre de la liste. Des SNOWTAM comptent pour un. */

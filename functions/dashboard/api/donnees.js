@@ -8,7 +8,7 @@ import { lireMessages } from '../../_messages.js';
 import { questionDuJour } from '../../_questions.js';
 import { lireCartes } from '../../_cartes.js';
 import { lireEcransTv } from '../../_ecrans-tv.js';
-import { lireNotamSia, choisir, ranger } from '../../_notam_sia.js';
+import { lireNotamSia, choisir, ranger, francaisPlusTard } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
@@ -188,7 +188,9 @@ export async function lireNotam(env, cache, waitUntil, debug, lieu = 'LFOB') {
     lireNotamFaa(env, cache, waitUntil, false, lieu).catch(panne),
   ]);
   if (sia.raison === 'inconnu' && !faa.total) return sia;
-  const n = choisir(sia, faa);
+  let n = choisir(sia, faa);
+  // NOTAM venus de la FAA (au-delà des 4 jours du SIA, ou liste FAA plus complète) : texte français demandé au SIA
+  if (n.ok && sia.ok) n = await francaisPlusTard(n, lieu, cache, waitUntil).catch(() => n);
   if (!cache) return n;
   const cle = new Request(`${CACHE_NOTAM_SECOURS}/${lieu}`);
   if (n.ok) {
