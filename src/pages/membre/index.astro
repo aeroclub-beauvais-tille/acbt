@@ -1714,6 +1714,19 @@ const outilsAdmin = [
   #vent .qraf { font-style: normal; font-weight: 700; font-size: .86em; margin-left: 4px; white-space: nowrap; }
   #vent .qfu small .qraf { font-size: 1em; }
   @media (max-width: 759px) { #vent .qraf { display: block; margin-left: 0; } }
+  /* Téléphone : numéro de piste dans un cadre assez large pour « 302° », marge de chaque côté (Hugo, 30/12) */
+  @media (max-width: 599px) {
+    #vent .qfu { grid-template-columns: 40px minmax(0, 1fr); gap: 7px; padding: 6px 7px 6px 6px; }
+    #vent .qfu .n { padding: 4px 0; }
+    #vent .qfu small { white-space: nowrap; letter-spacing: -.015em; }
+    #vent .qfu small .att { width: 12px; height: 12px; margin-right: 2px; }
+  }
+  /* Petits téléphones (< 400 px) : « 20 kt travers gauche » ne tient plus sur une demi-largeur, cases sur une colonne */
+  @media (max-width: 399px) {
+    #vent .qfus { grid-template-columns: 1fr; }
+    #vent .qfu:nth-child(3) { margin-top: 6px; }
+    #vent .qraf { display: inline; margin-left: 6px; }
+  }
   /* Cap de la piste centré sous le QFU : le ° ne compte pas dans le centrage */
   #vent .qfu .n .dg { display: inline-block; width: 0; }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
