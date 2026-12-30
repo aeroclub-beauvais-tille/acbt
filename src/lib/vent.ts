@@ -102,8 +102,9 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
     if (dir == null || f == null) return `<div class="qfu"><span class="n">${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div><b>${f === 0 ? 'Vent calme' : 'Vent variable'}</b><small>pas de composante</small></div></div>`;
     const c = comp(cap, f), cg = g ? comp(cap, g) : null;
     // Rafales : la valeur utile de CHAQUE composante (face/arrière et travers), à côté d'elle, seulement si elle est plus forte
-    // Rafales dans une colonne à droite de la case, alignées d'une ligne et d'une case à l'autre (Hugo, 30/12)
-    const raf = (v: number, vg: number | undefined) => `<em class="qraf">${vg != null && Math.abs(vg) - Math.abs(v) >= 3 ? `rafales ${Math.abs(vg)} kt` : ''}</em>`;
+    // Rafales dans une colonne à droite de la case, alignées d'une ligne et d'une case à l'autre ; dès que la station
+    // annonce des rafales, elles sont sur les deux lignes des quatre pistes, même si l'écart est faible (Hugo, 30/12)
+    const raf = (v: number, vg: number | undefined) => `<em class="qraf">${vg != null ? `rafales ${Math.abs(vg)} kt` : ''}</em>`;
     const t1 = c.face >= 0 ? `${c.face} kt de face` : `${-c.face} kt arrière`, r1 = raf(c.face, cg?.face);
     const cote = (v: number) => (v > 0 ? ' droite' : v < 0 ? ' gauche' : '');
     const tMax = Math.max(Math.abs(c.trav), cg ? Math.abs(cg.trav) : 0);
