@@ -1085,14 +1085,16 @@ const outilsAdmin = [
   /* Tablette en portrait sur une colonne (iPad mini, 600 à 759 px) : rose à gauche, les 4 pistes en colonne à droite (demande d'Hugo, 04/12) */
   /* iPad mini, tablette portrait (600–759 px), version B d'Hugo (30/12) : chiffres et rose à gauche, 4 cases jusqu'au bord droit */
   @media (min-width: 600px) and (max-width: 759px) {
-    .carte-vent { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: repeat(4, min-content) 1fr; column-gap: 18px; align-items: center; }
+    .carte-vent { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: repeat(3, min-content) 1fr; column-gap: 18px; align-items: center; }
     .carte-vent :global(.vd) { display: contents; }
     .carte-vent :global(.vd > :not(svg)) { grid-column: 1; justify-self: center; }
     .carte-vent :global(.vd > .t) { grid-row: 1; } .carte-vent :global(.vd > .vraf) { grid-row: 2; }
-    .carte-vent :global(.vd > .vsous) { grid-row: 3; } .carte-vent :global(.vd > .vtemp) { grid-row: 4; font-size: .8rem; white-space: nowrap; }
-    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 5; width: 210px; margin-top: 2px; }
+    .carte-vent :global(.vd > .vsous) { grid-row: 3; }
+    /* Température en haut à droite, au-dessus des cases (Hugo, 30/12) */
+    .carte-vent :global(.vd > .vtemp) { grid-column: 2; grid-row: 1 / 3; justify-self: center; align-self: center; margin: 0; font-size: .95rem; white-space: nowrap; }
+    .carte-vent :global(.vd svg) { grid-column: 1; grid-row: 4; width: 210px; margin-top: 6px; }
     /* 4 cases en 2 colonnes (12 | 30, puis 04 | 22, comme la TV ; Hugo 30/12), rafales à la ligne */
-    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 1 / 6; align-self: center; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
+    .carte-vent :global(.qfus) { grid-column: 2; grid-row: 4; align-self: center; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 0; }
     .carte-vent :global(.qfu) { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 9px 10px 9px 8px; }
     .carte-vent :global(.qfu .n) { font-size: 1.3rem; } .carte-vent :global(.qfu .n i) { font-size: .66rem; }
     .carte-vent :global(.qfu b) { font-size: .98rem; } .carte-vent :global(.qfu small) { font-size: .78rem; }
