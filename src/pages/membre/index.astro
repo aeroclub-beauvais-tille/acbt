@@ -1710,6 +1710,10 @@ const outilsAdmin = [
   #accueil .bloc-vent > .bt, #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h {
     background: var(--surface); color: var(--bt-c); border-bottom: 2px solid #00A8EF; padding-bottom: 8px; }
   #accueil .bloc-vent > .bt { margin-bottom: 0 !important; }
+  /* Version 2 d'Hugo (30/12) : titre de « Vent et pistes » sur fond marine, tout le bloc d'un seul tenant, trait fin discret */
+  #accueil .bloc-vent > .bt { background: var(--navy); color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+  #accueil .bloc-vent > .bt .bt-nb { color: #cfe3f5; }
+  @media (min-width: 600px) and (max-width: 759px) { #vent .vtemp { margin-bottom: 14px; } }
   /* Filet bleu ciel seulement sous « Vent et pistes » ; ailleurs un fin trait gris (Hugo : « il choque un peu ») */
   #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
   #accueil .bloc-vent #vent { padding-top: 12px; }
