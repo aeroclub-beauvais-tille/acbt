@@ -46,7 +46,7 @@ export async function tablesAlertes(db) {
   }
   for (const c of SUJETS.filter((x) => x !== 'messages')) {
     // Signalements techniques (2026-12-10) : à choisir, pas envoyés aux téléphones déjà abonnés
-    const def = c === 'signalements' ? 0 : 1;
+    const def = A_CHOISIR.includes(c) ? 0 : 1;
     if (!deja.has(c)) { try { await db.prepare(`ALTER TABLE abonnements ADD COLUMN ${c} INTEGER NOT NULL DEFAULT ${def}`).run(); } catch { /* ajoutée entre-temps */ } }
   }
   // Compte du membre qui a activé les notifications sur ce téléphone (rappels de SES échéances, suivi de SES envois)
@@ -54,7 +54,10 @@ export async function tablesAlertes(db) {
 }
 
 /** Ce qu'un membre peut choisir de recevoir sur son téléphone. */
-export const SUJETS = ['meteo', 'documents', 'messages', 'signalements'];
+// notam : nouveaux NOTAM LFOB, réservé aux admins (Hugo 30/12), à choisir comme les signalements
+export const SUJETS = ['meteo', 'documents', 'messages', 'signalements', 'notam'];
+/** Sujets à choisir (pas reçus par les téléphones déjà abonnés) ; notam : admins seulement. */
+export const A_CHOISIR = ['signalements', 'notam'];
 
 /** Clés de chiffrement d'un abonnement envoyé par le téléphone (sub.toJSON()), en texte pour la base, ou null. */
 export function clesAbonnement(abonnement) {

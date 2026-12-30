@@ -2,10 +2,12 @@
 // Chaque membre choisit ce qu'il reçoit : alertes météo (MAA, LVP), documents avion, messages du club.
 //   GET     [?endpoint=…]                → clé publique VAPID (et les choix de ce téléphone s'il est abonné)
 //   POST    { abonnement, sujets? }      → active les notifications sur ce téléphone ;
-//                                           sujets = { meteo, documents, messages } (sinon : choix gardés, tout pour un nouveau)
+//                                           sujets = { meteo, documents, messages, signalements, notam } (sinon : choix gardés, tout pour un nouveau)
 //   DELETE  { endpoint }                 → coupe les notifications de ce téléphone
 import { session } from '../../../_comptes.js';
-import { clesAbonnement, clesVapid, tablesAlertes, json, SUJETS } from '../../../_alertes.js';
+import { clesAbonnement, clesVapid, tablesAlertes, json, SUJETS, A_CHOISIR } from '../../../_alertes.js';
+
+const estAdminSession = (s) => !!s && (s.qui === 'admin' || s.membre?.role === 'admin');
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, erreur: 'Base non reliée.' }, 503);
@@ -27,20 +29,27 @@ export async function onRequestPost({ request, env }) {
   if (!endpoint || !/^https:\/\//.test(endpoint) || endpoint.length > 1000) return json({ ok: false, erreur: 'Abonnement invalide.' }, 400);
   await tablesAlertes(env.DB);
   const cles = clesAbonnement(d.abonnement);
-  const choix = d.sujets && typeof d.sujets === 'object' ? SUJETS.map((s) => (d.sujets[s] ? 1 : 0)) : null;
+  const qui = await session(request, env).catch(() => null);
+  let choix = null;
+  if (d.sujets && typeof d.sujets === 'object') {
+    // Sujet absent de la demande (ex. NOTAM, réglé seulement dans Compte) : le choix déjà enregistré est gardé
+    const avant = await env.DB.prepare(`SELECT ${SUJETS.join(', ')} FROM abonnements WHERE endpoint = ?1`).bind(endpoint).first();
+    choix = SUJETS.map((s) => (s in d.sujets ? (d.sujets[s] ? 1 : 0) : avant ? (avant[s] ? 1 : 0) : 0));
+    // Nouveaux NOTAM : réservé aux admins
+    if (!estAdminSession(qui)) choix[SUJETS.indexOf('notam')] = 0;
+  }
   const maintenant = new Date().toISOString();
   if (choix) {
     await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ${SUJETS.map((_, i) => '?' + (i + 4)).join(', ')})
       ON CONFLICT(endpoint) DO UPDATE SET membre = 1, cles = COALESCE(excluded.cles, abonnements.cles),
       ${SUJETS.map((s) => `${s} = excluded.${s}`).join(', ')}`).bind(endpoint, maintenant, cles, ...choix).run();
   } else {
-    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ${SUJETS.map((x) => (x === 'signalements' ? 0 : 1)).join(', ')})
+    await env.DB.prepare(`INSERT INTO abonnements (endpoint, nom, cree, admin, membre, cles, ${SUJETS.join(', ')}) VALUES (?1, '', ?2, 0, 1, ?3, ${SUJETS.map((x) => (A_CHOISIR.includes(x) ? 0 : 1)).join(', ')})
       ON CONFLICT(endpoint) DO UPDATE SET membre = 1, cles = COALESCE(excluded.cles, abonnements.cles)`).bind(endpoint, maintenant, cles).run();
   }
   // Le téléphone est rattaché au compte connecté (rappels de ses échéances, réponse à ses envois)
   try {
-    const s = await session(request, env);
-    if (s && s.qui === 'membre') await env.DB.prepare('UPDATE abonnements SET compte = ?1 WHERE endpoint = ?2').bind(s.membre.id, endpoint).run();
+    if (qui && qui.qui === 'membre') await env.DB.prepare('UPDATE abonnements SET compte = ?1 WHERE endpoint = ?2').bind(qui.membre.id, endpoint).run();
   } catch { /* sans gravité */ }
   const r = await env.DB.prepare(`SELECT ${SUJETS.join(', ')} FROM abonnements WHERE endpoint = ?1`).bind(endpoint).first();
   return json({ ok: true, sujets: Object.fromEntries(SUJETS.map((s) => [s, !!(r && r[s])])) });

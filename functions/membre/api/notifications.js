@@ -6,6 +6,7 @@ import { json, tableNotifs } from '../../_alertes.js';
 import { tableMessages } from '../../_messages.js';
 import { etatLvp, finAuto } from '../../_lvp.js';
 import { tableMaa, MAA_VISIBLES } from '../../_maa.js';
+import { session } from '../../_comptes.js';
 
 /**
  * Alertes météo terminées : LVP désactivées, arrêtées par l'admin ou finies à 03h00 (seule la dernière activation peut être en cours),
@@ -32,8 +33,11 @@ async function terminees(db, lignes) {
   return fini;
 }
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ ok: false, notifs: [] }, 503);
+  // Nouveaux NOTAM : montrés aux admins seulement
+  const s = await session(request, env).catch(() => null);
+  const admin = !!s && (s.qui === 'admin' || s.membre?.role === 'admin');
   await Promise.all([tableNotifs(env.DB), tableMessages(env.DB)]);
   const depuis = new Date(Date.now() - 60 * 86400000).toISOString();
   const [n, m] = await env.DB.batch([
@@ -50,7 +54,7 @@ export async function onRequestGet({ env }) {
   const jour = (d) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d));
   const aujourdhui = jour(Date.now());
   const estLvp = (r) => r.cle === 'lvp' || (r.cle === 'fin' && /^Fin des (Pré-)?LVP/.test(r.titre || ''));
-  n.results = (n.results || []).filter((r) => !(estLvp(r) && jour(r.date) < aujourdhui));
+  n.results = (n.results || []).filter((r) => !(estLvp(r) && jour(r.date) < aujourdhui) && (admin || r.sujet !== 'notam'));
   // MAA : retirés le lendemain de leur fin de validité à 03h00 (heure de Paris) ; message « MAA annulé » : le lendemain de son envoi à 03h00
   const maa = (n.results || []).filter((r) => r.cle && r.cle.startsWith('maa:'));
   if (maa.length) {

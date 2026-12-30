@@ -146,15 +146,16 @@ async function abonnement() {
 
 // Cloche : ouvre l'historique (messages du club, alertes météo, documents avion des 60 derniers jours) ;
 // les sujets se choisissent dans Compte › Notifications.
-type Sujets = { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean };
+type Sujets = { meteo: boolean; documents: boolean; messages: boolean; signalements: boolean; notam: boolean };
 interface Notif { ref: string; sujet: string; titre: string; texte: string; auteur: string; lien: string; date: string; termine?: boolean; fin?: boolean; important?: boolean }
 const CHOIX = 'acbt-notif-sujets';
 const VU = 'acbt-notif-vu';
 const EFFACE = 'acbt-notif-efface'; // date de la dernière notification effacée sur ce téléphone
-const TOUS: Sujets = { meteo: true, documents: true, messages: true, signalements: true };
-const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message club', signalements: 'Signalement technique' };
+// « Tout coché » proposé au premier lancement : sans les nouveaux NOTAM (admins, à choisir dans Compte)
+const TOUS: Sujets = { meteo: true, documents: true, messages: true, signalements: true, notam: false };
+const NOMS: Record<string, string> = { meteo: 'Alerte météo', documents: 'Documents avion', messages: 'Message club', signalements: 'Signalement technique', notam: 'NOTAM LFOB' };
 // Choix enregistrés avant l'ajout des signalements (10/12) : signalements non choisis, comme sur le serveur
-const choixLocaux = (): Sujets => { try { const c = localStorage.getItem(CHOIX); return c ? { ...TOUS, signalements: false, ...JSON.parse(c) } : { ...TOUS }; } catch { return { ...TOUS }; } };
+const choixLocaux = (): Sujets => { try { const c = localStorage.getItem(CHOIX); return c ? { ...TOUS, signalements: false, notam: false, ...JSON.parse(c) } : { ...TOUS }; } catch { return { ...TOUS }; } };
 const poster = (corps: object) => fetch(ABO, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
 const lireVu = () => { try { return localStorage.getItem(VU) || ''; } catch { return ''; } };
 const lireEfface = () => { try { return localStorage.getItem(EFFACE) || ''; } catch { return ''; } };
@@ -296,7 +297,8 @@ async function cloche(bouton: HTMLButtonElement) {
     const vu = lireVu();
     await charger();
     // (une alerte météo déjà terminée, ou un message de fin d'alerte, ne s'ouvre pas)
-    const n = notifs.find((x) => x.date > vu && x.date > lireEfface() && !x.termine);
+    // (les nouveaux NOTAM restent dans la liste, sans s'ouvrir d'eux-mêmes)
+    const n = notifs.find((x) => x.date > vu && x.date > lireEfface() && !x.termine && x.sujet !== 'notam');
     if (n && !un?.open && !hist.open) ouvrirUn(n.ref, n);
   }
 
@@ -336,7 +338,7 @@ async function cloche(bouton: HTMLButtonElement) {
   });
 
   ok.addEventListener('click', async () => {
-    const sujets = Object.fromEntries(cases().map((i) => [i.dataset.sujet, i.checked])) as Sujets;
+    const sujets = { ...choixLocaux(), ...Object.fromEntries(cases().map((i) => [i.dataset.sujet, i.checked])) } as Sujets;
     ok.disabled = true;
     try {
       if (!Object.values(sujets).some(Boolean)) {
@@ -442,7 +444,7 @@ export async function etatAppareil(): Promise<{ possible: boolean; actif: boolea
   const a = await abonnement().catch(() => null);
   let actif = false;
   try { actif = !!a?.sub && localStorage.getItem('acbt-notif-club') === a.sub.endpoint; } catch { /* privé */ }
-  return { possible: !!a && 'Notification' in window, actif, sujets: actif ? choixLocaux() : { meteo: false, documents: false, messages: false, signalements: false } };
+  return { possible: !!a && 'Notification' in window, actif, sujets: actif ? choixLocaux() : { meteo: false, documents: false, messages: false, signalements: false, notam: false } };
 }
 
 /** Enregistre les sujets reçus sur cet appareil (tout décoché = notifications coupées sur cet appareil). */
