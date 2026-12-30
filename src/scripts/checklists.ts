@@ -12,6 +12,10 @@ type Onglet = 'abn' | 'prevol' | 'ops' | 'cl' | 'atis';
 const ONGLETS: [Onglet, string][] = [['abn', 'ABN'], ['prevol', 'PRÉVOL'], ['ops', 'OPS'], ['cl', 'C/L'], ['atis', 'ATIS']];
 const CLE_ETAT = 'acbt-ql';
 const cleCoches = (im: string) => 'acbt-ql-coches-' + im;
+// Relevé de l'horamètre (facultatif) : valeur au départ (Vérification poste) et à l'arrivée (Au parking), demande d'Hugo du 30/12/2026
+const cleHoro = (im: string) => 'acbt-ql-horo-' + im;
+type Horo = { dep: string; arr: string };
+const HORO0: Horo = { dep: '', arr: '' };
 const CLE_ATIS = 'acbt-ql-atis';
 const CLE_ARCHIVE = 'acbt-ql-atis-archive'; // ATIS enregistrés (feuilles papier rangées) : copie de l'appareil, synchronisée avec le compte
 const CLE_SUPPR = 'acbt-ql-atis-suppr'; // notes supprimées ici, pas encore annoncées au serveur (hors ligne)
@@ -90,7 +94,19 @@ export function demarrer() {
   const avion = () => D.avions.find((a) => a.im === etat.av)!;
   const fam = () => D.familles[avion().f];
   let coches: Record<string, number[]> = lire(cleCoches(etat.av), {});
-  const sauver = () => { ecrire(CLE_ETAT, etat); ecrire(cleCoches(etat.av), coches); };
+  let horo: Horo = lire(cleHoro(etat.av), HORO0);
+  const sauver = () => { ecrire(CLE_ETAT, etat); ecrire(cleCoches(etat.av), coches); ecrire(cleHoro(etat.av), horo); };
+  let saisieHoro: null | { k: 'dep' | 'arr'; cle: string; n: number } = null; // pavé de l'horamètre ouvert
+  let tampon = '';
+  const nombre = (x: string) => x ? parseFloat(x.replace(',', '.')) : NaN;
+  // Temps de vol à l'horamètre (arrivée − départ), avec autant de décimales que le relevé
+  function tempsVol() {
+    const a = nombre(horo.arr), d = nombre(horo.dep);
+    if (!(a > d) || a - d > 24) return '';
+    const dec = Math.max((horo.arr.split(',')[1] || '').length, (horo.dep.split(',')[1] || '').length);
+    const h = a - d, m = Math.round(h * 60);
+    return `${h.toFixed(dec).replace('.', ',')} h <small>(${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')})</small>`;
+  }
 
   // OPS : « Vitesses et données » (les tableaux) puis les briefings à cocher
   const DONNEES: Checklist = { id: 'donnees', t: 'Vitesses et données', e: [] };
@@ -139,6 +155,7 @@ export function demarrer() {
     ${fenetrePartage ? fenetre() : ''}
     ${vueAtis && enAtis ? fiche() : ''}
     ${choixAvion ? feuilleAvion() : ''}
+    ${saisieHoro ? paveHoro() : ''}
     ${confirmer ? `<div class="ql-voile"><div class="ql-dlg" role="dialog"><p>${esc(confirmer.txt)}</p><div><button data-a="non">${T('Annuler', 'Cancel')}</button><button class="go" data-a="oui">${esc(confirmer.bouton || T('Effacer', 'Clear'))}</button></div></div></div>` : ''}`;
     ZONES.forEach((z, k) => { const el = racine!.querySelector(z), g = garde[k]; if (el && g) { el.scrollTop = g[0]; el.scrollLeft = g[1]; } });
     const cur = racine!.querySelector('.ql-it.cur');
@@ -181,8 +198,21 @@ export function demarrer() {
     { let n = 0; c.e.forEach((e, b) => { if (estLigne(e)) n++; else if (estBloc(e)) { for (const _ of e.l) { if (replie(o, c.id + ':' + b, /^briefing/i.test(c.t))) cachees.add(n); n++; } } }); }
     for (let k = 0; k < total; k++) if (!f.has(k) && !cachees.has(k)) { premier = k; break; }
     ligneCourante = premier;
+    // Horamètre : relevé facultatif, départ en Vérification poste, arrivée Au parking
+    const sens = /parking/.test(c.id) ? 'arr' : /poste/.test(c.id) ? 'dep' : '';
+    // Pastille à droite de la ligne : le relevé, saisi au pavé (facultatif)
+    const horometre = (n: number, k0: string, v0?: string) => {
+      const k = sens as 'dep' | 'arr', val = horo[k], tv = k === 'arr' ? tempsVol() : '';
+      return `<div class="ql-hligne">${ligneSimple(n, k0, v0)}
+        <button class="ql-hchip ${val ? 'rempli' : ''}" data-a="horo" data-v="${k}:${o}:${c.id}:${n}">${val ? esc(val) : '<i>—</i>'}<small>h</small></button></div>
+        ${tv ? `<div class="ql-htv2">${T('Temps de vol', 'Flight time')} <b>${tv}</b></div>` : ''}`;
+    };
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
+      if (sens && /^Horamètre$/.test(k)) return horometre(n, k, v);
+      return ligneSimple(n, k, v);
+    };
+    const ligneSimple = (n: number, k: string, v?: string) => {
       // Ligne validée (en vert) : titre sans sa 2e ligne et valeurs à la suite, pour tenir sur une ligne (ex. Essais magnétos)
       return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(f.has(n) ? tr(k).split('\n')[0] : tr(k))}</span></span>${v ? `<span class="v"><span>${br(f.has(n) ? tr(v).replace(/\n/g, ' / ') : tr(v))}</span></span>` : ''}</span></button>`;
     };
@@ -195,6 +225,17 @@ export function demarrer() {
       <div class="ql-items">${corps}<div class="ql-fin">${T('// FIN', '// END')}</div></div>
       <div class="ql-actions"><button class="ql-termine ${fini ? 'fait' : ''}" data-a="termine">${fini ? T('C/L TERMINÉE ✓', 'C/L COMPLETE ✓') : T('C/L TERMINÉE', 'C/L COMPLETE')}</button><button class="ql-suiv" data-a="item-suiv" ${premier < 0 ? 'disabled' : ''}>${T('SUIV.', 'NEXT')}</button></div>
     </section>`;
+  }
+  function paveHoro() {
+    const k = saisieHoro!.k;
+    const t = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'eff'];
+    return `<div class="ql-fvoile" data-a="horo-annuler"></div><div class="ql-feuille ql-hpave" role="dialog">
+      <div class="ql-grip"></div>
+      <h3>${T('Horamètre', 'Hour meter')} · ${k === 'dep' ? T('départ', 'start') : T('arrivée', 'end')}</h3>
+      <div class="ql-haff">${tampon ? esc(tampon) : '<i>0000,00</i>'}<span>h</span></div>
+      <div class="qa-touches">${t.map((x) => `<button data-a="horo-t" data-v="${x}" class="${x === 'eff' ? 'eff' : ''}">${x === 'eff' ? '⌫' : x}</button>`).join('')}</div>
+      <div class="ql-hact"><button data-a="horo-annuler">${T('Annuler', 'Cancel')}</button>${horo[k] ? `<button data-a="horo-vider">${T('Effacer', 'Clear')}</button>` : ''}<button class="go" data-a="horo-ok">OK</button></div>
+    </div>`;
   }
   function ops() {
     const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table class="${Math.max(x.tete?.length || 0, ...x.l.map((r) => r.length)) >= 4 ? 'large' : ''}">${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
@@ -461,7 +502,7 @@ export function demarrer() {
       case 'avion-choix':
       case 'avion':
         choixAvion = false; choixMenu = false;
-        etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); etat.sel = {};
+        etat.av = v; menuOuvert = false; coches = lire(cleCoches(v), {}); horo = lire(cleHoro(v), HORO0); etat.sel = {};
         history.replaceState(null, '', location.pathname + '?avion=' + encodeURIComponent(v));
         break;
       case 'onglet': etat.onglet = v as Onglet; abnDetail = false; menuCl = pasCommencee(v as Onglet); break;
@@ -484,6 +525,23 @@ export function demarrer() {
         finie(o, c, s);
         break;
       }
+      // Horamètre (facultatif) : pavé, OK coche la ligne ; la checklist se valide aussi sans relevé
+      case 'horo': { const [k, oo, cid, n] = v.split(':'); saisieHoro = { k: k as 'dep' | 'arr', cle: oo + ':' + cid, n: +n }; tampon = horo[k as 'dep' | 'arr']; break; }
+      case 'horo-t': {
+        if (v === 'eff') tampon = tampon.slice(0, -1);
+        else if (v === ',') { if (tampon && !tampon.includes(',')) tampon += ','; }
+        else { const [e, d] = tampon.split(','); if (d !== undefined ? d.length < 2 : e.length < 6) tampon += v; }
+        break;
+      }
+      case 'horo-annuler': saisieHoro = null; break;
+      case 'horo-vider': if (saisieHoro) horo[saisieHoro.k] = ''; saisieHoro = null; break;
+      case 'horo-ok': {
+        if (!saisieHoro) break;
+        const x = tampon.replace(/,$/, '');
+        horo[saisieHoro.k] = x;
+        if (x) { const s = new Set(coches[saisieHoro.cle] || []); s.add(saisieHoro.n); coches[saisieHoro.cle] = [...s]; }
+        saisieHoro = null; break;
+      }
       case 'raz-cl': { const c = choisie(o); if (c) delete coches[o + ':' + c.id]; break; }
       case 'termine': {
         const c = choisie(o)!; coches[o + ':' + c.id] = Array.from({ length: nbLignes(c) }, (_, k) => k);
@@ -502,7 +560,7 @@ export function demarrer() {
       case 'raz':
         confirmer = o === 'atis'
           ? { txt: T('Supprimer cette fiche ATIS ?', 'Delete this ATIS sheet?'), bouton: T('Supprimer', 'Delete'), ok: () => { if (A.id) oublier(A.id); nouvelleFeuille(); sauverAtis(); } }
-          : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; etat.sel = {}; } };
+          : { txt: T(`Nouveau vol : décocher toutes les checklists de ${etat.av} ?`, `New flight: uncheck all ${etat.av} checklists?`), ok: () => { coches = {}; horo = { ...HORO0 }; etat.sel = {}; } };
         break;
       case 'non': confirmer = null; break;
       case 'oui': confirmer?.ok(); confirmer = null; break;
@@ -584,6 +642,18 @@ export function demarrer() {
     e.stopPropagation();
     action(b.dataset.a!, b.dataset.v || '');
   });
+  // Clavier physique (ordinateur) : pavé de l'horamètre
+  addEventListener('keydown', (e) => {
+    if (!saisieHoro) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) action('horo-t', k);
+    else if (k === ',' || k === '.') action('horo-t', ',');
+    else if (k === 'Backspace') action('horo-t', 'eff');
+    else if (k === 'Enter') action('horo-ok', '');
+    else if (k === 'Escape') action('horo-annuler', '');
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
   // Clavier physique (ordinateur) dans l'onglet ATIS
   addEventListener('keydown', (e) => {
     if (etat.onglet !== 'atis' || choixAvion || confirmer || fenetrePartage || vueAtis) return;
@@ -744,8 +814,8 @@ export function demarrer() {
     if (avant && enVol()) return false; // vol en cours : on réessaiera
     try { localStorage.setItem(CLE_JOUR, j); } catch { /* */ }
     if (!avant && init) return false; // premier passage après la mise en ligne : on ne touche à rien
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-')) localStorage.removeItem(k); } catch { /* */ }
-    coches = {}; etat.sel = {}; ouverts.clear(); abnDetail = false; vueAtis = 0;
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('acbt-ql-coches-') || k.startsWith('acbt-ql-horo-')) localStorage.removeItem(k); } catch { /* */ }
+    coches = {}; horo = { ...HORO0 }; etat.sel = {}; ouverts.clear(); abnDetail = false; vueAtis = 0;
     nouvelleFeuille(); purger(); // la fiche de la veille reste dans les Enregistrés
     sauver(); sauverAtis();
     base = plat(); baseAv = etat.av; // rien n'est envoyé aux tablettes reliées

@@ -151,6 +151,28 @@ const donnees = { avions: liste, familles: FAMILLES, retour: url('/membre/#avion
   .ql-it.ok .v > span { padding-left: .35em; }
   .ql-it.cur { border-color: var(--ciel) !important; background: rgba(0,168,239,.08) !important; --f: #000d13; }
   .ql-it.seul .d { display: none; }
+  /* Horamètre : pastille du relevé (facultatif) à droite de la ligne, pavé, temps de vol */
+  .ql-hligne { display: flex; align-items: center; }
+  .ql-hligne .ql-it { flex: 1; min-width: 0; }
+  .ql-htv2 { padding: 0 16px 10px; font-size: 14px; color: var(--gris); text-transform: uppercase; letter-spacing: .4px; }
+  .ql-htv2 b { font-family: var(--mono); color: var(--texte); font-size: 17px; text-transform: none; margin-left: 6px; }
+  .ql-htv2 b small { color: var(--gris); font-size: 13px; }
+  .ql-hchip { flex: none; display: flex; align-items: center; gap: 6px; min-width: 128px; justify-content: flex-end; height: 44px; margin-left: 6px; padding: 0 12px !important; border: 2px dashed var(--trait) !important; border-radius: 10px; background: transparent !important; color: var(--gris) !important; font-family: var(--mono); font-size: 21px; font-weight: 700; }
+  .ql-hchip i { font-style: normal; }
+  .ql-hchip small { font-size: 14px; }
+  .ql-hchip.rempli { border-style: solid !important; border-color: var(--vert) !important; color: var(--vert) !important; }
+  .ql-hpave h3 { margin: 6px 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .6px; color: #9aa6b6; }
+  .ql-haff { font-family: var(--mono); font-size: 40px; font-weight: 700; text-align: right; padding: 8px 14px; margin-bottom: 12px; border-radius: 12px; background: #000; border: 2px solid var(--ciel); color: #fff; }
+  .ql-haff i { font-style: normal; color: #3a4554; }
+  .ql-haff span { font-size: 20px; color: #8392a8; margin-left: 8px; }
+  .ql-hpave .qa-touches { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .ql-hpave .qa-touches button { min-height: 56px; }
+  .ql-hact { display: flex; gap: 10px; margin-top: 12px; }
+  .ql-hact button { flex: 1; min-height: 50px; border-radius: 12px; font-weight: 800; font-size: 17px; background: #1e242d !important; color: #fff !important; }
+  .ql-hact .go { background: var(--ciel) !important; color: #000 !important; }
+  .ql.clair .ql-hpave .ql-haff { background: #f3f6f9; color: #15212c; }
+  .ql.clair .ql-hact button { background: #e3eaf1 !important; color: #15212c !important; }
+  .ql.clair .ql-hact .go { background: var(--ciel) !important; color: #04182e !important; }
   .ql-si { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 18px; padding: 14px 6px 6px; color: #fff; }
   .ql-si { width: 100%; text-align: left; }
   .ql-si i { transition: transform .15s; width: 30px; height: 30px; border-radius: 50%; background: var(--ciel); flex: none; display: grid; place-items: center; font-style: normal; color: #04182e; font-size: 15px; }

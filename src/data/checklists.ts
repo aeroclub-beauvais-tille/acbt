@@ -110,7 +110,7 @@ const normalesRobin = (o: { rechauffePoste: string; pompeMer: string; pompeApres
       ['Volets', 'Rentrés'], ['Robinet essence', 'Ouvert'], ['Compensateur', 'Neutre'], ['Frein', 'Serré'],
       ['Anticollision', 'ON'], ['Indicateur de virage', '(si équipé) OFF'], ['Feux de nav', 'OFF'], ['Phares', 'OFF'],
       ['Batterie', 'ON'], ['Alternateur', 'OFF'], ['Mixture', 'Poussée'], ['Réchauffage carburation', o.rechauffePoste],
-      ['Pompe électrique', 'OFF'], ['Disjoncteurs', 'Enclenchés'], ['Horamètre', 'Vérifié'],
+      ['Pompe électrique', 'OFF'], ['Disjoncteurs', 'Enclenchés'], ['Horamètre', 'Noté'],
       ['Autonomie / heure de posé maxi', 'Vérifiée / annoncée'], ['Panneau d’alarmes', '(si équipé) Testé'],
       ['Batterie', 'OFF'], ['Manette de gaz', 'Réduit'], ['Altimètre', 'Réglé'], ['Master radio', 'OFF'],
       ['Balise portable d’urgence', 'À bord et accessible'], ['Trousse de secours', 'À bord et accessible'],
@@ -330,7 +330,7 @@ const d120: Famille = {
     { g: 'Au sol', cl: [
       cl('Vérification poste', [
         ['Compensateur', 'Neutre'], ['Contacts magnétos', 'OFF'], ['Phare', 'OFF'], ['Feux de nav', 'OFF'], ['Anticollision', 'OFF'],
-        ['Altimètres', 'Réglés'], ['Horamètre', 'Vérifié'], ['Batterie', 'OFF'], ['Robinet essence', 'Ouvert'], ['Manette des gaz', 'Réduit'],
+        ['Altimètres', 'Réglés'], ['Horamètre', 'Noté'], ['Batterie', 'OFF'], ['Robinet essence', 'Ouvert'], ['Manette des gaz', 'Réduit'],
         ['Réchauffe carbu', 'ON ou OFF'], ['Radio', 'OFF'], ['Transpondeur', 'OFF'],
       ]),
       cl('Avant mise en route', [
