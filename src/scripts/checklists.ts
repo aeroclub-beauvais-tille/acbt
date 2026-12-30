@@ -212,14 +212,33 @@ export function demarrer() {
         ${tv ? `<span class="ql-htv"><small>${T('Temps de vol', 'Flight time')}</small><b>${tv}</b></span>` : ''}
       </div>`;
     };
+    const VAR = (() => { try { return localStorage.getItem('acbt-ql-horo-v') || 'A'; } catch { return 'A'; } })();
+    const camera = (k: 'dep' | 'arr', ph: string) => ph
+      ? `<button class="ql-hcam on" data-a="horo-voir" data-v="${k}" aria-label="${T('Voir la photo', 'View photo')}">${svg('photo')}</button>`
+      : `<label class="ql-hcam" aria-label="${T('Photographier l’horamètre', 'Take a photo')}"><input type="file" accept="image/*" capture="environment" data-horo-photo="${k}">${svg('photo')}</label>`;
+    // Version A : une seule case (libellé, valeur, appareil photo) ; version B : tout dans la ligne de la checklist
+    const horoA = (n: number) => {
+      const k = sens as 'dep' | 'arr', val = horo[k], ph = horo[k === 'dep' ? 'pdep' : 'parr'], tv = k === 'arr' ? tempsVol() : '';
+      return `<div class="ql-horo"><div class="ql-hbox ${val ? 'rempli' : ''}">
+        <button class="ql-hsaisie" data-a="horo" data-v="${k}:${o}:${c.id}:${n}"><small>${k === 'dep' ? T('Départ', 'Start') : T('Arrivée', 'End')}</small><b>${val ? esc(val) + '<i> h</i>' : T('Relevé facultatif', 'Optional')}</b></button>
+        <span class="sep"></span>${camera(k, ph)}</div>
+        ${tv ? `<span class="ql-htv"><small>${T('Temps de vol', 'Flight time')}</small><b>${tv}</b></span>` : ''}</div>`;
+    };
+    const horoB = (n: number, k0: string, v0?: string) => {
+      const k = sens as 'dep' | 'arr', val = horo[k], ph = horo[k === 'dep' ? 'pdep' : 'parr'], tv = k === 'arr' ? tempsVol() : '';
+      const clavier = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 13h2M11 13h2M15 13h2M8 17h8"/></svg>';
+      return `<div class="ql-hligne">${ligneSimple(n, k0, val ? val + ' h' : v0, val ? 'chiffre' : '')}
+        <button class="ql-hcam ${val ? 'on' : ''}" data-a="horo" data-v="${k}:${o}:${c.id}:${n}" aria-label="${T('Saisir le relevé', 'Enter reading')}">${clavier}</button>${camera(k, ph)}</div>
+        ${tv ? `<div class="ql-htv2">${T('Temps de vol', 'Flight time')} <b>${tv}</b></div>` : ''}`;
+    };
     const ligne = ([k, v]: Ligne) => {
       const n = i++;
-      if (sens && /^Horamètre$/.test(k)) return ligneSimple(n, k, v) + horometre(n);
+      if (sens && /^Horamètre$/.test(k)) return VAR === 'B' ? horoB(n, k, v) : ligneSimple(n, k, v) + horoA(n);
       return ligneSimple(n, k, v);
     };
-    const ligneSimple = (n: number, k: string, v?: string) => {
+    const ligneSimple = (n: number, k: string, v?: string, plus = '') => {
       // Ligne validée (en vert) : titre sans sa 2e ligne et valeurs à la suite, pour tenir sur une ligne (ex. Essais magnétos)
-      return `<button class="ql-it ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(f.has(n) ? tr(k).split('\n')[0] : tr(k))}</span></span>${v ? `<span class="v"><span>${br(f.has(n) ? tr(v).replace(/\n/g, ' / ') : tr(v))}</span></span>` : ''}</span></button>`;
+      return `<button class="ql-it ${plus} ${f.has(n) ? 'ok' : ''} ${n === premier ? 'cur' : ''} ${v ? '' : 'seul'}" data-a="coche" data-v="${n}"><span class="l"><span class="d"></span><span class="k"><span>${br(f.has(n) ? tr(k).split('\n')[0] : tr(k))}</span></span>${v ? `<span class="v"><span>${br(f.has(n) ? tr(v).replace(/\n/g, ' / ') : tr(v))}</span></span>` : ''}</span></button>`;
     };
     const corps = c.e.map((e, b) => estLigne(e) ? ligne(e)
       : estBloc(e) ? (() => { const r = replie(o, c.id + ':' + b, /^briefing/i.test(c.t)); const l = e.l.map(ligne).join(''); return `<button class="ql-si ${r ? 'replie' : ''}" data-a="replier" data-v="${c.id}:${b}" aria-expanded="${!r}"><i>▾</i>${esc(tr(e.si))}${T(' :', ':')}</button>${r ? '' : `<div class="ql-bloc">${l}</div>`}`; })()
@@ -245,7 +264,7 @@ export function demarrer() {
   function vuePhoto() {
     const k = photoHoro as 'dep' | 'arr';
     return `<div class="ql-voile ql-hvue" data-a="horo-voir-fermer"><img src="${horo[k === 'dep' ? 'pdep' : 'parr']}" alt="${T('Photo de l’horamètre', 'Hour meter photo')}">
-      <div class="ql-hact"><button data-a="horo-photo-suppr" data-v="${k}">${T('Supprimer', 'Delete')}</button><button class="go" data-a="horo-voir-fermer">${T('Fermer', 'Close')}</button></div></div>`;
+      <div class="ql-hact"><button data-a="horo-photo-suppr" data-v="${k}">${T('Supprimer', 'Delete')}</button><label class="ql-hrep">${T('Reprendre', 'Retake')}<input type="file" accept="image/*" capture="environment" data-horo-photo="${k}"></label><button class="go" data-a="horo-voir-fermer">${T('Fermer', 'Close')}</button></div></div>`;
   }
   function ops() {
     const t = (x: Tableau) => `<div class="ql-carte"><h3>${esc(tr(x.t))}</h3><table class="${Math.max(x.tete?.length || 0, ...x.l.map((r) => r.length)) >= 4 ? 'large' : ''}">${x.tete ? `<tr>${x.tete.map((h) => `<th>${esc(tr(h))}</th>`).join('')}</tr>` : ''}${x.l.map((r) => {
