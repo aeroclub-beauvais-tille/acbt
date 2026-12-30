@@ -1,7 +1,7 @@
 // Fonctions de l'appli « Espace membre » côté téléphone : connexion, installation, documents hors ligne.
 import { simulation, maaSimules, lvpSimule, etiquetteSimulation } from '../lib/simulation-alertes';
 import { url } from '../lib/utils';
-import { ephemeride, heureLocale } from '../lib/soleil';
+import { ephemeride, heureLocale, evenement as heureSoleil, LFOB } from '../lib/soleil';
 import { rendreVent, lireMesure, ventStation, ligneTemperature, type Vent } from '../lib/vent';
 import { trierNotam, proceduresNotam, ligneNotam, detailNotam, notamIndispo, sourceNotam, NOTAM_INFO, NOTAM_VIDE, type Notam, type Provenance } from '../lib/notam';
 import { quiResa } from '../lib/noms-resa';
@@ -1300,7 +1300,9 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
   const evenement = (type: 'lever' | 'coucher', e?: EvCiel) => {
     const nom = type === 'lever' ? 'Lever' : 'Coucher';
     if (!e) return `<span class="cl-ev cl-vide" title="${nom}">${ICONE[type]}<span class="cl-h">–</span></span>`;
-    const h = new Date(e.heure);
+    // Même heure que la frise et la TV (la plus restrictive, Hugo 30/12) plutôt que celle de Sunsethue
+    const j = jourParis(new Date(e.heure));
+    const h = heureSoleil(new Date(Date.UTC(+j.slice(0, 4), +j.slice(4, 6) - 1, +j.slice(6, 8))), LFOB.lat, LFOB.lon, type === 'lever') ?? new Date(e.heure);
     const passe = h.getTime() < maintenant.getTime();
     const heure = `<span class="cl-h">${heureLocale(h)}<small>LT</small></span>`;
     const nuages = e.nuages != null ? ` · nuages ${Math.round(e.nuages * 100)} %` : '';

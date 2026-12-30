@@ -9,7 +9,9 @@ const rad = Math.PI / 180;
 /**
  * Heure (Date) du lever ou du coucher du soleil le jour civil `jour` (UTC) au lieu donné.
  * Calculateur solaire de la NOAA (algorithmes de Meeus) : donne les mêmes heures qu'Aerogest et Perfs
- * Heures arrondies à la minute la plus proche (choix du club, 06/12/2026 : ex. LFOB 06/12 lever 08:32, coucher 16:53).
+ * Heure la plus restrictive à la minute (Hugo, 30/12/2026) : les événements du matin (lever, aube) sont arrondis
+ * à la minute SUPÉRIEURE, ceux du soir (coucher, crépuscule) à la minute INFÉRIEURE. Ces heures servent partout
+ * (appli, TV, Checklists/ATIS, Couleurs du ciel) : ex. LFOB 30/12 lever 08:48, coucher 17:00.
  */
 export function evenement(jour: Date, lat: number, lon: number, lever: boolean, zenith = 90.833): Date | null {
   const j0 = Date.UTC(jour.getUTCFullYear(), jour.getUTCMonth(), jour.getUTCDate());
@@ -32,8 +34,8 @@ export function evenement(jour: Date, lat: number, lon: number, lever: boolean, 
     const ha = Math.acos(cosH) / rad;
     min = 720 - 4 * (lon + (lever ? ha : -ha)) - eqt;
   }
-  // Arrondi à la minute la plus proche (comme timeanddate et Sunsethue), et non tronqué
-  return new Date(Math.round(j0 / 60000 + min) * 60000);
+  // Plus restrictif : matin à la minute supérieure, soir à la minute inférieure (jour le plus court)
+  return new Date((lever ? Math.ceil : Math.floor)(j0 / 60000 + min) * 60000);
 }
 
 export interface Ephemeride { jourAero: Date; lever: Date; coucher: Date; nuitAero: Date; aubeCivile: Date | null; crepuscule: Date | null }
