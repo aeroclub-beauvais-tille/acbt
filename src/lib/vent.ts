@@ -79,7 +79,9 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
   const droite = f == null || f === 0 ? '' : `<i class="sep"></i><span>${f} kt</span>`;
   // Composantes pour chaque sens de piste. Piste préférentielle sur CHAQUE piste = le sens qui a le vent de face ;
   // par vent plein travers (à moins de 10° de la perpendiculaire) ou sans composante de face, les deux sens sont mis en avant
-  const comp = (cap: number, v: number) => { const a = ((dir! - cap) * Math.PI) / 180; return { face: Math.round(v * Math.cos(a)), trav: Math.round(v * Math.sin(a)) }; };
+  const comp = (cap: number, v: number) => { const a = ((dir! - cap) * Math.PI) / 180; return { face: rnd(v * Math.cos(a)), trav: rnd(v * Math.sin(a)) }; };
+  // Arrondi symétrique (3,5 → 4 et −3,5 → −4) : les deux sens d'une même piste donnent toujours la même valeur (Hugo, 30/12)
+  function rnd(x: number) { return Math.sign(x) * Math.round(Math.abs(x) + 1e-9) + 0; } // 1e-9 : sin(30°) vaut 0,49999… en machine
   // Pistes mises en avant (Hugo, 30/12) : le sens qui a le plus de vent de face, toutes pistes confondues, est la
   // piste conseillée (case pleine, .top) ; l'autre piste n'est verte (.co) que si elle a vraiment du vent de face
   // (vent à plus de 10° de sa perpendiculaire) ; par vent plein travers, ses deux sens restent neutres.
