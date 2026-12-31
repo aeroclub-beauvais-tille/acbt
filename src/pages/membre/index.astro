@@ -1361,7 +1361,7 @@ const outilsAdmin = [
     .carte-vent :global(.vd .vsous) { font-size: 18px; margin-top: 6px; }
     .carte-vent :global(.vd svg) { width: min(100%, 400px); margin-top: 8px; }
     .carte-vent :global(.qfus) { gap: 10px; margin-top: 10px; }
-    .carte-vent :global(.qfu) { grid-template-columns: 50px minmax(0, 1fr); gap: 10px; padding: 9px 14px; border-radius: 12px; }
+    .carte-vent :global(.qfu) { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 9px 14px; border-radius: 12px; }
     .carte-vent :global(.qfu .n) { font-size: 24px; }
     .carte-vent :global(.qfu .n i) { font-size: 13px; }
     .carte-vent :global(.qfu b) { font-size: 19px; }
@@ -1759,6 +1759,10 @@ const outilsAdmin = [
      téléphone et iPad mini, les cases passent sur une seule colonne pour avoir la place. */
   #vent .qfu .ql { display: grid; grid-template-columns: minmax(0, 1fr) 9.6em; column-gap: 10px; align-items: baseline; font-size: .64rem; }
   #vent .qfu .ql .qraf { display: block; margin: 0; font-size: 1em; white-space: nowrap; color: #c3d6ea; font-weight: 600; } /* version A d'Hugo : rafales en gris clair, orange = vent arrière seulement */
+  /* Tablette en paysage et petits écrans larges (760 px et plus, hors PC) : cadre du numéro assez large pour « 302° » */
+  @media (min-width: 760px) and (not ((hover: hover) and (pointer: fine))), (min-width: 760px) and (max-width: 1099px) {
+    #vent .qfu { grid-template-columns: 44px minmax(0, 1fr); gap: 9px; }
+  }
   #vent .qfu .ql b + .qraf { font-size: 1.25em; } /* chaque rafale à la taille de sa ligne : 1re ligne comme le vent de face, 2e comme le travers (Hugo) */
   #vent .qfu .ql b, #vent .qfu .ql small { min-width: 0; }
   #vent .qfus { grid-template-columns: 1fr; } #vent .qfu:nth-child(3) { margin-top: 6px; }
