@@ -1759,6 +1759,14 @@ const outilsAdmin = [
   #vent .qfu .ql b + .qraf { font-size: 1.25em; } /* chaque rafale à la taille de sa ligne : 1re ligne comme le vent de face, 2e comme le travers (Hugo) */
   #vent .qfu .ql b, #vent .qfu .ql small { min-width: 0; }
   #vent .qfus { grid-template-columns: 1fr; } #vent .qfu:nth-child(3) { margin-top: 6px; }
+  /* Téléphone sans rafales (Hugo, 31/12) : 2 colonnes, 12 et 30 à gauche, 04 et 22 à droite ; une colonne sur les écrans trop étroits */
+  #vent .qfu.nr .ql { grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 380px) and (max-width: 599px) {
+    #vent .qfus:has(.qfu.nr) { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; grid-auto-flow: column; }
+    #vent .qfus:has(.qfu.nr) .qfu:nth-child(3) { margin-top: 0; }
+    #vent .qfus:has(.qfu.nr) .qfu { grid-template-columns: 38px minmax(0, 1fr); gap: 6px; padding: 6px 5px 6px 5px; }
+    #vent .qfus:has(.qfu.nr) .qfu small { letter-spacing: -.025em; }
+  }
   @media (min-width: 600px) and (max-width: 759px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: .78rem; } }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
     #vent .qfu .ql { font-size: 14.5px; } #vent .qfu .ql b + .qraf { font-size: 1.31em; }

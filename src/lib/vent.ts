@@ -112,7 +112,7 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
     const att = trop ? `<svg class="att" viewBox="0 0 24 24" aria-label="Vent de travers ≥ ${TRAVERS_MAX} kt (limite DR400)"><path d="M12 2.5 1.5 21h21z" fill="currentColor"/><path d="M12 9.5v5.2M12 17.6v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>` : '';
     const t2 = `${att}${Math.abs(c.trav)} kt travers${cote(c.trav)}`, r2 = raf(c.trav, cg?.trav);
     const cl = n === top ? ' qtop co' : conseilles.has(n) ? ' co' : c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : '';
-    return `<div class="qfu${cl}"><span class="n">${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div class="ql"><b>${t1}</b>${r1}<small>${t2}</small>${r2}</div></div>`;
+    return `<div class="qfu${cl}${g ? '' : ' nr'}"><span class="n">${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div class="ql"><b>${t1}</b>${r1}<small>${t2}</small>${r2}</div></div>`;
   }).join('');
   return { svg: s, gauche, droite, sous, qfus };
 }
