@@ -180,25 +180,60 @@ async function jetonNms(env, cache, waitUntil, hote) {
 // NOTAM affichés (TV et appli) : ceux du SIA, sauf s'il ne répond pas ou s'il en donne moins que la FAA (voir choisir()).
 // Si aucune source ne répond, la dernière liste reçue pour ce terrain (gardée 24 h, « secours »).
 const CACHE_NOTAM_SECOURS = 'https://cache.acbt60.local/dashboard/api/notam-secours';
+// Liste PARTAGÉE par tous (comptes, TV, veille des admins), gardée dans la base D1 (Hugo 31/12) : une seule actualisation
+// toutes les 10 min par terrain, quel que soit le centre Cloudflare. Pendant qu'une instance actualise, les autres servent la
+// liste précédente. SIA en panne : on ne le redemande pas avant 15 min ; plafond du jour atteint : pas avant minuit UTC.
+const FRAIS = 10 * 60e3;
+async function tableNotamCache(db) {
+  await db.prepare('CREATE TABLE IF NOT EXISTS notam_cache (lieu TEXT PRIMARY KEY, valeur TEXT, lu INTEGER NOT NULL DEFAULT 0, essai INTEGER NOT NULL DEFAULT 0, sia_pause INTEGER NOT NULL DEFAULT 0)').run();
+}
 export async function lireNotam(env, cache, waitUntil, debug, lieu = 'LFOB') {
+  if (debug || !env.DB) return actualiserNotam(env, cache, waitUntil, debug, lieu, 0);
+  const db = env.DB;
+  let ligne;
+  try { await tableNotamCache(db); ligne = await db.prepare('SELECT valeur, lu, essai, sia_pause FROM notam_cache WHERE lieu = ?1').bind(lieu).first(); }
+  catch { return actualiserNotam(env, cache, waitUntil, false, lieu, 0); }
+  const maintenant = Date.now();
+  const garde = () => { try { return ligne?.valeur ? JSON.parse(ligne.valeur) : null; } catch { return null; } };
+  if (ligne && maintenant - ligne.lu < FRAIS && garde()) return garde();
+  // Une seule instance actualise (prise de tour pour 60 s) ; les autres rendent la liste gardée
+  await db.prepare('INSERT OR IGNORE INTO notam_cache (lieu, lu, essai) VALUES (?1, 0, 0)').bind(lieu).run();
+  const pris = await db.prepare('UPDATE notam_cache SET essai = ?1 WHERE lieu = ?2 AND essai < ?3').bind(maintenant, lieu, maintenant - 60e3).run();
+  if (!pris.meta?.changes && garde()) return garde();
+  const n = await actualiserNotam(env, cache, waitUntil, false, lieu, ligne?.sia_pause || 0);
+  const pause = n.siaRaison === 'SIA plafond du jour' ? new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z').getTime() + 86400e3
+    : n.siaRaison && n.siaRaison !== 'pause' && n.siaRaison !== 'inconnu' ? maintenant + 15 * 60e3 : (n.siaRaison === 'pause' ? ligne?.sia_pause || 0 : 0);
+  const { siaRaison, ...corps } = n;
+  if (corps.ok && !corps.secours) {
+    await db.prepare('UPDATE notam_cache SET valeur = ?1, lu = ?2, essai = 0, sia_pause = ?3 WHERE lieu = ?4').bind(JSON.stringify(corps), maintenant, pause, lieu).run();
+    return corps;
+  }
+  // Aucune source : nouvel essai dans 2 min au plus tôt, la liste gardée reste servie
+  await db.prepare('UPDATE notam_cache SET essai = ?1, sia_pause = ?2 WHERE lieu = ?3').bind(maintenant + 60e3, pause, lieu).run();
+  const vieux = garde();
+  return vieux?.ok ? { ...vieux, secours: true, raisonPanne: corps.raison } : corps;
+}
+
+async function actualiserNotam(env, cache, waitUntil, debug, lieu, siaPause) {
   if (debug) return lireNotamFaa(env, cache, waitUntil, debug, lieu);
   const panne = (e) => ({ ok: false, raison: String(e?.message || e) });
   const [sia, faa] = await Promise.all([
-    lireNotamSia(lieu, cache, waitUntil).catch(panne),
+    siaPause > Date.now() ? { ok: false, raison: 'pause' } : lireNotamSia(lieu, cache, waitUntil).catch(panne),
     lireNotamFaa(env, cache, waitUntil, false, lieu).catch(panne),
   ]);
-  if (sia.raison === 'inconnu' && !faa.total) return sia;
+  const siaRaison = sia.ok ? null : sia.raison;
+  if (sia.raison === 'inconnu' && !faa.total) return { ...sia, siaRaison };
   let n = choisir(sia, faa);
   // NOTAM venus de la FAA (au-delà des 4 jours du SIA, ou liste FAA plus complète) : texte français demandé au SIA
   if (n.ok && sia.ok) n = await francaisPlusTard(n, lieu, cache, waitUntil).catch(() => n);
-  if (!cache) return n;
+  if (!cache) return { ...n, siaRaison };
   const cle = new Request(`${CACHE_NOTAM_SECOURS}/${lieu}`);
   if (n.ok) {
     waitUntil?.(cache.put(cle, new Response(JSON.stringify(n), { headers: { 'Cache-Control': 'public, max-age=86400' } })));
-    return n;
+    return { ...n, siaRaison };
   }
   const vieux = await cache.match(cle).then((r) => (r ? r.json() : null)).catch(() => null);
-  return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n.raison } : n;
+  return vieux?.ok ? { ...vieux, secours: true, raisonPanne: n.raison, siaRaison } : { ...n, siaRaison };
 }
 
 async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {

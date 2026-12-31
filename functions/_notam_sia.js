@@ -37,6 +37,8 @@ export async function lireNotamSia(lieu, cache, waitUntil, depuis = null) {
     signal: AbortSignal.timeout(DELAI),
   });
   const j = await r.json().catch(() => null);
+  // Plafond de SOFIA (tous ses utilisateurs) : « Le numéro de séquence du PIB 9999 a été dépassé pour ce jour »
+  if (/séquence|sequence|dépass/i.test(String(j?.['status.message'] || ''))) return { ok: false, raison: 'SIA plafond du jour' };
   if (r.status === 400 || lieu === 'ZZZZ') return { ok: false, raison: 'inconnu' }; // « Aucun aérodrome trouvé. »
   if (!r.ok || !j) return { ok: false, raison: `SIA ${r.status}` };
   const d = JSON.parse(j['status.message']);
