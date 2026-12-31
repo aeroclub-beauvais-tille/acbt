@@ -8,11 +8,11 @@ import { lireMessages } from '../../_messages.js';
 import { questionDuJour } from '../../_questions.js';
 import { lireCartes } from '../../_cartes.js';
 import { lireEcransTv } from '../../_ecrans-tv.js';
-import { lireNotamSia, choisir, ranger, francaisPlusTard } from '../../_notam_sia.js';
+import { lireNotamSia, choisir, ranger, francaisPlusTard, enLignes } from '../../_notam_sia.js';
 
 const AVWX_CLE = 'v1k-d7EgXdAiRybNQZ6gij20qSs0n9DEPki8lQD0jjo'; // clé publique déjà utilisée par le site
 const CACHE = 'https://cache.acbt60.local/dashboard/api/donnees';
-const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v5'; // v5 : numéro sans série en double
+const CACHE_NOTAM = 'https://cache.acbt60.local/dashboard/api/notam-v6'; // v6 : retours à la ligne gardés
 
 export async function onRequestGet({ env, request, waitUntil }) {
   const debug = new URL(request.url).searchParams.get('debug');
@@ -221,7 +221,7 @@ async function lireNotamFaa(env, cache, waitUntil, debug, lieu = 'LFOB') {
     const icao = (core.notamTranslation || []).find((t) => t.type === 'ICAO')?.formattedText || '';
     const q = (icao.match(/Q\)\s*[A-Z]{4}\/Q([A-Z]{2})([A-Z]{2})/) || String(n.selectionCode || '').match(/^Q([A-Z]{2})([A-Z]{2})/) || []);
     const e = (icao.match(/E\)\s*([\s\S]*?)(?:\n[FG]\)|$)/) || [])[1] || n.text || '';
-    const texteNet = e.replace(/\s+/g, ' ').trim();
+    const texteNet = enLignes(e);
     // Champ D) : créneaux horaires dans la période de validité (ex. « 1500-1545 », heures UTC)
     const horaires = String(n.schedule || (icao.match(/(?:^|\s)D\)\s*([\s\S]*?)(?=\s+[EFG]\)|$)/) || [])[1] || '').replace(/\s+/g, ' ').trim() || null;
     // SNOWTAM (état de surface des pistes, format OACI propre) : affiché en tête, avec un badge dédié

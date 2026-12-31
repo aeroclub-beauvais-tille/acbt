@@ -7,7 +7,7 @@ const FORMULAIRE = `${SOFIA}/sofia/pages/notamsearchaero.html`;
 const AGENT = 'ACBT-espace-membre/1.0';
 const DELAI = 12_000;
 const PERIODE_H = 96; // NOTAM en vigueur dans les 4 jours qui viennent : le maximum accepté par SOFIA
-const cleSia = (lieu, depuis) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v4/${lieu}${depuis ? `/${depuis.slice(0, 13)}` : ''}`);
+const cleSia = (lieu, depuis) => new Request(`https://cache.acbt60.local/membre/api/notam-sia-v5/${lieu}${depuis ? `/${depuis.slice(0, 13)}` : ''}`);
 
 /** NOTAM et SNOWTAM d'un terrain (code OACI) : même forme que lireNotam() (functions/dashboard/api/donnees.js). */
 // depuis : début de la période demandée (ISO), pour les NOTAM qui commencent après les 4 jours d'une recherche (texte français)
@@ -118,6 +118,20 @@ export function ranger(liste) {
 const p = (n, l = 2) => String(n).padStart(l, '0');
 const groupe = (iso) => (/^\d{4}-/.test(iso || '') ? iso.slice(2, 16).replace(/[-T:]/g, '') : iso || ''); // 2026-12-01T12:00 → 2612011200
 const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+/**
+ * Texte E) d'un NOTAM avec ses retours à la ligne utiles, comme sur SOFIA-Briefing (Hugo 31/12) : tirets, horaires, fins de phrase.
+ * Les coupures de la source en pleine phrase (lignes d'environ 70 caractères) sont recollées, pour ne pas couper le texte au milieu.
+ */
+export function enLignes(t) {
+  const l = String(t || '').replace(/\r/g, '').split('\n').map((x) => x.replace(/[ \t]+/g, ' ').trim()).filter(Boolean);
+  const out = [];
+  for (const x of l) {
+    const avant = out[out.length - 1];
+    const recoller = avant && avant.length >= 55 && !/[:;.]$/.test(avant) && !/^[-–•]/.test(x);
+    if (recoller) out[out.length - 1] = `${avant} ${x}`; else out.push(x);
+  }
+  return out.join('\n');
+}
 
 function lireUn(n) {
   const numero = `${n.series}${p(n.number, 4)}/${p(n.year)}`;
@@ -131,7 +145,7 @@ function lireUn(n) {
     n.itemD && `D) ${n.itemD}`,
     `E) ${n.itemE}`,
   ].filter(Boolean).join('\n');
-  return { numero, sujet: q.code23 || null, etat: q.code45 || null, debut: n.startValidity || null, fin: n.endValidity || null, texte: net(n.itemE), texteFr: net(n.multiLanguage?.itemE) || null, horaires: net(n.itemD) || null, brut: brut.slice(0, 4000), snow: false };
+  return { numero, sujet: q.code23 || null, etat: q.code45 || null, debut: n.startValidity || null, fin: n.endValidity || null, texte: enLignes(n.itemE), texteFr: enLignes(n.multiLanguage?.itemE) || null, horaires: net(n.itemD) || null, brut: brut.slice(0, 4000), snow: false };
 }
 
 function lireSnowtam(s) {

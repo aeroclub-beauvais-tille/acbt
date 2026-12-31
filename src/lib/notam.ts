@@ -25,7 +25,8 @@ const ORDRE = ['RWY', 'TWY', 'APN', 'LGT', ANTENNE, 'GNSS', 'COM', 'AIR', 'PROC'
 const cat = (q: string | null) => CATS.find(([re]) => re.test(q || '')) ?? [null, 'INFO', 'Divers', 'gris'] as const;
 // Mots d'indisponibilité en rouge (abréviations développées comme ForeFlight)
 const ROUGES = /\b(CLSD|CLOSED|U\/S|UNSERVICEABLE|OUT OF ORDER|OUT OF SERVICE|NOT AVBL|NOT AVAILABLE|SUSPENDED|PROHIBITED|FORBIDDEN|UNUSABLE|INUTILISABLES?|HORS SERVICE|FERMEE?S?|INTERDITE?S?|SUSPENDUE?S?|INDISPONIBLES?|WITHDRAWN)\b/g;
-const texteNotam = (t: string) => esc(t).replace(ROUGES, (m) => `<em>${m === 'CLSD' ? 'CLOSED' : m === 'U/S' ? 'UNSERVICEABLE' : m === 'NOT AVBL' ? 'NOT AVAILABLE' : m}</em>`);
+// Retours à la ligne du NOTAM gardés (tirets, horaires), comme sur SOFIA-Briefing
+const texteNotam = (t: string) => esc(t).replace(/\n/g, '<br>').replace(ROUGES, (m) => `<em>${m === 'CLSD' ? 'CLOSED' : m === 'U/S' ? 'UNSERVICEABLE' : m === 'NOT AVBL' ? 'NOT AVAILABLE' : m}</em>`);
 export const actif = (debut: string | null) => { const d = utc(debut); return !!d && d.getTime() <= Date.now(); };
 function validite(debut: string | null, fin: string | null) {
   const d = utc(debut), f = fin && /^\d{4}-/.test(fin) ? new Date(fin) : null;
