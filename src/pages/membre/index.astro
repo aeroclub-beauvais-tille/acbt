@@ -673,12 +673,14 @@ const outilsAdmin = [
   /* Message « Important » : liseré et étiquette rouges (couleurs du logo) */
   .nh-liste :global(.nh-n.imp) { border-left: 5px solid var(--bad); }
   .nh-liste :global(.nh-imp) { margin-left: 6px; background: var(--bad); color: #fff; }
-  .notif-un.imp { box-shadow: inset 0 6px 0 var(--bad); }
+  .notif-un.imp { background: linear-gradient(to bottom, var(--bar) 0 env(safe-area-inset-top, 0px), var(--bad) 0 calc(env(safe-area-inset-top, 0px) + 6px), var(--surface) 0); }
   .notif-un.imp .mc-tag { background: var(--bad); color: #fff; }
   .nh-liste :global(.nh-fini) { margin-left: 6px; background: var(--surface-2); color: var(--muted); }
   .nh-liste :global(.nh-vide) { color: var(--muted); padding: 10px 2px; }
   /* Un message seul (notification touchée ou reçue appli ouverte) : plein écran sur téléphone, fenêtre au centre sur grand écran */
-  .notif-un { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--surface); color: var(--ink); display: none; flex-direction: column; overflow: auto; }
+  .notif-un { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; padding: calc(28px + env(safe-area-inset-top, 0px)) 22px calc(18px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to bottom, var(--bar) 0 env(safe-area-inset-top, 0px), var(--surface) 0); color: var(--ink); display: none; flex-direction: column; overflow: auto; }
+  /* iPhone/iPad : la zone de l'heure reste marine sous l'alerte plein écran. Si elle passait au blanc, iOS 26
+     gardait ensuite un dégradé flou gris en haut de l'appli, même après la fermeture de l'alerte. */
   .notif-un[open] { display: flex; }
   .notif-un::backdrop { background: rgba(14,26,43,.55); }
   .nu-corps { flex: 1; }
