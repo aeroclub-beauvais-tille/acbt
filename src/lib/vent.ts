@@ -87,19 +87,21 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
   // (vent à plus de 10° de sa perpendiculaire) ; par vent plein travers, ses deux sens restent neutres.
   const conseilles = new Set<string>();
   let top: string | null = null;
+  // Piste interdite (Hugo, 31/12) : travers (rafales comprises) ≥ limite DR400 → piste en rouge, jamais conseillée
+  const tropTravers = (cap: number) => dir != null && f != null && Math.max(Math.abs(comp(cap, f).trav), g ? Math.abs(comp(cap, g).trav) : 0) >= TRAVERS_MAX;
   if (dir != null && f) {
     let meilleur = 0;
     for (const p of PISTES) for (const [n, cap] of [p.a, p.b]) {
       const face = f * Math.cos(((dir - cap) * Math.PI) / 180);
-      if (Math.round(face) >= 1 && face > meilleur) { meilleur = face; top = n; }
+      if (!tropTravers(cap as number) && Math.round(face) >= 1 && face > meilleur) { meilleur = face; top = n as string; }
     }
     for (const p of PISTES) {
       const cosA = Math.cos(((dir - p.a[1]) * Math.PI) / 180);
-      if (Math.abs(cosA) >= Math.sin((10 * Math.PI) / 180) && Math.round(Math.abs(f * cosA)) >= 1) conseilles.add(cosA > 0 ? p.a[0] : p.b[0]);
+      if (!tropTravers(p.a[1] as number) && Math.abs(cosA) >= Math.sin((10 * Math.PI) / 180) && Math.round(Math.abs(f * cosA)) >= 1) conseilles.add(cosA > 0 ? p.a[0] : p.b[0]);
     }
   }
   const qfus = PISTES.flatMap((p) => [p.a, p.b]).map(([n, cap]) => {
-    if (dir == null || f == null) return `<div class="qfu"><span class="n">${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div><b>${f === 0 ? 'Vent calme' : 'Vent variable'}</b><small>pas de composante</small></div></div>`;
+    if (dir == null || f == null) return `<div class="qfu"><span class="n"${trop ? ` title="Vent de travers ≥ ${TRAVERS_MAX} kt : limite DR400 dépassée"` : ''}>${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div><b>${f === 0 ? 'Vent calme' : 'Vent variable'}</b><small>pas de composante</small></div></div>`;
     const c = comp(cap, f), cg = g ? comp(cap, g) : null;
     // Rafales : la valeur utile de CHAQUE composante (face/arrière et travers), à côté d'elle, seulement si elle est plus forte
     // Rafales dans une colonne à droite de la case, alignées d'une ligne et d'une case à l'autre ; dès que la station
@@ -109,9 +111,8 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
     const cote = (v: number) => (v > 0 ? ' droite' : v < 0 ? ' gauche' : '');
     const tMax = Math.max(Math.abs(c.trav), cg ? Math.abs(cg.trav) : 0);
     const trop = tMax >= TRAVERS_MAX;
-    const att = trop ? `<svg class="att" viewBox="0 0 24 24" aria-label="Vent de travers ≥ ${TRAVERS_MAX} kt (limite DR400)"><path d="M12 2.5 1.5 21h21z" fill="currentColor"/><path d="M12 9.5v5.2M12 17.6v.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>` : '';
-    const t2 = `${att}${Math.abs(c.trav)} kt travers${cote(c.trav)}`, r2 = raf(c.trav, cg?.trav);
-    const cl = n === top ? ' qtop co' : conseilles.has(n) ? ' co' : c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : '';
+    const t2 = `${Math.abs(c.trav)} kt travers${cote(c.trav)}`, r2 = raf(c.trav, cg?.trav);
+    const cl = trop ? ` ko${c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : ''}` : n === top ? ' qtop co' : conseilles.has(n) ? ' co' : c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : '';
     return `<div class="qfu${cl}${g ? '' : ' nr'}"><span class="n">${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div class="ql"><b>${t1}</b>${r1}<small>${t2}</small>${r2}</div></div>`;
   }).join('');
   return { svg: s, gauche, droite, sous, qfus };

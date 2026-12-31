@@ -503,6 +503,8 @@ const modeles = { 'F-BTBJ': 'DR315', ...Object.fromEntries(avions.map((a) => [a.
   .qfu.co { border-color: transparent; background: var(--panel2); } .qfu.co b { color: inherit; }
   .qfu.co .n { background: var(--okbg); border-color: var(--ok); color: var(--ok); }
   .qfu.qtop .n { background: var(--ok); border-color: var(--ok); color: #fff; } .qfu.qtop .n i { color: #fff; }
+  .qfu.ko .n { background: #d93636; border-color: #d93636; color: #fff; } .qfu.ko .n i { color: #fff; } /* travers ≥ 22 kt, limite DR400 (Hugo, 31/12) */
+  .qfu.ko small { color: #d93636; font-weight: 700; }
   /* Rafales à la ligne, jamais coupées (« rafales 10 kt ») : les 4 cases gardent la même hauteur par ligne */
   .qfu .qraf { display: block; font-style: normal; font-weight: 700; font-size: 14.5px; color: var(--warn); white-space: nowrap; }
   .qfu small .qraf { font-size: inherit; }
