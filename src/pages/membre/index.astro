@@ -1736,7 +1736,7 @@ const outilsAdmin = [
   #vent .qfu.qtop .n i { color: #fff; }
   /* Travers ≥ 22 kt (limite DR400) : numéro de piste en rouge plein, travers en rouge (Hugo, 31/12) */
   #vent .qfu.ko .n { color: #fff; background: #d93636; border-color: #d93636; } #vent .qfu.ko .n i { color: #fff; }
-  #vent .qfu.ko .ql small, #vent .qfu.ko .ql small + .qraf { color: #ff8f8f; font-weight: 700; }
+  #vent .qfu .ql .qraf.ko-v, #vent .qfu .ql small.ko-v { color: #ff8f8f; font-weight: 700; } /* seulement la valeur qui dépasse 22 kt */
   #vent .qraf { font-style: normal; font-weight: 700; font-size: .86em; margin-left: 4px; white-space: nowrap; }
   #vent .qfu small .qraf { font-size: 1em; }
   @media (max-width: 759px) { #vent .qraf { display: block; margin-left: 0; } }
