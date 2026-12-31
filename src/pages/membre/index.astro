@@ -1685,6 +1685,8 @@ const outilsAdmin = [
   .ile-l .q { grid-column: 2 / 4; font-size: .88rem; font-weight: 600; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ile-pdf { flex: none; align-self: center; font-size: .66rem; font-weight: 800; line-height: 1; background: rgba(255,255,255,.22); padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
   .ile-l.o .ile-pdf { background: rgba(0,0,0,.12); }
+  .ile:not(.ouvert) .ile-pdf-haut { display: none; }
+  .ile-pdf-haut { color: inherit; text-decoration: none; }
   .ile-liste { padding: 0; }
   .ile-liste .ile-l { opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; border-top: 1px solid rgba(0,0,0,.18); }
   .ile.ouvert .ile-liste .ile-l { opacity: 1; transform: none; }
