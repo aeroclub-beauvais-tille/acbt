@@ -106,14 +106,16 @@ export function rendreVent(m: Vent | null | undefined, station: boolean, coneAng
     // Rafales : la valeur utile de CHAQUE composante (face/arrière et travers), à côté d'elle, seulement si elle est plus forte
     // Rafales dans une colonne à droite de la case, alignées d'une ligne et d'une case à l'autre ; dès que la station
     // annonce des rafales, elles sont sur les deux lignes des quatre pistes, même si l'écart est faible (Hugo, 30/12)
-    const raf = (v: number, vg: number | undefined) => `<em class="qraf">${vg != null ? `rafales ${Math.abs(vg)} kt` : ''}</em>`;
+    const raf = (v: number, vg: number | undefined, ko = false) => `<em class="qraf${ko ? ' ko-v' : ''}">${vg != null ? `rafales ${Math.abs(vg)} kt` : ''}</em>`;
     const t1 = c.face >= 0 ? `${c.face} kt de face` : `${-c.face} kt arrière`, r1 = raf(c.face, cg?.face);
     const cote = (v: number) => (v > 0 ? ' droite' : v < 0 ? ' gauche' : '');
     const tMax = Math.max(Math.abs(c.trav), cg ? Math.abs(cg.trav) : 0);
     const trop = tMax > TRAVERS_MAX;
-    const t2 = `${Math.abs(c.trav)} kt travers${cote(c.trav)}`, r2 = raf(c.trav, cg?.trav);
+    // En rouge, seulement la valeur qui dépasse la limite : le travers moyen et/ou sa rafale (Hugo, 31/12)
+    const t2 = `${Math.abs(c.trav)} kt travers${cote(c.trav)}`, r2 = raf(c.trav, cg?.trav, cg != null && Math.abs(cg.trav) > TRAVERS_MAX);
+    const t2ko = Math.abs(c.trav) > TRAVERS_MAX;
     const cl = trop ? ` ko${c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : ''}` : n === top ? ' qtop co' : conseilles.has(n) ? ' co' : c.face < 0 && Math.round(-c.face) >= 3 ? ' arr' : '';
-    return `<div class="qfu${cl}${g ? '' : ' nr'}"><span class="n"${trop ? ` title="Vent de travers > ${TRAVERS_MAX} kt : limite DR400 dépassée"` : ''}>${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div class="ql"><b>${t1}</b>${r1}<small>${t2}</small>${r2}</div></div>`;
+    return `<div class="qfu${cl}${g ? '' : ' nr'}"><span class="n"${trop ? ` title="Vent de travers > ${TRAVERS_MAX} kt : limite DR400 dépassée"` : ''}>${n}<i>${p3(cap)}<span class="dg">°</span></i></span><div class="ql"><b>${t1}</b>${r1}<small${t2ko ? ' class="ko-v"' : ''}>${t2}</small>${r2}</div></div>`;
   }).join('');
   return { svg: s, gauche, droite, sous, qfus };
 }
