@@ -291,7 +291,9 @@ function ileHtml(a: IleLigne, liste: boolean, rang = '') {
   const tete = a.c === VERT ? `<span class="ile-tete">${COCHE}</span>`
     : `<span class="ile-tete${a.lg ? ' lg' : ''}${a.on ? ' on' : ''}">${echap(a.lg || a.n || '!')}</span>`;
   // Dans la liste ouverte, le bouton PDF / NOTAM se place à côté du titre : le motif garde toute la 2e ligne
-  const lien = liste && a.href ? '<span class="ile-pdf">PDF ↗</span>' : liste && a.vers ? '<span class="ile-pdf">NOTAM ›</span>' : '';
+  // Ligne du haut (pile) : son propre bouton PDF, visible seulement quand la liste est ouverte (sinon le 1er MAA n'avait plus de lien)
+  const lien = liste && a.href ? '<span class="ile-pdf">PDF ↗</span>' : liste && a.vers ? '<span class="ile-pdf">NOTAM ›</span>'
+    : a.href ? `<a class="ile-pdf ile-pdf-haut" href="${echap(a.href)}" target="_blank" rel="noopener">PDF ↗</a>` : '';
   const corps = `${a.p ? `<i class="ile-remp" style="width:${a.p.toFixed(1)}%"></i>` : ''}${tete}<span class="ile-h"><b>${echap(a.t)}</b>${rang ? `<span class="ile-nb">${rang}</span>` : ''}${lien}</span><span class="cd">${a.cd}</span><span class="q">${echap(a.q)}</span>`;
   if (liste && a.href) return `<a class="ile-l${k}" href="${echap(a.href)}" target="_blank" rel="noopener">${corps}</a>`;
   if (liste && a.vers) return `<a class="ile-l${k}" href="#${a.vers}">${corps}</a>`;
@@ -334,8 +336,11 @@ function ileMaj() {
       ile.style.height = o ? `${ILE_H + liste.offsetHeight}px` : `${ILE_H}px`;
       if (o) { ileRang = 0; ileMontre(); }
     };
-    ile.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) return; bascule(); });
-    ile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bascule(); } });
+    // Une seule alerte : le toucher ouvre directement son PDF (ou les NOTAM), comme avant (Hugo, 31/12)
+    const seule = () => { const l = ileLignes(); return l.length === 1 && (l[0].href || l[0].vers) ? l[0] : null; };
+    const ouvrir = (a: IleLigne) => { if (a.href) window.open(a.href, '_blank', 'noopener'); else if (a.vers) location.hash = a.vers; };
+    ile.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('a')) return; const a = seule(); if (a) ouvrir(a); else bascule(); });
+    ile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const a = seule(); if (a) ouvrir(a); else bascule(); } });
     setInterval(ileMaj, 30_000); // comptes à rebours
   }
 }
