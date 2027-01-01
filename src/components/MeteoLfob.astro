@@ -1,71 +1,76 @@
 ---
 // METAR et TAF de LFOB dans une seule carte (appli membres, onglet Météo) : messages bruts, un liseré par bloc
 // à la couleur de sa catégorie, pastille « VFR spécial » / « VFR spécial possible ». Rendu : src/lib/brut.ts.
-// Lus sur AVWX à chaque publication du site, puis rafraîchis par le navigateur (METAR 5 min, TAF 10 min, et dès le retour dans l'appli).
+// Lus sur AVWX à chaque publication du site, puis rafraîchis par notre serveur (functions/membre/api/lfob.js) toutes les 5 min,
+// dès le retour dans l'appli, et 30 s après un échec.
 import { metar, taf, AVWX_CLE } from '../lib/metar';
 import { rendreLfob } from '../lib/brut';
+import { url } from '../lib/utils';
 const m = await metar();
 const t = await taf();
 ---
-<section class="carte-lfob" data-cle={AVWX_CLE} data-metar={m?.raw ?? ''} data-heure={m?.heure ?? ''} data-taf={t?.raw ?? ''}>
+<section class="carte-lfob" data-api={url('/membre/api/lfob')} data-cle={AVWX_CLE} data-metar={m?.raw ?? ''} data-heure={m?.heure ?? ''} data-taf={t?.raw ?? ''}>
   <div class="lfob-h"><span class="id">LFOB</span><span class="nm">Beauvais-Tillé</span></div>
   <div class="lfob-corps" set:html={rendreLfob(m?.raw ?? null, t?.raw ?? null)} />
 </section>
 <script>
   import { rendreLfob } from '../lib/brut';
   const carte = () => document.querySelector<HTMLElement>('.carte-lfob');
-  // METAR de plus de 2 h : on le signale à côté du titre (sinon rien : pas de « En direct »)
+  // LFOB publie toutes les 30 min : un METAR de 45 min ou plus est signalé à côté du titre (sinon rien : pas de « En direct »).
+  // À l'ouverture, on attend la première lecture (3 s au plus) : la page contient le METAR de sa publication, souvent ancien.
+  let signaler = false;
   const vieux = (iso: string) => {
     const t = new Date(iso).getTime();
-    if (isNaN(t)) return null;
-    const min = Math.round((Date.now() - t) / 60000);
-    return min > 120 ? `Ancien : il y a ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : null;
+    if (!signaler || isNaN(t)) return null;
+    const min = Math.floor((Date.now() - t) / 60000);
+    if (min < 45) return null;
+    return `Ancien : il y a ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`}`;
   };
+  let affiche = '';
   const dessiner = () => {
     const c = carte();
     if (!c) return;
-    c.querySelector('.lfob-corps')!.innerHTML = rendreLfob(c.dataset.metar || null, c.dataset.taf || null, vieux(c.dataset.heure ?? ''));
+    const html = rendreLfob(c.dataset.metar || null, c.dataset.taf || null, vieux(c.dataset.heure ?? ''));
+    if (html !== affiche) c.querySelector('.lfob-corps')!.innerHTML = affiche = html;
   };
-  const lireMetar = async (cle: string): Promise<{ raw: string; heure: string } | null> => {
+  type Lecture = { metar: { raw: string; heure: string } | null; taf: string | null };
+  const lire = async (c: HTMLElement): Promise<Lecture | null> => {
     try {
-      const r = await fetch(`https://avwx.rest/api/metar/LFOB?format=json&onfail=cache&token=${encodeURIComponent(cle)}`, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) { const m = await r.json(); if (m?.raw && m?.time?.dt) return { raw: m.raw, heure: m.time.dt }; }
+      const r = await fetch(c.dataset.api!, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
+      const d = r.ok ? await r.json() : null;
+      // Sans réseau, l'appli rend sa dernière copie : une lecture de plus de 5 min compte comme un échec
+      if (d?.metar && Date.now() - Date.parse(d.lu) < 5 * 60000) return d;
     } catch {}
-    try {
-      const r = await fetch('https://aviationweather.gov/api/data/metar?ids=LFOB&format=json', { signal: AbortSignal.timeout(8000) });
-      if (r.ok) { const [m] = await r.json(); if (m?.rawOb && m?.obsTime) return { raw: String(m.rawOb).replace(/^METAR\s+/, ''), heure: new Date(m.obsTime * 1000).toISOString() }; }
-    } catch {}
-    return null;
+    // Notre serveur ne répond pas (ou copie du site sans serveur) : AVWX en direct
+    const avwx = async (quoi: string) => {
+      try {
+        const r = await fetch(`https://avwx.rest/api/${quoi}/LFOB?format=json&onfail=cache&token=${encodeURIComponent(c.dataset.cle ?? '')}`, { signal: AbortSignal.timeout(8000) });
+        return r.ok ? await r.json() : null;
+      } catch { return null; }
+    };
+    const [m, t] = await Promise.all([avwx('metar'), avwx('taf')]);
+    return m?.raw && m?.time?.dt ? { metar: { raw: m.raw, heure: m.time.dt }, taf: t?.raw ?? null } : null;
   };
-  const lireTaf = async (cle: string): Promise<string | null> => {
-    try {
-      const r = await fetch(`https://avwx.rest/api/taf/LFOB?format=json&onfail=cache&token=${encodeURIComponent(cle)}`, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) { const t = await r.json(); if (t?.raw) return String(t.raw); }
-    } catch {}
-    try {
-      const r = await fetch('https://aviationweather.gov/api/data/taf?ids=LFOB&format=json', { signal: AbortSignal.timeout(8000) });
-      if (r.ok) { const [t] = await r.json(); if (t?.rawTAF) return String(t.rawTAF).replace(/^TAF\s+(AMD\s+|COR\s+)?/, ''); }
-    } catch {}
-    return null;
-  };
-  const metarNeuf = async () => {
+  let enCours = false;
+  let reprise = 0;
+  const rafraichir = async () => {
     const c = carte();
-    if (!c) return;
-    const m = await lireMetar(c.dataset.cle ?? '');
-    if (m && new Date(m.heure).getTime() >= (new Date(c.dataset.heure || 0).getTime() || 0)) { c.dataset.metar = m.raw; c.dataset.heure = m.heure; }
+    if (!c || enCours || document.hidden) return;
+    enCours = true;
+    clearTimeout(reprise);
+    const d = await lire(c);
+    enCours = false;
+    if (d?.metar && Date.parse(d.metar.heure) >= (Date.parse(c.dataset.heure ?? '') || 0)) { c.dataset.metar = d.metar.raw; c.dataset.heure = d.metar.heure; }
+    if (d?.taf) c.dataset.taf = d.taf;
+    signaler = true;
     dessiner();
-  };
-  const tafNeuf = async () => {
-    const c = carte();
-    if (!c) return;
-    const t = await lireTaf(c.dataset.cle ?? '');
-    if (t) { c.dataset.taf = t; dessiner(); }
+    if (!d) reprise = window.setTimeout(rafraichir, 30_000);
   };
   dessiner();
-  metarNeuf();
-  tafNeuf();
-  setInterval(metarNeuf, 5 * 60000);
-  setInterval(tafNeuf, 10 * 60000);
+  rafraichir();
+  setTimeout(() => { signaler = true; dessiner(); }, 3000);
+  setInterval(rafraichir, 5 * 60_000);
+  setInterval(dessiner, 60_000); // âge du METAR
   // Au retour dans l'appli (veille, autre appli) : METAR et TAF relus tout de suite
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { metarNeuf(); tafNeuf(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { dessiner(); rafraichir(); } });
 </script>
