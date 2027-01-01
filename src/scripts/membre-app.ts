@@ -1302,6 +1302,11 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
     lever: '<svg class="cl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 9V2M8.5 5.5 12 2l3.5 3.5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1"/></svg>',
     coucher: '<svg class="cl-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M15.5 5.5 12 9 8.5 5.5M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1"/></svg>',
   };
+  // Jauge du score Sunsethue entre l'heure et la pastille (téléphone, tablette portrait : demande d'Hugo, 01/01)
+  const jauge = (q: number) => {
+    const p = Math.round(Math.min(1, Math.max(0, q)) * 100);
+    return `<span class="cl-jauge" aria-hidden="true"><span class="cl-barre"><i style="width:${Math.max(p, 3)}%"></i></span><b>${p} %</b></span>`;
+  };
   const evenement = (type: 'lever' | 'coucher', e?: EvCiel) => {
     const nom = type === 'lever' ? 'Lever' : 'Coucher';
     if (!e) return `<span class="cl-ev cl-vide" title="${nom}">${ICONE[type]}<span class="cl-h">–</span></span>`;
@@ -1313,7 +1318,7 @@ export function rendreCiel(evts: EvCiel[], maintenant = new Date()): string {
     const nuages = e.nuages != null ? ` · nuages ${Math.round(e.nuages * 100)} %` : '';
     if (!e.prevision || e.qualite == null) return `<span class="cl-ev${passe ? ' cl-passe' : ''}" title="${nom}">${ICONE[type]}${heure}<span class="cl-pill cl-sans">–</span></span>`;
     const n = niveauCiel(e.qualite);
-    return `<span class="cl-ev cl-${n}${passe ? ' cl-passe' : ''}" title="${nom} ${heureLocale(h)} : ${NIVEAUX_CIEL[n]}${nuages}">${ICONE[type]}${heure}<span class="cl-pill">${NIVEAUX_CIEL[n]}</span></span>`;
+    return `<span class="cl-ev cl-${n}${passe ? ' cl-passe' : ''}" title="${nom} ${heureLocale(h)} : ${NIVEAUX_CIEL[n]}${nuages}">${ICONE[type]}${heure}${jauge(e.qualite)}<span class="cl-pill">${NIVEAUX_CIEL[n]}</span></span>`;
   };
   // Heure bleue et heure dorée (Sunsethue « magics » : [début, fin] en UTC), dans l'ordre du temps (version A d'Hugo, 12/12)
   const plage = (v?: string[] | null) => (Array.isArray(v) && v.length === 2 && v.every((x) => !Number.isNaN(Date.parse(x)))
