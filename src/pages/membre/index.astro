@@ -608,7 +608,9 @@ const outilsAdmin = [
   .marque { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--bar-ink); --logo-rouge: var(--bar-rouge); --logo-h: 40px; }
   .marque .logo { --logo-h: 30px; --logo-rouge: var(--bar-rouge); color: var(--bar-ink); }
   .marque span { font-weight: 800; font-size: 1.05rem; letter-spacing: -.01em; white-space: nowrap; }
-  .actions { display: flex; gap: 2px; }  /* comme Perfs : boutons 36 × 38, 2 px d'écart */
+  .actions { display: flex; gap: 2px; }
+  /* Très petits téléphones (< 360 px, iPhone SE 1re génération) : le titre se resserre, les boutons restent visibles */
+  @media (max-width: 359px) { .topbar { gap: 8px; padding-inline: 10px; } .marque { gap: 7px; min-width: 0; } .marque span { font-size: .92rem; } .actions { flex: none; } }  /* comme Perfs : boutons 36 × 38, 2 px d'écart */
   .cloche .barre { display: inline; }
   .cloche.on .barre { display: none; }
   .cloche.on { color: #f5c400; }
@@ -972,7 +974,7 @@ const outilsAdmin = [
   :global(.svfr-cond::first-line) { font-weight: 800; }
   /* METAR et TAF côte à côte seulement si la carte LFOB est assez large ; sinon l'un au-dessus de l'autre, sur toute la largeur (Hugo, 01/01) */
   :global(.carte-lfob) { container-type: inline-size; }
-  @container (min-width: 720px) { :global(.carte-lfob .secs) { grid-template-columns: 1fr 1fr; gap: 0 22px; } }
+  @container (min-width: 860px) { :global(.carte-lfob .secs) { grid-template-columns: 1fr 1fr; gap: 0 22px; } }
 
   /* Vent et pistes : même rose des vents et mêmes composantes que le tableau de bord TV */
   .bt-suite { margin-top: 22px; }
@@ -990,16 +992,18 @@ const outilsAdmin = [
   .bloc-vent > .bt { white-space: nowrap; } .bloc-vent > .bt .bt-nb { white-space: normal; text-align: right; }
   /* Tablette et PC : deux colonnes alignées en haut ; voisins sur deux colonnes */
   /* Téléphone : une colonne, Vent et pistes, puis METAR, TAF, voisins, et la qualité du ciel en fin de page */
-  @media (max-width: 759px) {
+  /* Formats de l'appli (revue du 01/01) : téléphone < 600 px · tablette en portrait 600–899 px (une colonne) ·
+     tablette en paysage et petit PC 900–1099 px (deux colonnes) · PC ≥ 1100 px (souris) · grand PC ≥ 1600 px (trois colonnes) */
+  @media (max-width: 899px) {
     .vue-meteo .col-g, .vue-meteo .col-d { display: contents; }
     .bloc-vent { order: 1; } .vue-meteo .col-d > :global(*) { order: 3; } .bloc-voisins { order: 4; } .bloc-ciel { order: 5; }
   }
-  @media (min-width: 760px) {
+  @media (min-width: 900px) {
     .vue-terrain { flex-direction: row; align-items: flex-start; gap: 14px; }
     .vue-meteo .col-g { flex: .9; } .vue-meteo .col-d { flex: 1.15; }
   }
   /* Tablette en portrait : deux colonnes égales */
-  @media (min-width: 760px) and (max-width: 1099px) {
+  @media (min-width: 900px) and (max-width: 1099px) {
     .vue-meteo .col-g, .vue-meteo .col-d { flex: 1; }
     .bloc-vent > .bt { flex-wrap: wrap; white-space: normal; }
   }
@@ -1098,7 +1102,7 @@ const outilsAdmin = [
   .carte-vent :global(.qfu .att) { width: 14px; height: 14px; color: var(--warn); vertical-align: -2px; margin-right: 4px; }
   /* Tablette en portrait sur une colonne (iPad mini, 600 à 759 px) : rose à gauche, les 4 pistes en colonne à droite (demande d'Hugo, 04/12) */
   /* iPad mini, tablette portrait (600–759 px), version B d'Hugo (30/12) : chiffres et rose à gauche, 4 cases jusqu'au bord droit */
-  @media (min-width: 600px) and (max-width: 759px) {
+  @media (min-width: 600px) and (max-width: 899px) {
     .carte-vent { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: repeat(3, min-content) 1fr; column-gap: 18px; align-items: center; }
     .carte-vent :global(.vd) { display: contents; }
     .carte-vent :global(.vd > :not(svg)) { grid-column: 1; justify-self: center; }
@@ -1176,7 +1180,7 @@ const outilsAdmin = [
   .nl :global(.cren.tab .h ~ .j) { border-top: 1px solid rgba(255,255,255,.35); }
   .nl :global(.cren.tab .h ~ .h) { border-top: 1px solid var(--line); }
   .nl :global(.cren .h .sauf) { display: block; white-space: normal; color: var(--muted); font-weight: 700; }
-  .nl :global(.actif) { display: inline-flex; align-items: center; box-sizing: border-box; height: 18px; font-size: .62rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 6px; margin-right: 7px; vertical-align: middle; }
+  .nl :global(.actif) { display: inline-flex; align-items: center; box-sizing: border-box; height: 18px; font-size: .68rem; font-weight: 900; letter-spacing: .6px; color: #fff; background: #23a55a; border-radius: 5px; padding: 0 6px; margin-right: 7px; vertical-align: middle; }
   .nl :global(.actif.hors) { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
   .nl :global(.vide) { color: var(--muted); font-size: .86rem; font-weight: 600; padding: 14px 0; margin: 0; }
 
@@ -1193,7 +1197,7 @@ const outilsAdmin = [
   .sol-frise .a { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; box-shadow: inset 0 0 0 2px #e2a400; }
   .sol-frise .now { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #e5484d; border-radius: 2px; }
   .sol-frise .now em { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -2px); font-style: normal; font-size: .68rem; font-weight: 800; color: #fff; background: #e5484d; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .sol-graduations { position: relative; height: 1.4em; margin: 4px 0 8px; font-size: .66rem; font-weight: 600; color: var(--muted); }
+  .sol-graduations { position: relative; height: 1.4em; margin: 4px 0 8px; font-size: .72rem; font-weight: 600; color: var(--muted); }
   .sol-graduations span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
   .sol-graduations span:first-child { transform: none; }
   .sol-graduations span:last-child { transform: translateX(-100%); }
@@ -1210,8 +1214,8 @@ const outilsAdmin = [
   #maa-zone:not([hidden]), .maa-rien:not([hidden]) { margin-bottom: 12px; }
 
   /* Flotte */
-  .fl-liste { display: grid; gap: 12px; }
-  @media (min-width: 640px) { .fl-liste { grid-template-columns: 1fr 1fr; } }
+  .fl-liste { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 640px) { .fl-liste { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   :global(.fl-carte) { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
   :global(.fl-tete) { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   :global(.fl-im) { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; letter-spacing: .02em; }
@@ -1228,7 +1232,7 @@ const outilsAdmin = [
   :global(.fl-l) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   :global(.fl-tete > .fl-l) { flex: 1; }
   :global(.fl-etat) { flex: none; }
-  :global(.fl-lbl) { font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  :global(.fl-lbl) { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   :global(.fl-lbl.fl-vert) { color: var(--ok); }
   :global(.fl-lbl.fl-rouge) { color: var(--bad); }
   :global(.fl-jour) { font-size: .75rem; font-weight: 700; color: var(--muted); }
@@ -1245,7 +1249,7 @@ const outilsAdmin = [
   :global(.fl-cadran.fl-bad .fl-arc) { stroke: var(--bad); }
   :global(.fl-cadran div) { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
   :global(.fl-cadran b) { font-size: 1.25rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-  :global(.fl-cadran small) { font-size: .6rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
+  :global(.fl-cadran small) { font-size: .68rem; color: var(--muted); font-weight: 700; margin-top: 3px; }
   :global(.fl-cadran.fl-warn b) { color: var(--warn); }
   :global(.fl-cadran.fl-bad b) { color: var(--bad); }
   :global(.fl-lignes) { margin-top: 12px; border-top: 1px solid var(--line); }
@@ -1377,7 +1381,7 @@ const outilsAdmin = [
     .carte-vent :global(.vd .vtemp) { font-size: 22px; margin-top: 6px; gap: 8px; }
     .carte-vent :global(.vd .vtemp i) { width: 2px; height: 18px; margin: 0 8px; }
     .carte-vent :global(.vd .vsous) { font-size: 18px; margin-top: 6px; }
-    .carte-vent :global(.vd svg) { width: min(100%, 400px); margin-top: 8px; }
+    .carte-vent :global(.vd svg) { width: min(100%, 300px); margin-top: 8px; }
     .carte-vent :global(.qfus) { gap: 10px; margin-top: 10px; }
     .carte-vent :global(.qfu) { grid-template-columns: 58px minmax(0, 1fr); gap: 10px; padding: 9px 14px; border-radius: 12px; }
     .carte-vent :global(.qfu .n) { font-size: 24px; }
@@ -1551,7 +1555,7 @@ const outilsAdmin = [
   .rubriques :global(.dc[hidden]) { display: none; }
   .rubriques :global(.dc:hover) { background: var(--surface-2); }
   .rubriques :global(.dc:active) { background: var(--accent-soft); }
-  .rubriques :global(.dc-t) { flex: none; min-width: 40px; text-align: center; font-weight: 700; font-size: .6rem; letter-spacing: .03em; padding: 5px 4px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text); }
+  .rubriques :global(.dc-t) { flex: none; min-width: 40px; text-align: center; font-weight: 700; font-size: .66rem; letter-spacing: .03em; padding: 5px 4px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text); }
   .rubriques :global(.dc-t.dc-pdf) { background: var(--bad-bg); color: var(--bad); }
   .rubriques :global(.dc-x) { min-width: 0; flex: 1; }
   .rubriques :global(.dc-x b) { display: block; font-weight: 650; font-size: .92rem; line-height: 1.25; }
@@ -1733,7 +1737,7 @@ const outilsAdmin = [
   /* Version 2 d'Hugo (30/12) : titre de « Vent et pistes » sur fond marine, tout le bloc d'un seul tenant, trait fin discret */
   #accueil .bloc-vent > .bt { background: var(--navy); color: #fff; border-bottom: 1px solid rgba(255, 255, 255, .14); }
   #accueil .bloc-vent > .bt .bt-nb { color: #cfe3f5; }
-  @media (min-width: 600px) and (max-width: 759px) { #vent .vtemp { margin-bottom: 14px; } }
+  @media (min-width: 600px) and (max-width: 899px) { #vent .vtemp { margin-bottom: 14px; } }
   /* Filet bleu ciel seulement sous « Vent et pistes » ; ailleurs un fin trait gris (Hugo : « il choque un peu ») */
   #accueil .bloc-voisins > .bt, #accueil .bloc-ciel > .bt, #accueil .carte-lfob .lfob-h { border-bottom: 1px solid var(--line); padding-bottom: 9px; }
   #accueil .bloc-vent #vent { padding-top: 12px; }
@@ -1757,7 +1761,7 @@ const outilsAdmin = [
   #vent .qfu .ql .qraf.ko-v, #vent .qfu .ql small.ko-v { color: #ff8f8f; font-weight: 700; } /* seulement la valeur qui dépasse 22 kt */
   #vent .qraf { font-style: normal; font-weight: 700; font-size: .86em; margin-left: 4px; white-space: nowrap; }
   #vent .qfu small .qraf { font-size: 1em; }
-  @media (max-width: 759px) { #vent .qraf { display: block; margin-left: 0; } }
+  @media (max-width: 899px) { #vent .qraf { display: block; margin-left: 0; } }
   /* Téléphone : numéro de piste dans un cadre assez large pour « 302° », marge de chaque côté (Hugo, 30/12) */
   @media (max-width: 599px) {
     #vent .qfu { grid-template-columns: 40px minmax(0, 1fr); gap: 7px; padding: 6px 7px 6px 6px; }
@@ -1778,7 +1782,7 @@ const outilsAdmin = [
   #vent .qfu .ql { display: grid; grid-template-columns: minmax(0, 1fr) 9.6em; column-gap: 10px; align-items: baseline; font-size: .64rem; }
   #vent .qfu .ql .qraf { display: block; margin: 0; font-size: 1em; white-space: nowrap; color: #c3d6ea; font-weight: 600; } /* version A d'Hugo : rafales en gris clair, orange = vent arrière seulement */
   /* Tablette en paysage et petits écrans larges (760 px et plus, hors PC) : cadre du numéro assez large pour « 302° » */
-  @media (min-width: 760px) and (not ((hover: hover) and (pointer: fine))), (min-width: 760px) and (max-width: 1099px) {
+  @media (min-width: 900px) and (not ((hover: hover) and (pointer: fine))), (min-width: 900px) and (max-width: 1099px) {
     #vent .qfu { grid-template-columns: 44px minmax(0, 1fr); gap: 9px; }
   }
   #vent .qfu .ql b + .qraf { font-size: 1.25em; } /* chaque rafale à la taille de sa ligne : 1re ligne comme le vent de face, 2e comme le travers (Hugo) */
@@ -1792,9 +1796,27 @@ const outilsAdmin = [
     #vent .qfus:has(.qfu.nr) .qfu { grid-template-columns: 38px minmax(0, 1fr); gap: 6px; padding: 6px 5px 6px 5px; }
     #vent .qfus:has(.qfu.nr) .qfu small { letter-spacing: -.025em; }
   }
-  @media (min-width: 600px) and (max-width: 759px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: .78rem; } }
+  @media (min-width: 600px) and (max-width: 899px) { #vent .qfus { gap: 6px; } #vent .qfu { padding: 6px 12px 6px 8px; } #vent .qfu .ql { font-size: .8rem; } }
+  /* Lisibilité (01/01) : travers et rafales jamais sous 11 px sur téléphone, 13 px sur tablette en deux colonnes et tablette en paysage */
+  @media (max-width: 399px) { #vent .qfu .ql, #vent .qfu small { font-size: .69rem; } #vent .qfu .n i { font-size: .62rem; } #vent .qfu .ql { grid-template-columns: minmax(0, 1fr) 8em; column-gap: 6px; } }
+  @media (min-width: 400px) and (max-width: 599px) { #vent .qfu .ql, #vent .qfu small { font-size: .72rem; } #vent .qfu b { font-size: .86rem; } #vent .qfu .n i { font-size: .62rem; } }
+  @media (min-width: 900px) and (max-width: 1099px), (min-width: 1100px) and (not ((hover: hover) and (pointer: fine))) {
+    #vent .qfu .ql, #vent .qfu small { font-size: .8rem; } #vent .qfu b { font-size: .98rem; }
+    #vent .qfu .n { font-size: 1.25rem; } #vent .qfu .n i { font-size: .66rem; }
+  }
   @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
     #vent .qfu .ql { font-size: 14.5px; } #vent .qfu .ql b + .qraf { font-size: 1.31em; }
     #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
+  }
+  /* Très petits téléphones (< 360 px) : cadran et heures plus petits, les heures ne sont plus coupées */
+  @media (max-width: 359px) {
+    #flotte .fl-carte { padding: 12px 12px; }
+    #flotte .fl-haut { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
+    #flotte .fl-cadran { width: 76px; height: 76px; } #flotte .fl-cadran b { font-size: 1.05rem; }
+    #flotte .fl-gros { font-size: 1.22rem; }
+    #flotte .fl-lbl { letter-spacing: .02em; }
+    #flotte .fl-r[class*="fl-r-"] { padding: 8px 10px 8px 12px; }
+    #flotte .fl-r .fl-lbl { overflow: hidden; text-overflow: ellipsis; }
+    #flotte .fl-cadran small { font-size: .6rem; }
   }
 </style>
