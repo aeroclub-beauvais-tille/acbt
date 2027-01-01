@@ -1376,7 +1376,7 @@ export function equilibrerMeteo(): void {
   let attente = 0;
   const calculer = () => {
     attente = 0;
-    const deuxColonnes = matchMedia('(min-width: 760px)').matches;
+    const deuxColonnes = matchMedia('(min-width: 900px)').matches;
     if (!deuxColonnes) { placer(cartes.map(() => 0)); return; }
     if (!g.offsetParent) return; // onglet masqué : on recalculera à l'affichage
     const actuel = cartes.map((c) => (c.parentElement === g ? 1 : 0));
