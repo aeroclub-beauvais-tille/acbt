@@ -1113,6 +1113,14 @@ const outilsAdmin = [
     .carte-vent :global(.qfu .att) { width: 15px; height: 15px; }
     .carte-vent :global(.vd .t) { font-size: 2rem; } .carte-vent :global(.vd .vraf) { font-size: .95rem; }
   }
+  /* Tablettes étroites en portrait (600–679 px, ex. Galaxy Tab Active 5) : rose et cadre plus petits pour laisser la place au texte (Hugo, 01/01) */
+  @media (min-width: 600px) and (max-width: 679px) {
+    .carte-vent { grid-template-columns: 190px minmax(0, 1fr); column-gap: 12px; }
+    .carte-vent :global(.vd svg) { width: 180px; }
+    .carte-vent :global(.qfu) { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 8px 8px 8px 6px; }
+    .carte-vent :global(.qfu .n) { font-size: 1.15rem; }
+    .carte-vent :global(.vd .t) { font-size: 1.75rem; }
+  }
 
   /* NOTAM : même liste que le tableau de bord TV (badges par catégorie, mots d'indisponibilité en rouge), sans défilement */
   #notam .titre { display: flex; align-items: baseline; gap: 10px; }
