@@ -970,7 +970,9 @@ const outilsAdmin = [
   :global(.sec .vide) { margin: 0; font-size: .85rem; color: var(--muted); }
   :global(.svfr-cond) { white-space: pre-line; margin: 14px 0 0; padding: 8px 12px; border-radius: 0 10px 10px 0; background: var(--warn-bg); border-left: 4px solid var(--warn); color: var(--ink); font-size: .8rem; font-weight: 600; }
   :global(.svfr-cond::first-line) { font-weight: 800; }
-  @media (min-width: 760px) { :global(.carte-lfob .secs) { grid-template-columns: 1fr 1fr; gap: 0 22px; } }
+  /* METAR et TAF côte à côte seulement si la carte LFOB est assez large ; sinon l'un au-dessus de l'autre, sur toute la largeur (Hugo, 01/01) */
+  :global(.carte-lfob) { container-type: inline-size; }
+  @container (min-width: 720px) { :global(.carte-lfob .secs) { grid-template-columns: 1fr 1fr; gap: 0 22px; } }
 
   /* Vent et pistes : même rose des vents et mêmes composantes que le tableau de bord TV */
   .bt-suite { margin-top: 22px; }
