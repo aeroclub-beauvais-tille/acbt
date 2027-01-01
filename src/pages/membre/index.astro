@@ -1808,6 +1808,17 @@ const outilsAdmin = [
     #vent .qfu .ql { font-size: 14.5px; } #vent .qfu .ql b + .qraf { font-size: 1.31em; }
     #accueil .bloc-vent, #accueil .bloc-voisins, #accueil .bloc-ciel, #accueil .carte-lfob { --px: 20px; }
   }
+  /* Sans rafales, 2 colonnes (12 et 30 à gauche, 04 et 22 à droite) partout où la carte est assez large, comme sur téléphone (Hugo, 01/01) ;
+     une colonne avec rafales, et sur tablette en portrait où les pistes sont déjà à droite de la rose */
+  #vent { container-type: inline-size; }
+  @container (min-width: 500px) {
+    #vent .qfus:has(.qfu.nr) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; grid-auto-flow: column; }
+    #vent .qfus:has(.qfu.nr) .qfu:nth-child(3) { margin-top: 0; }
+  }
+  @media (min-width: 600px) and (max-width: 899px) {
+    #vent .qfus:has(.qfu.nr) { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+    #vent .qfus:has(.qfu.nr) .qfu:nth-child(3) { margin-top: 6px; }
+  }
   /* Très petits téléphones (< 360 px) : cadran et heures plus petits, les heures ne sont plus coupées */
   @media (max-width: 359px) {
     #flotte .fl-carte { padding: 12px 12px; }
