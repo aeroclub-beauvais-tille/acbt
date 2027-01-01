@@ -1050,6 +1050,7 @@ const outilsAdmin = [
   /* Le jour à gauche sur la même ligne seulement si la CARTE est assez large (et pas l'écran) : en tablette portrait
      la carte est dans une demi-colonne, les pastilles débordaient sur les heures (capture d'Hugo, 28/12) */
   .carte-ciel { container-type: inline-size; }
+  .carte-ciel :global(.cl-jauge) { display: none; }
   @container (max-width: 469px) {
     /* Carte étroite (téléphone, tablette en portrait) : liste, lever puis coucher l'un sous l'autre,
        pastille alignée à droite (version A choisie par Hugo, 28/12) */
@@ -1058,7 +1059,12 @@ const outilsAdmin = [
     .carte-ciel :global(.cl-ev) { gap: 8px; padding: 4px 0; }
     .carte-ciel :global(.cl-pill) { margin-left: auto; min-width: 84px; text-align: center; }
     .carte-ciel :global(.cl-mag) { padding-left: 26px; padding-bottom: 4px; }
+    .carte-ciel :global(.cl-jauge) { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; margin-left: 6px; }
+    .carte-ciel :global(.cl-pill) { margin-left: 0; }
   }
+  .carte-ciel :global(.cl-barre) { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .carte-ciel :global(.cl-barre i) { display: block; height: 100%; border-radius: inherit; background: var(--q); }
+  .carte-ciel :global(.cl-jauge b) { font-size: .7rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; text-align: right; }
   @container (min-width: 470px) { .carte-ciel :global(.cl-jour) { grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); } .carte-ciel :global(.cl-j) { grid-column: auto; } .carte-ciel :global(.cl-pill) { margin-left: 10px; } }
   .carte-vent { border: 0; padding: 0; background: none; }
   /* METAR voisins : chaque terrain dans une carte identique à celle du METAR LFOB (même bord, même retrait, même police) */
